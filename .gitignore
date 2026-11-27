@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.tsbuild/
+.wrangler/
+.dev.vars*
+*.tsbuildinfo
+test-results/
+playwright-report/
+e2e/artifacts/
+reports/
+assets-src/*
+!assets-src/README.md
+.env
+.env.*

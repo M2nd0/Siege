@@ -1,0 +1,39 @@
+{
+  "name": "siege",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n client,server -c blue,magenta \"pnpm --filter @siege/client dev\" \"pnpm --filter @siege/server dev\"",
+    "dev:client": "pnpm --filter @siege/client dev",
+    "typecheck": "tsc -b",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "build": "pnpm --filter @siege/client build && pnpm --filter @siege/server build",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "sim:match": "tsx tools/sim-match.ts",
+    "sim:balance": "tsx tools/sim-balance.ts",
+    "deploy": "pnpm build && pnpm --filter @siege/server run deploy",
+    "db:push": "node tools/db-push.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.7",
+    "concurrently": "^10.0.7",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
+  }
+}

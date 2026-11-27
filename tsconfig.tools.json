@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": ".tsbuild/tools",
+    "tsBuildInfoFile": ".tsbuild/tools.tsbuildinfo",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["tools/**/*.ts", "e2e/**/*.ts", "playwright.config.ts", "vitest.config.ts"],
+  "references": [{ "path": "packages/shared" }, { "path": "packages/sim" }]
+}

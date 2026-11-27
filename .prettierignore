@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+docs/SIEGE_game_design.md
+docs/TECH_PLAN.md
+dist
+.tsbuild
+.wrangler
+test-results
+playwright-report
