@@ -15,12 +15,12 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P1 — Simulation core: map, navigation, movement, generic combat
 
-- [ ] **P1-1** Map data `blackforest.ts` per §5.2 (all coordinates, zones, routes, tunnel path, stairs, segments) and the…
-- [ ] **P1-2** World/entity model (§5.1), fixed tick, event queue, seeded RNG
-- [ ] **P1-3** Two-layer nav grid with links; `FF_ATT_CORE` with destructible-cost rule; A* for orders; throttled recomput…
-- [ ] **P1-4** Unit movement: route-following → flow field, separation, moat/forest speed multipliers, layer transitions o…
-- [ ] **P1-5** Generic combat: targeting, melee wind-up, projectiles, damage formula, status effects, knockback, death eve…
-- [ ] **P1-6** Structures: HP, blocking cells, breach to rubble, gates passable for DEF only (§5.5)
+- [x] **P1-1** Map data `blackforest.ts` per §5.2 (all coordinates, zones, routes, tunnel path, stairs, segments) and the…
+- [x] **P1-2** World/entity model (§5.1), fixed tick, event queue, seeded RNG
+- [x] **P1-3** Two-layer nav grid with links; `FF_ATT_CORE` with destructible-cost rule; A* for orders; throttled recomput…
+- [x] **P1-4** Unit movement: route-following → flow field, separation, moat/forest speed multipliers, layer transitions o…
+- [x] **P1-5** Generic combat: targeting, melee wind-up, projectiles, damage formula, status effects, knockback, death eve…
+- [x] **P1-6** Structures: HP, blocking cells, breach to rubble, gates passable for DEF only (§5.5)
 
 ## P2 — Simulation content: all units, structures, traps, abilities, economy
 
@@ -167,3 +167,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - Shared: `rng` (mulberry32, checked against reference values), `math` (vec2/vec3, angle wrap, shortest-arc lerp), `types` (Side, PlayerIdx, EntityId allocator), `balance/` seeded with `SIM.TICK_DT`.
 - Tests: Vitest (14 tests, shared + sim), Playwright `smoke.spec.ts` (main menu, no console errors, desktop gate) passes.
 - Known issues: the Cloudflare MCP server was unreachable from the dev container (skills used as guidance only). Work was committed to the session branch `claude/sharp-keller-i4spzs` instead of `main`, because the hosted environment requires it; merge it into `main` to follow §0.1.
+
+### P1 — Simulation core (done, 2026-11-27)
+
+- Map: `shared/maps/blackforest.ts` (raw §5.2 data) + `buildMap()` → heightfield (hill, moat floor), ground flags (moat, forest, bridge, stairs, cellar exit, bastion masonry), zone masks, wall-walk ownership, stairs and 78+1 outer / 22+1 inner map structures + core.
+- Balance: `NAV`, `COMBAT`, `UNIT_STATS` (all §6.3/§6.4 unit rows), `STRUCTURE_STATS` (all §6.4 rows, basic fields). §6.1, §6.2, §6.5 and the config snapshot test remain for P2-1.
+- Sim: `World` (seeded RNG, id allocator, event queue, fixed 50 ms `stepWorld`, `stateHash`), `NavGrid` (2 layers, stairs/ladder/ramp links with capacity), `FlowField` (FF_ATT_CORE, exact Dial/bucket-queue Dijkstra, destructible cost `1 + hp/150`, throttled to 1 per 5 ticks), A* for orders.
+- Units: route following with lateral offsets → FF_ATT_CORE, A* paths, link traversal, moat/forest/rubble speed, separation (spatial hash, 4 m) + static collision, knockback.
+- Combat: staggered targeting (aggro ranges, obstruction targeting), melee wind-up, leading projectiles / ballistic stones, AoE, damage formula, status effects (strongest applies, refresh), burn, death events with impulse.
+- Structures: blocking cells, gates passable for their own side (and when opened), breach → rubble (speed ×0.7, wall-walk above removed), damage stage events.
+- Measured: FF_ATT_CORE full recompute ≈ 4.5 ms median in Node (test logs min/p25/median/max; asserts p25 ≤ 8 ms). R1 march: 30 swordsmen in the gate area after 21.8 s, max overlap 20 % of radius. Large fight (190 units) ≈ 0.5 ms average tick.
+- Tests: 58 (shared + sim). `pnpm check` passes.
+- Known issues: with the literal cost rule, infantry on FF_ATT_CORE prefers breaking the wall segment beside the main gate (1500 HP) over the gate itself (3000 HP), and ignores ladders while the weak wall is breakable (see DECISIONS). Work committed to the session branch `claude/compassionate-edison-lp55cp` (hosted environment) instead of `main`.
