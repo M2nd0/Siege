@@ -8,5 +8,10 @@
     "types": []
   },
   "include": ["src/**/*.ts"],
-  "references": [{ "path": "../shared" }]
+  "references": [
+    {
+      "path": "../shared"
+    }
+  ],
+  "exclude": ["src/__tests__/**"]
 }

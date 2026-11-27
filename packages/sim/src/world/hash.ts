@@ -1,0 +1,51 @@
+import type { World } from './world';
+
+const f64 = new Float64Array(1);
+const u32 = new Uint32Array(f64.buffer);
+
+/** FNV-1a over the bits of every number fed in. */
+class Hasher {
+  h = 0x811c9dc5;
+  int(n: number): void {
+    let h = this.h ^ (n & 0xff);
+    h = Math.imul(h, 0x01000193);
+    h ^= (n >>> 8) & 0xff;
+    h = Math.imul(h, 0x01000193);
+    h ^= (n >>> 16) & 0xff;
+    h = Math.imul(h, 0x01000193);
+    h ^= (n >>> 24) & 0xff;
+    this.h = Math.imul(h, 0x01000193);
+  }
+  num(x: number): void {
+    f64[0] = x;
+    this.int(u32[0]!);
+    this.int(u32[1]!);
+  }
+}
+
+const KIND: Record<string, number> = { Unit: 1, Structure: 2, Projectile: 3 };
+
+/** Deterministic hash of the simulation state (determinism tests, TECH_PLAN §4). */
+export function stateHash(world: World): number {
+  const h = new Hasher();
+  h.int(world.tick);
+  h.int(world.rng.getState());
+  h.int(world.entities.size);
+  for (const e of world.entities.values()) {
+    h.int(e.id);
+    h.int(KIND[e.kind] ?? 0);
+    h.int(e.layer);
+    h.num(e.hp);
+    h.num(e.pos.x);
+    h.num(e.pos.y);
+    h.num(e.pos.z);
+    h.num(e.rot);
+    if (e.kind === 'Unit') {
+      h.num(e.vel.x);
+      h.num(e.vel.z);
+      h.int(e.combat.targetId);
+      h.int(e.combat.nextAttackTick);
+    }
+  }
+  return h.h >>> 0;
+}

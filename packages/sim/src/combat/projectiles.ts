@@ -1,0 +1,200 @@
+import { COMBAT, type ProjectileType } from '@siege/shared';
+import type { ProjectileEntity, StructureEntity, UnitEntity } from '../world/entities';
+import type { World } from '../world/world';
+import { TICK_DT } from '../time';
+import { hit, hitArea, type HitSource } from './damage';
+import { isStructureTargetable } from '../structures/structures';
+import { targetPoint, type Target } from './targeting';
+
+/** Time t ≥ 0 at which a projectile of `speed` from S meets a target at P moving with V. */
+function interceptTime(
+  sx: number,
+  sz: number,
+  px: number,
+  pz: number,
+  vx: number,
+  vz: number,
+  speed: number,
+): number {
+  const dx = px - sx;
+  const dz = pz - sz;
+  const a = vx * vx + vz * vz - speed * speed;
+  const b = 2 * (dx * vx + dz * vz);
+  const c = dx * dx + dz * dz;
+  if (Math.abs(a) < 1e-9) return b < 0 ? -c / b : Math.sqrt(c) / speed;
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return Math.sqrt(c) / speed;
+  const sq = Math.sqrt(disc);
+  const t1 = (-b - sq) / (2 * a);
+  const t2 = (-b + sq) / (2 * a);
+  const t = Math.min(t1, t2) > 0 ? Math.min(t1, t2) : Math.max(t1, t2);
+  return t > 0 ? t : Math.sqrt(c) / speed;
+}
+
+/**
+ * Spawns a projectile from a unit at a target (TECH_PLAN §5.4). Straight projectiles lead
+ * moving targets (first-order intercept) and hit the first enemy they cross; stones are
+ * ballistic with a fixed flight time and impact at the aim point.
+ */
+export function spawnProjectile(
+  world: World,
+  u: UnitEntity,
+  t: Target,
+  src: HitSource,
+): ProjectileEntity {
+  const type: ProjectileType = u.attack!.projectile ?? 'arrow';
+  const sx = u.pos.x;
+  const sz = u.pos.z;
+  const sy = u.pos.y + COMBAT.projectileLaunchHeight;
+  const p = targetPoint(u, t);
+  let ax = p.x;
+  let az = p.z;
+  let ay = t.pos.y + (t.kind === 'Unit' ? COMBAT.projectileAimHeight : Math.min(t.height / 2, 2));
+  const ballistic = type === 'stone';
+  let flight: number;
+  if (ballistic) {
+    flight = COMBAT.stoneFlightTime;
+    if (t.kind === 'Unit') {
+      ax += t.vel.x * flight;
+      az += t.vel.z * flight;
+    }
+  } else {
+    const speed = COMBAT.projectileSpeed[type];
+    if (t.kind === 'Unit') {
+      const ti = interceptTime(sx, sz, ax, az, t.vel.x, t.vel.z, speed);
+      ax += t.vel.x * ti;
+      az += t.vel.z * ti;
+    }
+    const d = Math.hypot(ax - sx, az - sz, ay - sy);
+    flight = (d + COMBAT.projectileOvershoot) / speed;
+    if (t.kind === 'Structure') ay = Math.min(ay, sy);
+  }
+  const dist = Math.hypot(ax - sx, az - sz, ay - sy);
+  const speed = ballistic ? dist / flight : COMBAT.projectileSpeed[type];
+  const inv = dist > 1e-9 ? 1 / dist : 0;
+  const e: ProjectileEntity = {
+    id: world.ids.next(),
+    kind: 'Projectile',
+    type,
+    side: u.side,
+    pos: { x: sx, y: sy, z: sz },
+    rot: u.rot,
+    hp: 1,
+    maxHp: 1,
+    layer: u.layer,
+    flags: 0,
+    alive: true,
+    ownerId: u.id,
+    targetId: t.id,
+    vel: { x: (ax - sx) * inv * speed, y: (ay - sy) * inv * speed, z: (az - sz) * inv * speed },
+    damage: src.damage,
+    aoeRadius: u.attack!.aoeRadius,
+    vsStructures: src.vsStructures,
+    vsUnits: src.vsUnits,
+    ballistic,
+    aim: { x: ax, y: ay, z: az },
+    endTick: world.tick + Math.max(1, Math.ceil(flight / TICK_DT)),
+  };
+  world.entities.set(e.id, e);
+  return e;
+}
+
+function srcOf(p: ProjectileEntity, x: number, z: number): HitSource {
+  return {
+    id: p.ownerId,
+    side: p.side,
+    damage: p.damage,
+    vsStructures: p.vsStructures,
+    vsUnits: p.vsUnits,
+    x,
+    z,
+  };
+}
+
+function impact(
+  world: World,
+  p: ProjectileEntity,
+  x: number,
+  z: number,
+  direct: Target | null,
+): void {
+  p.alive = false;
+  const src = srcOf(p, p.pos.x, p.pos.z);
+  if (p.aoeRadius > 0) hitArea(world, x, z, p.aoeRadius, src, 'aoe');
+  else if (direct) hit(world, direct, src, 'projectile');
+}
+
+/** Advances projectiles; straight ones hit the first enemy unit or structure they cross. */
+export function updateProjectiles(world: World): void {
+  const now = world.tick;
+  const nav = world.nav;
+  for (const p of world.entities.values()) {
+    if (p.kind !== 'Projectile' || !p.alive) continue;
+    const x0 = p.pos.x;
+    const y0 = p.pos.y;
+    const z0 = p.pos.z;
+    const x1 = x0 + p.vel.x * TICK_DT;
+    const y1 = y0 + p.vel.y * TICK_DT;
+    const z1 = z0 + p.vel.z * TICK_DT;
+    if (p.ballistic) {
+      p.pos.x = x1;
+      p.pos.y = y1;
+      p.pos.z = z1;
+      if (now + 1 >= p.endTick) impact(world, p, p.aim.x, p.aim.z, null);
+      continue;
+    }
+    const sx = x1 - x0;
+    const sz = z1 - z0;
+    const segLen2 = sx * sx + sz * sz;
+    let bestT = Infinity;
+    let bestTarget: Target | null = null;
+    world.grid.query((x0 + x1) / 2, (z0 + z1) / 2, Math.sqrt(segLen2) / 2 + 3, (_i, u) => {
+      if (!u.alive || u.side === p.side || u.move.link) return;
+      const t =
+        segLen2 > 0
+          ? Math.max(0, Math.min(1, ((u.pos.x - x0) * sx + (u.pos.z - z0) * sz) / segLen2))
+          : 0;
+      const cx = x0 + sx * t - u.pos.x;
+      const cz = z0 + sz * t - u.pos.z;
+      if (cx * cx + cz * cz > u.radius * u.radius) return;
+      const y = y0 + (y1 - y0) * t;
+      if (Math.abs(y - (u.pos.y + COMBAT.bodyCenterHeight)) > COMBAT.projectileHitHalfHeight)
+        return;
+      if (t < bestT) {
+        bestT = t;
+        bestTarget = u;
+      }
+    });
+    // Enemy structures along the segment (sampled every 0.25 m), if the projectile is lower
+    // than the structure top.
+    const steps = Math.max(1, Math.ceil(Math.sqrt(segLen2) / 0.25));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      if (t >= bestT) break;
+      const node = nav.nodeAt(0, x0 + sx * t, z0 + sz * t);
+      const s = structureAtAnyLayer(world, node);
+      if (!s || s.side === p.side || !isStructureTargetable(s)) continue;
+      const y = y0 + (y1 - y0) * t;
+      if (y > s.pos.y + s.height) continue;
+      bestT = t;
+      bestTarget = s;
+      break;
+    }
+    if (bestTarget) {
+      const tgt = bestTarget as Target;
+      p.pos.x = x0 + sx * bestT;
+      p.pos.z = z0 + sz * bestT;
+      impact(world, p, p.pos.x, p.pos.z, tgt);
+      continue;
+    }
+    p.pos.x = x1;
+    p.pos.y = y1;
+    p.pos.z = z1;
+    if (now + 1 >= p.endTick || y1 < -5) impact(world, p, x1, z1, null);
+  }
+}
+
+function structureAtAnyLayer(world: World, groundNode: number): StructureEntity | null {
+  const nav = world.nav;
+  return nav.structureAt(groundNode + nav.n) ?? nav.structureAt(groundNode);
+}

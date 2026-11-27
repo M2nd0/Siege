@@ -1,0 +1,151 @@
+import {
+  STRUCTURE_STAGE_THRESHOLDS,
+  STRUCTURE_STATS,
+  WALLWALK_BASTION,
+  type Layer,
+  type Rect,
+  type Side,
+  type StructureType,
+} from '@siege/shared';
+import { TerrainFlag } from '../nav/grid';
+import type { StructureEntity } from '../world/entities';
+import type { DeathCause } from '../world/events';
+import type { World } from '../world/world';
+
+export interface CreateStructureOpts {
+  mapKey?: string;
+  wallWalk?: boolean;
+  height?: number;
+  layer?: Layer;
+  rot?: number;
+}
+
+/** Creates a structure entity and marks its blocking cells in the nav grid (TECH_PLAN §5.5). */
+export function createStructure(
+  world: World,
+  type: StructureType,
+  side: Side,
+  cells: readonly number[],
+  rect: Rect,
+  opts: CreateStructureOpts = {},
+): StructureEntity {
+  const st = STRUCTURE_STATS[type];
+  const layer = opts.layer ?? 0;
+  const s: StructureEntity = {
+    id: world.ids.next(),
+    kind: 'Structure',
+    type,
+    side,
+    pos: { x: (rect.x0 + rect.x1) / 2, y: 0, z: (rect.z0 + rect.z1) / 2 },
+    rot: opts.rot ?? 0,
+    hp: st.hp,
+    maxHp: st.hp,
+    layer,
+    flags: 0,
+    alive: true,
+    cells: cells.slice(),
+    rect: { ...rect },
+    height: opts.height ?? st.height,
+    destructible: st.destructible,
+    blocks: st.blocks,
+    gate: st.gate,
+    open: false,
+    rubble: false,
+    aggroTarget: st.aggroTarget,
+    mapKey: opts.mapKey ?? null,
+    wallWalk: opts.wallWalk ?? false,
+    armor: 0,
+    statuses: {},
+    stage: 0,
+  };
+  if (layer === 1) s.pos.y = world.nav.wallWalkHeight;
+  world.entities.set(s.id, s);
+  if (s.blocks) world.nav.setStructureCells(layer, s.cells, s.id);
+  return s;
+}
+
+/** Visual damage stage from the HP fraction: 0 (100–66 %), 1 (66–33 %), 2 (33–0 %). */
+export function damageStage(hp: number, maxHp: number): number {
+  const f = maxHp > 0 ? hp / maxHp : 0;
+  let stage = 0;
+  for (const t of STRUCTURE_STAGE_THRESHOLDS) if (f < t) stage++;
+  return stage;
+}
+
+/** Updates the stage after HP changed and emits `structure_stage` on change. */
+export function updateStage(world: World, s: StructureEntity): void {
+  const stage = damageStage(s.hp, s.maxHp);
+  if (stage !== s.stage) {
+    s.stage = stage;
+    world.events.push({ t: 'structure_stage', id: s.id, stage });
+  }
+}
+
+/** Point-to-rect distance on the X/Z plane (0 inside). */
+export function distToRect(x: number, z: number, r: Rect): number {
+  const dx = x < r.x0 ? r.x0 - x : x > r.x1 ? x - r.x1 : 0;
+  const dz = z < r.z0 ? r.z0 - z : z > r.z1 ? z - r.z1 : 0;
+  return Math.sqrt(dx * dx + dz * dz);
+}
+
+/** Closest point of a rect to (x,z). */
+export function closestOnRect(x: number, z: number, r: Rect): { x: number; z: number } {
+  return {
+    x: x < r.x0 ? r.x0 : x > r.x1 ? r.x1 : x,
+    z: z < r.z0 ? r.z0 : z > r.z1 ? r.z1 : z,
+  };
+}
+
+/** Structure can currently be attacked. */
+export const isStructureTargetable = (s: StructureEntity): boolean =>
+  s.alive && !s.rubble && s.destructible;
+
+/**
+ * Destroys a structure (TECH_PLAN §5.3 breach, §5.5). Map walls and gates become passable
+ * rubble (speed ×0.7) and stay as entities for rebuild; built structures are removed.
+ */
+export function destroyStructure(
+  world: World,
+  s: StructureEntity,
+  killerSide: Side | null,
+  cause: DeathCause,
+): void {
+  if (s.rubble || !s.alive) return;
+  s.hp = 0;
+  updateStage(world, s);
+  const nav = world.nav;
+  if (s.blocks) nav.setStructureCells(s.layer, s.cells, 0);
+  world.events.push({
+    t: 'death',
+    id: s.id,
+    cause,
+    killerSide,
+    impulse: { x: 0, y: 0, z: 0 },
+  });
+  if (s.mapKey !== null) {
+    s.rubble = true;
+    if (s.type === 'core') {
+      world.coreDestroyed = true;
+      return;
+    }
+    for (const c of s.cells) nav.terrain[c]! |= TerrainFlag.RUBBLE;
+    if (s.wallWalk) {
+      // Nothing left to stand on above a breached segment (bastion corners remain).
+      for (const c of s.cells) {
+        if (world.map.wallWalkOwner[c] !== WALLWALK_BASTION) nav.walkable[nav.n + c] = 0;
+      }
+    }
+    nav.terrainChanged();
+    world.events.push({ t: 'breach', id: s.id });
+  } else {
+    s.alive = false;
+  }
+  nav.markDirty();
+}
+
+/** Opens or closes a gate (sabotage). Open gates are passable for both sides. */
+export function setGateOpen(world: World, s: StructureEntity, open: boolean): void {
+  if (!s.gate || s.open === open) return;
+  s.open = open;
+  world.nav.markDirty();
+}

@@ -1,0 +1,76 @@
+import {
+  COMBAT,
+  NAV,
+  UNIT_STATS,
+  sampleHeight,
+  type Layer,
+  type Side,
+  type UnitType,
+} from '@siege/shared';
+import type { AttackProfile, UnitEntity } from '../world/entities';
+import type { World } from '../world/world';
+import { secondsToTicks } from '../time';
+
+export function attackProfileOf(type: UnitType): AttackProfile | null {
+  const s = UNIT_STATS[type];
+  if (s.attack === 'none') return null;
+  return {
+    kind: s.attack,
+    damage: s.damage,
+    intervalTicks: Math.max(1, secondsToTicks(s.interval)),
+    range: s.range,
+    minRange: s.minRange,
+    aggroRange: s.attack === 'melee' ? s.range + COMBAT.meleeAggroBonus : s.range,
+    projectile: s.projectile,
+    aoeRadius: s.aoeRadius,
+    vsStructures: s.vsStructures,
+    vsUnits: s.vsUnits,
+  };
+}
+
+/** Spawns an idle unit at (x, z) on a layer. */
+export function spawnUnit(
+  world: World,
+  type: UnitType,
+  side: Side,
+  x: number,
+  z: number,
+  layer: Layer = 0,
+): UnitEntity {
+  const s = UNIT_STATS[type];
+  const u: UnitEntity = {
+    id: world.ids.next(),
+    kind: 'Unit',
+    type,
+    side,
+    pos: { x, y: layer === 1 ? world.nav.wallWalkHeight : sampleHeight(world.map, x, z), z },
+    rot: 0,
+    hp: s.hp,
+    maxHp: s.hp,
+    layer,
+    flags: 0,
+    alive: true,
+    radius: NAV.radius[s.size],
+    speed: s.speed,
+    armor: s.armor,
+    knockbackImmune: s.knockbackImmune,
+    vel: { x: 0, z: 0 },
+    statuses: {},
+    attack: attackProfileOf(type),
+    combat: { targetId: 0, forced: false, nextAttackTick: 0, windupEndTick: -1, windupTargetId: 0 },
+    move: {
+      mode: 'idle',
+      route: null,
+      waypoint: 0,
+      lateral: 0,
+      path: null,
+      pathIdx: 0,
+      engage: false,
+      obstructionId: 0,
+      link: null,
+    },
+    knock: null,
+  };
+  world.entities.set(u.id, u);
+  return u;
+}

@@ -28,4 +28,7 @@ export const COMBAT = {
   bodyCenterHeight: 0.9,
   /** Knockback displacement duration (s). */
   knockbackDuration: 0.3,
+  /** Death event impulse (client ragdolls): magnitude per point of the killing hit, capped. */
+  deathImpulsePerDamage: 0.05,
+  deathImpulseMax: 8,
 } as const;
