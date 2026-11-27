@@ -1,7 +1,9 @@
 import { performance } from 'node:perf_hooks';
-import type { MapStructureType } from '@siege/shared';
-import { createWorld, type World } from '../world/world';
-import type { StructureEntity } from '../world/entities';
+import type { HeroClass, MapStructureType, Side } from '@siege/shared';
+import { createWorld, drainEvents, type World } from '../world/world';
+import type { HeroEntity, StructureEntity } from '../world/entities';
+import type { SimEvent } from '../world/events';
+import { stepWorld } from '../world/step';
 
 export function newWorld(seed = 1): World {
   return createWorld({ seed, clock: () => performance.now() });
@@ -33,4 +35,50 @@ export function tracePath(world: World, start: number, max = 2000): number[] {
     n = nx;
   }
   return out;
+}
+
+/** Steps `ticks` ticks and returns every event emitted. */
+export function run(world: World, ticks: number): SimEvent[] {
+  const out: SimEvent[] = [];
+  for (let i = 0; i < ticks; i++) {
+    stepWorld(world);
+    out.push(...drainEvents(world));
+  }
+  return out;
+}
+
+/** Steps until `pred` holds (checked after each tick) or `maxTicks`; returns ticks used or -1. */
+export function runUntil(world: World, pred: () => boolean, maxTicks: number): number {
+  for (let i = 1; i <= maxTicks; i++) {
+    stepWorld(world);
+    drainEvents(world);
+    if (pred()) return i;
+  }
+  return -1;
+}
+
+/** A DEF hero placeholder for detection tests (heroes arrive in P4). */
+export function heroStub(
+  world: World,
+  heroClass: HeroClass,
+  side: Side,
+  x: number,
+  z: number,
+): HeroEntity {
+  const h: HeroEntity = {
+    id: world.ids.next(),
+    kind: 'Hero',
+    heroClass,
+    side,
+    pos: { x, y: 0, z },
+    rot: 0,
+    hp: 100,
+    maxHp: 100,
+    layer: 0,
+    flags: 0,
+    alive: true,
+    statuses: {},
+  };
+  world.entities.set(h.id, h);
+  return h;
 }

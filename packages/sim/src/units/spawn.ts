@@ -25,6 +25,10 @@ export function attackProfileOf(type: UnitType): AttackProfile | null {
     aoeRadius: s.aoeRadius,
     vsStructures: s.vsStructures,
     vsUnits: s.vsUnits,
+    wallWalkRangeBonus: s.wallWalkRangeBonus,
+    structuresOnly: s.structuresOnly,
+    prefersStructures: s.prefersStructures,
+    priority: s.priority,
   };
 }
 
@@ -54,10 +58,18 @@ export function spawnUnit(
     speed: s.speed,
     armor: s.armor,
     knockbackImmune: s.knockbackImmune,
+    pop: s.pop,
     vel: { x: 0, z: 0 },
     statuses: {},
     attack: attackProfileOf(type),
-    combat: { targetId: 0, forced: false, nextAttackTick: 0, windupEndTick: -1, windupTargetId: 0 },
+    combat: {
+      targetId: 0,
+      forced: false,
+      nextAttackTick: 0,
+      windupEndTick: -1,
+      windupTargetId: 0,
+      lastAttackTick: -1e9,
+    },
     move: {
       mode: 'idle',
       route: null,
@@ -70,6 +82,9 @@ export function spawnUnit(
       link: null,
     },
     knock: null,
+    waveId: 0,
+    wv: { stage: 'route', until: -1, segmentId: 0, spot: -1, linkId: -1 },
+    underground: null,
   };
   world.entities.set(u.id, u);
   return u;

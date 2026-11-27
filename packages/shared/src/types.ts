@@ -48,3 +48,10 @@ export type Layer = 0 | 1;
 /** Match phases (TECH_PLAN §5.11). */
 export type Phase =
   'LOBBY' | 'PREP' | 'COUNTDOWN' | 'BATTLE' | 'OVERTIME' | 'ROUND_END' | 'MATCH_END';
+
+/** Result of a validated command (TECH_PLAN §5.9). Invalid commands change nothing. */
+export type CommandResult =
+  { ok: true; id?: EntityId; ids?: EntityId[] } | { ok: false; reason: string };
+
+export const OK: CommandResult = { ok: true };
+export const reject = (reason: string): CommandResult => ({ ok: false, reason });

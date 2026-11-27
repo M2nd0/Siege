@@ -5,6 +5,7 @@ import { secondsToTicks } from '../time';
 import { attackerMultiplier, hit, hitArea, type HitSource } from './damage';
 import { spawnProjectile } from './projectiles';
 import { hasStatus } from './status';
+import { onMeleeHit } from '../units/specials';
 import { inAttackRange, isValidTarget, targetPoint } from './targeting';
 
 const windupTicks = (): number => secondsToTicks(COMBAT.meleeWindup);
@@ -19,6 +20,8 @@ export function hitSourceOf(world: World, u: UnitEntity): HitSource {
     vsUnits: a.vsUnits,
     x: u.pos.x,
     z: u.pos.z,
+    attackerType: u.type,
+    ranged: a.kind === 'ranged',
   };
 }
 
@@ -41,8 +44,15 @@ export function updateAttacks(world: World): void {
       const t = c.windupTargetId ? world.entities.get(c.windupTargetId) : undefined;
       if (isValidTarget(world, u, t) && inAttackRange(u, t, COMBAT.meleeRangeTolerance)) {
         const src = hitSourceOf(world, u);
-        if (a.aoeRadius > 0) hitArea(world, t.pos.x, t.pos.z, a.aoeRadius, src, 'aoe');
-        else hit(world, t, src, 'melee');
+        let victims: UnitEntity[] = [];
+        if (a.aoeRadius > 0) {
+          const p = targetPoint(u, t);
+          victims = hitArea(world, p.x, p.z, a.aoeRadius, src, 'aoe');
+        } else {
+          hit(world, t, src, 'melee');
+          if (t.kind === 'Unit') victims = [t];
+        }
+        onMeleeHit(world, u, victims);
       }
     }
     if (c.windupEndTick >= 0 || now < c.nextAttackTick || !c.targetId) continue;
@@ -51,6 +61,7 @@ export function updateAttacks(world: World): void {
     const p = targetPoint(u, t);
     if (p.x !== u.pos.x || p.z !== u.pos.z) u.rot = yawOf({ x: p.x - u.pos.x, z: p.z - u.pos.z });
     c.nextAttackTick = now + a.intervalTicks;
+    c.lastAttackTick = now;
     world.events.push({ t: 'attack', id: u.id, targetId: t.id });
     if (a.kind === 'melee') {
       c.windupEndTick = now + windupTicks();

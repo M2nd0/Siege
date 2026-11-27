@@ -6,8 +6,15 @@ import {
   type BuiltMap,
   type EntityId,
   type Phase,
+  type PlayerIdx,
   type Rng,
+  type Side,
 } from '@siege/shared';
+import { newAbilities, type AbilitiesState } from '../abilities/abilities';
+import { newEconomy, type EconomyState } from '../economy/economy';
+import { Visibility } from '../fog/visibility';
+import { newTunnel, type TunnelState } from '../tunnel/tunnel';
+import { newWaves, type WavesState } from '../waves/waves';
 import { FlowField } from '../nav/flowfield';
 import { NavGrid } from '../nav/grid';
 import { createStructure } from '../structures/structures';
@@ -22,10 +29,12 @@ export interface WorldConfig {
   clock?: () => number;
 }
 
-/** Authoritative world state (TECH_PLAN §5.1). Economy, waves, tunnels and fog arrive in P2/P3. */
+/** Authoritative world state (TECH_PLAN §5.1). */
 export interface World {
   tick: number;
   phase: Phase;
+  /** Side of each player this round (TECH_PLAN §5.11; set by the round logic in P3). */
+  sideOf: Record<PlayerIdx, Side>;
   rng: Rng;
   ids: EntityIdAllocator;
   map: BuiltMap;
@@ -42,6 +51,12 @@ export interface World {
   grid: SpatialHash;
   /** Alive units in id order for the current tick. */
   units: UnitEntity[];
+  economy: Record<Side, EconomyState>;
+  waves: WavesState;
+  tunnel: TunnelState;
+  abilities: AbilitiesState;
+  /** Per-side visible cells (TECH_PLAN §5.10). */
+  vis: Visibility;
   clock: () => number;
 }
 
@@ -52,6 +67,7 @@ export function createWorld(cfg: WorldConfig): World {
   const world: World = {
     tick: 0,
     phase: 'BATTLE',
+    sideOf: { 0: 'ATT', 1: 'DEF' },
     rng: createRng(cfg.seed),
     ids: new EntityIdAllocator(1),
     map,
@@ -64,6 +80,11 @@ export function createWorld(cfg: WorldConfig): World {
     events: [],
     grid: new SpatialHash(map.size, NAV.separationCellSize),
     units: [],
+    economy: { ATT: newEconomy('ATT'), DEF: newEconomy('DEF') },
+    waves: newWaves(),
+    tunnel: newTunnel(map),
+    abilities: newAbilities(),
+    vis: new Visibility(map),
     clock: cfg.clock ?? (() => 0),
   };
   for (const def of map.structures) {
@@ -79,7 +100,13 @@ export function createWorld(cfg: WorldConfig): World {
     nav.addLink(nav.n + st.wall, st.ground, 'stairs');
   }
   recomputeFlowFields(world);
+  world.vis.compute(world);
   return world;
+}
+
+/** Player currently on `side`. */
+export function playerOf(world: World, side: Side): PlayerIdx {
+  return world.sideOf[0] === side ? 0 : 1;
 }
 
 export function getCore(world: World): StructureEntity {
@@ -126,6 +153,8 @@ export function cleanupDead(world: World): void {
 
 export function collectUnits(world: World): UnitEntity[] {
   const out: UnitEntity[] = [];
-  for (const e of world.entities.values()) if (e.kind === 'Unit' && e.alive) out.push(e);
+  for (const e of world.entities.values()) {
+    if (e.kind === 'Unit' && e.alive && !e.underground) out.push(e);
+  }
   return out;
 }

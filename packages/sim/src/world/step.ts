@@ -1,24 +1,45 @@
+import { updateAreaEffects } from '../abilities/areaEffects';
 import { updateAttacks } from '../combat/attack';
 import { updateProjectiles } from '../combat/projectiles';
 import { updateStatuses } from '../combat/statusSystem';
 import { updateTargeting } from '../combat/targeting';
+import { updateEconomy } from '../economy/economy';
+import { updateVisibility } from '../fog/visibility';
+import { updateRepairs } from '../structures/repair';
+import { updateTowers } from '../structures/towers';
+import { updateTraps } from '../structures/traps';
+import { updateTunnel } from '../tunnel/tunnel';
 import { updateMovement } from '../units/movement';
+import { updateUnitSpecials } from '../units/specials';
+import { updateWaves } from '../waves/waves';
 import { cleanupDead, collectUnits, updateNav, type World } from './world';
 
 /**
- * Advances the world by one fixed 50 ms tick (TECH_PLAN §4, §5.1). Order: statuses → nav
- * recompute → spatial hash → targeting → attacks → movement → projectiles → cleanup.
+ * Advances the world by one fixed 50 ms tick (TECH_PLAN §4, §5.1). Order: statuses → income →
+ * nav recompute → spatial hash → visibility → waves → unit specials → targeting → towers →
+ * attacks → movement → tunnel → projectiles → traps → area effects → repairs →
+ * cleanup.
  */
 export function stepWorld(world: World): void {
   updateStatuses(world);
+  updateEconomy(world);
   updateNav(world);
   world.units = collectUnits(world);
   world.grid.rebuild(world.units);
+  updateVisibility(world);
+  updateWaves(world);
+  updateUnitSpecials(world);
   updateTargeting(world);
+  updateTowers(world);
   updateAttacks(world);
   updateMovement(world);
+  updateTunnel(world);
+  world.units = collectUnits(world);
   world.grid.rebuild(world.units);
   updateProjectiles(world);
+  updateTraps(world);
+  updateAreaEffects(world);
+  updateRepairs(world);
   cleanupDead(world);
   world.tick++;
 }

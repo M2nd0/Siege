@@ -8,7 +8,7 @@ import { pruneStatuses, strongestStatus } from './status';
 export function updateStatuses(world: World): void {
   const now = world.tick;
   for (const e of world.entities.values()) {
-    if (e.kind === 'Projectile' || !e.alive) continue;
+    if (e.kind === 'Projectile' || e.kind === 'AreaEffect' || !e.alive) continue;
     pruneStatuses(e.statuses, now);
     const burn = strongestStatus(e.statuses, 'burn', now);
     if (burn) {

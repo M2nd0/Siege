@@ -4,7 +4,7 @@ import type { World } from '../world/world';
 import { TICK_DT } from '../time';
 import { hit, hitArea, type HitSource } from './damage';
 import { isStructureTargetable } from '../structures/structures';
-import { targetPoint, type Target } from './targeting';
+import { targetPointFrom, type Target } from './targeting';
 
 /** Time t ≥ 0 at which a projectile of `speed` from S meets a target at P moving with V. */
 function interceptTime(
@@ -31,6 +31,14 @@ function interceptTime(
   return t > 0 ? t : Math.sqrt(c) / speed;
 }
 
+/** Anything that fires projectiles: a unit or a tower. */
+export interface Shooter {
+  id: ProjectileEntity['ownerId'];
+  side: ProjectileEntity['side'];
+  layer: ProjectileEntity['layer'];
+  rot: number;
+}
+
 /**
  * Spawns a projectile from a unit at a target (TECH_PLAN §5.4). Straight projectiles lead
  * moving targets (first-order intercept) and hit the first enemy they cross; stones are
@@ -42,11 +50,32 @@ export function spawnProjectile(
   t: Target,
   src: HitSource,
 ): ProjectileEntity {
-  const type: ProjectileType = u.attack!.projectile ?? 'arrow';
-  const sx = u.pos.x;
-  const sz = u.pos.z;
-  const sy = u.pos.y + COMBAT.projectileLaunchHeight;
-  const p = targetPoint(u, t);
+  const launch = { x: u.pos.x, y: u.pos.y + COMBAT.projectileLaunchHeight, z: u.pos.z };
+  return spawnProjectileFrom(
+    world,
+    u,
+    launch,
+    u.attack!.projectile ?? 'arrow',
+    u.attack!.aoeRadius,
+    t,
+    src,
+  );
+}
+
+/** Spawns a projectile from an explicit launch point (towers fire from their top). */
+export function spawnProjectileFrom(
+  world: World,
+  shooter: Shooter,
+  launch: { x: number; y: number; z: number },
+  type: ProjectileType,
+  aoeRadius: number,
+  t: Target,
+  src: HitSource,
+): ProjectileEntity {
+  const sx = launch.x;
+  const sz = launch.z;
+  const sy = launch.y;
+  const p = targetPointFrom(sx, sz, t);
   let ax = p.x;
   let az = p.z;
   let ay = t.pos.y + (t.kind === 'Unit' ? COMBAT.projectileAimHeight : Math.min(t.height / 2, 2));
@@ -76,21 +105,19 @@ export function spawnProjectile(
     id: world.ids.next(),
     kind: 'Projectile',
     type,
-    side: u.side,
+    side: shooter.side,
     pos: { x: sx, y: sy, z: sz },
-    rot: u.rot,
+    rot: shooter.rot,
     hp: 1,
     maxHp: 1,
-    layer: u.layer,
+    layer: shooter.layer,
     flags: 0,
     alive: true,
-    ownerId: u.id,
+    ownerId: shooter.id,
     targetId: t.id,
     vel: { x: (ax - sx) * inv * speed, y: (ay - sy) * inv * speed, z: (az - sz) * inv * speed },
-    damage: src.damage,
-    aoeRadius: u.attack!.aoeRadius,
-    vsStructures: src.vsStructures,
-    vsUnits: src.vsUnits,
+    src: { ...src, ranged: true },
+    aoeRadius,
     ballistic,
     aim: { x: ax, y: ay, z: az },
     endTick: world.tick + Math.max(1, Math.ceil(flight / TICK_DT)),
@@ -100,15 +127,7 @@ export function spawnProjectile(
 }
 
 function srcOf(p: ProjectileEntity, x: number, z: number): HitSource {
-  return {
-    id: p.ownerId,
-    side: p.side,
-    damage: p.damage,
-    vsStructures: p.vsStructures,
-    vsUnits: p.vsUnits,
-    x,
-    z,
-  };
+  return { ...p.src, x, z };
 }
 
 function impact(
@@ -149,7 +168,7 @@ export function updateProjectiles(world: World): void {
     let bestT = Infinity;
     let bestTarget: Target | null = null;
     world.grid.query((x0 + x1) / 2, (z0 + z1) / 2, Math.sqrt(segLen2) / 2 + 3, (_i, u) => {
-      if (!u.alive || u.side === p.side || u.move.link) return;
+      if (!u.alive || u.side === p.side || u.move.link || u.underground) return;
       const t =
         segLen2 > 0
           ? Math.max(0, Math.min(1, ((u.pos.x - x0) * sx + (u.pos.z - z0) * sz) / segLen2))

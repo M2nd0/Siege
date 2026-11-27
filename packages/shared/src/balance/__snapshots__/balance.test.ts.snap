@@ -132,6 +132,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   },
   "LADDER": {
     "placeSeconds": "number",
+    "standTolerance": "number",
     "throughput": "number",
   },
   "NAV": {
@@ -180,9 +181,11 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   "REINFORCEMENTS": {
     "cooldown": "number",
     "count": "number",
+    "spawnSpread": "number",
     "unit": "string",
   },
   "SIEGE_TOWER": {
+    "dockGap": "number",
     "dockTolerance": "number",
     "fallDamage": "number",
     "rampEntryOffset": "number",
@@ -1076,6 +1079,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   "WAVES": {
     "bannerLeadSeconds": "number",
     "bannerSampleStep": "number",
+    "climbSearchRadius": "number",
     "stagingSpread": "number",
     "templateSlots": "number",
   },

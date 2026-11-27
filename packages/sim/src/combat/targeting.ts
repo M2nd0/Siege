@@ -1,4 +1,4 @@
-import { COMBAT } from '@siege/shared';
+import { COMBAT, SIEGE_UNIT_TYPES, UNIT_STATS, type TargetPriority } from '@siege/shared';
 import type { Entity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { closestOnRect, distToRect, isStructureTargetable } from '../structures/structures';
@@ -15,14 +15,18 @@ export function reach(u: UnitEntity, t: Target): number {
 
 /** Point to aim at / walk to for a target. */
 export function targetPoint(u: UnitEntity, t: Target): { x: number; z: number } {
-  return t.kind === 'Unit' ? { x: t.pos.x, z: t.pos.z } : closestOnRect(u.pos.x, u.pos.z, t.rect);
+  return targetPointFrom(u.pos.x, u.pos.z, t);
+}
+
+export function targetPointFrom(x: number, z: number, t: Target): { x: number; z: number } {
+  return t.kind === 'Unit' ? { x: t.pos.x, z: t.pos.z } : closestOnRect(x, z, t.rect);
 }
 
 /** Target is valid for this attacker: alive, enemy, visible, reachable layer for melee. */
 export function isValidTarget(world: World, u: UnitEntity, t: Entity | undefined): t is Target {
   if (!t || t.side === u.side || !u.attack) return false;
   if (t.kind === 'Unit') {
-    if (!t.alive || t.move.link) return false;
+    if (!t.alive || t.move.link || t.underground || u.attack.structuresOnly) return false;
     if (hasStatus(t.statuses, 'invisible', world.tick)) return false;
   } else if (t.kind === 'Structure') {
     if (!isStructureTargetable(t)) return false;
@@ -33,12 +37,43 @@ export function isValidTarget(world: World, u: UnitEntity, t: Entity | undefined
   return true;
 }
 
+/** Attack range including the wall-walk bonus (crossbowman +5 m, TECH_PLAN §6.4). */
+export function attackRange(u: UnitEntity): number {
+  const a = u.attack;
+  if (!a) return 0;
+  return a.range + (u.layer === 1 ? a.wallWalkRangeBonus : 0);
+}
+
+function aggroRange(u: UnitEntity): number {
+  const a = u.attack!;
+  return a.aggroRange + (u.layer === 1 ? a.wallWalkRangeBonus : 0);
+}
+
+const SIEGE: readonly string[] = SIEGE_UNIT_TYPES;
+
+/** Index of the first priority entry the target matches; list length if none (§5.4). */
+export function priorityRank(list: readonly TargetPriority[], t: Target): number {
+  if (list.length === 0 || t.kind !== 'Unit') return list.length;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i]!;
+    if (
+      p === t.type ||
+      (p === 'infantry' && UNIT_STATS[t.type].size === 'infantry') ||
+      (p === 'siege' && SIEGE.includes(t.type)) ||
+      (p === 'troll' && t.type === 'troll')
+    ) {
+      return i;
+    }
+  }
+  return list.length;
+}
+
 /** Within attack range (plus `extra`), respecting the minimum range. */
 export function inAttackRange(u: UnitEntity, t: Target, extra = 0): boolean {
   const a = u.attack;
   if (!a) return false;
   const r = reach(u, t);
-  if (r > a.range + extra) return false;
+  if (r > attackRange(u) + extra) return false;
   if (a.minRange > 0 && r < a.minRange) return false;
   return true;
 }
@@ -70,15 +105,33 @@ export function updateTargeting(world: World): void {
 
 function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   const a = u.attack!;
+  const aggro = aggroRange(u);
   // Plain move orders do not auto-engage on the way (only the obstruction).
   const autoEngage = !(u.move.mode === 'path' && !u.move.engage);
   let best: Target | null = null;
   let bestD = Infinity;
+  let bestRank = Infinity;
+  if (autoEngage && a.prefersStructures) {
+    // Catapult: the nearest enemy structure in range, walls and gates included (§5.6).
+    const range = attackRange(u);
+    for (const e of world.entities.values()) {
+      if (e.kind !== 'Structure' || !isValidTarget(world, u, e)) continue;
+      const d = reach(u, e);
+      if (d <= range && d >= a.minRange && d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    }
+    return best ? (best as Target).id : 0;
+  }
   if (autoEngage) {
-    world.grid.query(u.pos.x, u.pos.z, a.aggroRange + 3, (_i, o) => {
+    world.grid.query(u.pos.x, u.pos.z, aggro + 3, (_i, o) => {
       if (!isValidTarget(world, u, o)) return;
       const d = reach(u, o);
-      if (d <= a.aggroRange && d < bestD && (a.minRange === 0 || d >= a.minRange)) {
+      if (d > aggro || (a.minRange > 0 && d < a.minRange)) return;
+      const rank = priorityRank(a.priority, o);
+      if (rank < bestRank || (rank === bestRank && d < bestD)) {
+        bestRank = rank;
         bestD = d;
         best = o;
       }
@@ -87,7 +140,7 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
       for (const e of world.entities.values()) {
         if (e.kind !== 'Structure' || !e.aggroTarget || !isValidTarget(world, u, e)) continue;
         const d = reach(u, e);
-        if (d <= a.aggroRange && d < bestD) {
+        if (d <= aggro && d < bestD) {
           bestD = d;
           best = e;
         }

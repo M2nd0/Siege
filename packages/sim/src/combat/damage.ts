@@ -1,5 +1,14 @@
-import { COMBAT, type EntityId, type Side } from '@siege/shared';
-import type { StructureEntity, UnitEntity } from '../world/entities';
+import {
+  COMBAT,
+  UNIT_RULES,
+  VS_TYPE_MULT,
+  type EntityId,
+  type HitEffectDef,
+  type Side,
+  type StructureType,
+  type UnitType,
+} from '@siege/shared';
+import type { HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { DeathCause } from '../world/events';
 import type { World } from '../world/world';
 import {
@@ -8,7 +17,9 @@ import {
   isStructureTargetable,
   updateStage,
 } from '../structures/structures';
-import { statusA, statusB } from './status';
+import { secondsToTicks } from '../time';
+import { onStructureDamaged, onUnitKilled } from './hooks';
+import { applyStatus, statusA, statusB } from './status';
 
 /** What a hit carries: damage after attacker multipliers and the per-target-type multipliers. */
 export interface HitSource {
@@ -20,36 +31,59 @@ export interface HitSource {
   /** Origin of the hit (death impulse direction). */
   x: number;
   z: number;
+  /** Attacker type for `VS_TYPE_MULT` (TECH_PLAN §5.4). */
+  attackerType?: UnitType | StructureType | null;
+  /** Ranged hits are reduced by the shieldbearer aura. */
+  ranged?: boolean;
+  /** Statuses applied to every unit hit (magic tower). */
+  effects?: readonly HitEffectDef[];
 }
 
+export type Damageable = UnitEntity | StructureEntity | HeroEntity;
+
 /** attackerMult × outgoing status multipliers (weaken, buff) of a unit at the current tick. */
-export function attackerMultiplier(world: World, u: UnitEntity): number {
+export function attackerMultiplier(world: World, u: { statuses: UnitEntity['statuses'] }): number {
   const now = world.tick;
   return (1 - statusA(u.statuses, 'weaken', now)) * (1 + statusB(u.statuses, 'buff', now));
+}
+
+/** Shieldbearer aura: an allied shieldbearer within 4 m (TECH_PLAN §6.3). Does not stack. */
+export function hasShieldAura(world: World, t: UnitEntity): boolean {
+  const r = UNIT_RULES.shieldbearer.auraRadius;
+  let found = false;
+  world.grid.query(t.pos.x, t.pos.z, r, (_i, o) => {
+    if (found || o.type !== 'shieldbearer' || !o.alive || o.side !== t.side) return;
+    if (Math.hypot(o.pos.x - t.pos.x, o.pos.z - t.pos.z) <= r) found = true;
+  });
+  return found;
 }
 
 /**
  * `final = base × attackerMult × vsTypeMult × (1 − armor) × statusMults` (TECH_PLAN §5.4).
  * `src.damage` already contains base × attackerMult × the attacker's own status mults.
  */
-export function finalDamage(
-  world: World,
-  target: UnitEntity | StructureEntity,
-  src: HitSource,
-): number {
-  const vsType = target.kind === 'Structure' ? src.vsStructures : src.vsUnits;
+export function finalDamage(world: World, target: Damageable, src: HitSource): number {
+  let vsType = target.kind === 'Structure' ? src.vsStructures : src.vsUnits;
+  if (src.attackerType && target.kind !== 'Hero') {
+    vsType *= VS_TYPE_MULT[src.attackerType]?.[target.type] ?? 1;
+  }
+  const armor = target.kind === 'Hero' ? 0 : target.armor;
   const vulnerable = statusA(target.statuses, 'vulnerable', world.tick);
-  return src.damage * vsType * (1 - target.armor) * (1 + vulnerable);
+  let dmg = src.damage * vsType * (1 - armor) * (1 + vulnerable);
+  if (src.ranged && target.kind === 'Unit' && hasShieldAura(world, target)) {
+    dmg *= 1 - UNIT_RULES.shieldbearer.rangedReduction;
+  }
+  return dmg;
 }
 
-export function isAlive(e: UnitEntity | StructureEntity): boolean {
-  return e.kind === 'Unit' ? e.alive : isStructureTargetable(e);
+export function isAlive(e: Damageable): boolean {
+  return e.kind === 'Structure' ? isStructureTargetable(e) : e.alive;
 }
 
 /** Applies raw damage; emits `damage` and, at 0 HP, `death` (TECH_PLAN §5.4). */
 export function applyDamage(
   world: World,
-  target: UnitEntity | StructureEntity,
+  target: Damageable,
   amount: number,
   src: Pick<HitSource, 'id' | 'side' | 'x' | 'z'>,
   cause: DeathCause,
@@ -66,6 +100,7 @@ export function applyDamage(
     z: target.pos.z,
   });
   if (target.kind === 'Structure') {
+    onStructureDamaged(world, target, src.side, dealt);
     if (target.hp <= 0) destroyStructure(world, target, src.side, cause);
     else updateStage(world, target);
     return dealt;
@@ -91,22 +126,31 @@ export function applyDamage(
       killerSide: src.side,
       impulse: { x: dx * mag, y: mag * 0.5, z: dz * mag },
     });
-    // Bounties are paid here from P2-7 on (TECH_PLAN §5.8).
+    onUnitKilled(world, target, src.side);
   }
   return dealt;
 }
 
-/** Applies a hit with the full damage formula. */
-export function hit(
-  world: World,
-  target: UnitEntity | StructureEntity,
-  src: HitSource,
-  cause: DeathCause,
-): number {
-  return applyDamage(world, target, finalDamage(world, target, src), src, cause);
+/** Applies a hit with the full damage formula and its on-hit statuses. */
+export function hit(world: World, target: Damageable, src: HitSource, cause: DeathCause): number {
+  const dealt = applyDamage(world, target, finalDamage(world, target, src), src, cause);
+  if (src.effects && target.kind !== 'Structure' && target.alive) {
+    for (const e of src.effects) {
+      applyStatus(
+        target.statuses,
+        e.status,
+        world.tick,
+        secondsToTicks(e.seconds),
+        e.value,
+        0,
+        src.id,
+      );
+    }
+  }
+  return dealt;
 }
 
-/** Damages every enemy unit and structure within `radius` of (x,z). */
+/** Damages every enemy unit and structure within `radius` of (x,z). Returns the units hit. */
 export function hitArea(
   world: World,
   x: number,
@@ -114,21 +158,24 @@ export function hitArea(
   radius: number,
   src: HitSource,
   cause: DeathCause,
-): void {
-  const victims: (UnitEntity | StructureEntity)[] = [];
+): UnitEntity[] {
+  const units: UnitEntity[] = [];
   world.grid.query(x, z, radius + 3, (_i, u) => {
     if (
       u.alive &&
       u.side !== src.side &&
       Math.hypot(u.pos.x - x, u.pos.z - z) <= radius + u.radius
     ) {
-      victims.push(u);
+      units.push(u);
     }
   });
+  const structures: StructureEntity[] = [];
   for (const e of world.entities.values()) {
     if (e.kind === 'Structure' && e.side !== src.side && isStructureTargetable(e)) {
-      if (distToRect(x, z, e.rect) <= radius) victims.push(e);
+      if (distToRect(x, z, e.rect) <= radius) structures.push(e);
     }
   }
-  for (const v of victims) hit(world, v, src, cause);
+  for (const v of units) hit(world, v, src, cause);
+  for (const v of structures) hit(world, v, src, cause);
+  return units;
 }

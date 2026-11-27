@@ -1,4 +1,11 @@
-import { clamp, NAV, type EntityId, type Layer, type RouteId } from '@siege/shared';
+import {
+  clamp,
+  distPointSegment,
+  NAV,
+  type EntityId,
+  type Layer,
+  type RouteId,
+} from '@siege/shared';
 import { findPath } from '../nav/astar';
 import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
@@ -80,4 +87,31 @@ export function orderStop(u: UnitEntity): void {
   u.move.mode = 'idle';
   u.combat.forced = false;
   u.combat.targetId = 0;
+}
+
+/**
+ * Follows a route from the unit's current position: starts at the end of the route segment
+ * nearest to the unit (redirects, TECH_PLAN §5.7).
+ */
+export function sendAlongRouteFromHere(world: World, u: UnitEntity, route: RouteId): void {
+  const pts = world.map.def.routes[route];
+  let best = 1;
+  let bestD = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const d = distPointSegment({ x: u.pos.x, z: u.pos.z }, pts[i - 1]!, pts[i]!);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  sendAlongRoute(world, u, route);
+  const a = pts[best - 1]!;
+  const b = pts[best]!;
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  u.move.waypoint = best;
+  u.move.lateral = clamp(
+    (u.pos.x - a.x) * (-(b.z - a.z) / len) + (u.pos.z - a.z) * ((b.x - a.x) / len),
+    -NAV.routeLateralOffsetMax,
+    NAV.routeLateralOffsetMax,
+  );
 }

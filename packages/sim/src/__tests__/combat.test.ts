@@ -5,7 +5,7 @@ import { stepWorld } from '../world/step';
 import { drainEvents, type World } from '../world/world';
 import type { SimEvent } from '../world/events';
 import { spawnUnit } from '../units/spawn';
-import { orderHold, orderMove } from '../units/orders';
+import { orderAttackTarget, orderHold, orderMove } from '../units/orders';
 import { applyStatus, hasStatus, statusA } from '../combat/status';
 import { applyImpulse } from '../combat/knockback';
 import { finalDamage } from '../combat/damage';
@@ -177,6 +177,8 @@ describe('generic combat', () => {
     const b = spawnUnit(w, 'footman', 'DEF', 191.5, 129.5);
     a.attack = null;
     b.attack = null;
+    // Catapults auto-target structures only (§5.6); a commander order targets a unit.
+    orderAttackTarget(w, cat, a.id);
     const ev = run(w, secondsToTicks(COMBAT.stoneFlightTime + 1));
     const dmg = ev.filter((e) => e.t === 'damage');
     expect(dmg.map((e) => e.t === 'damage' && e.id).sort()).toEqual([a.id, b.id].sort());

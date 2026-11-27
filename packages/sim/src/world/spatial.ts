@@ -12,7 +12,7 @@ export class SpatialHash {
     readonly cellSize: number,
   ) {
     this.dim = Math.ceil(mapSize / cellSize);
-    this.head = new Int32Array(this.dim * this.dim);
+    this.head = new Int32Array(this.dim * this.dim).fill(-1);
   }
 
   private bucket(x: number, z: number): number {

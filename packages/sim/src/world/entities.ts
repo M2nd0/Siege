@@ -1,18 +1,22 @@
 import type {
   EntityId,
+  HeroClass,
   Layer,
   ProjectileType,
   Rect,
   RouteId,
   Side,
   StructureType,
+  TargetPriority,
   UnitType,
+  UpgradeId,
   Vec2,
   Vec3,
 } from '@siege/shared';
+import type { HitSource } from '../combat/damage';
 import type { StatusSet } from '../combat/status';
 
-export type EntityKind = 'Unit' | 'Structure' | 'Projectile';
+export type EntityKind = 'Unit' | 'Hero' | 'Structure' | 'Projectile' | 'AreaEffect';
 
 /** Fields every entity has (TECH_PLAN §5.1). */
 export interface EntityBase {
@@ -41,6 +45,13 @@ export interface AttackProfile {
   aoeRadius: number;
   vsStructures: number;
   vsUnits: number;
+  /** Extra range on the wall-walk (crossbowman). */
+  wallWalkRangeBonus: number;
+  /** Ram: structures only. */
+  structuresOnly: boolean;
+  /** Catapult: auto-targets the nearest structure in range. */
+  prefersStructures: boolean;
+  priority: readonly TargetPriority[];
 }
 
 export interface CombatState {
@@ -51,9 +62,15 @@ export interface CombatState {
   /** Pending melee hit: tick it lands, -1 = none. */
   windupEndTick: number;
   windupTargetId: EntityId | 0;
+  /** Tick of the last attack (sniper stealth), -1e9 = never. */
+  lastAttackTick: number;
 }
 
-export type MoveMode = 'idle' | 'route' | 'flow' | 'path' | 'hold';
+/**
+ * Movement modes. `arrived`: a wave unit reached the end of its route and waits for the wave
+ * controller (TECH_PLAN §5.7) to give it the next leg.
+ */
+export type MoveMode = 'idle' | 'route' | 'flow' | 'path' | 'hold' | 'arrived';
 
 export interface LinkTravel {
   linkId: number;
@@ -86,6 +103,40 @@ export interface Knockback {
   untilTick: number;
 }
 
+/** What a wave unit is doing (TECH_PLAN §5.6, §5.7). */
+export type WaveStage =
+  | 'route'
+  | 'paused'
+  | 'wait'
+  | 'climb'
+  | 'descend'
+  | 'ladder'
+  | 'placing'
+  | 'dock'
+  | 'docked'
+  | 'tunnel'
+  | 'target'
+  | 'core'
+  | 'return';
+
+export interface WaveUnitState {
+  stage: WaveStage;
+  /** Tick until which the current stage waits (ladder placement), or -1. */
+  until: number;
+  /** Wall segment chosen for a ladder or dock. */
+  segmentId: EntityId | 0;
+  /** Stand point for the ladder / dock (cell index). */
+  spot: number;
+  /** Climb link id (ladder / ramp) for climbers. */
+  linkId: number;
+}
+
+/** A unit inside the tunnel (TECH_PLAN §5.6): not targetable, not on the nav grid. */
+export interface UndergroundState {
+  /** Distance travelled along the tunnel path (m). */
+  dist: number;
+}
+
 export interface UnitEntity extends EntityBase {
   kind: 'Unit';
   type: UnitType;
@@ -93,12 +144,56 @@ export interface UnitEntity extends EntityBase {
   speed: number;
   armor: number;
   knockbackImmune: boolean;
+  /** Population cost (TECH_PLAN §5.7). */
+  pop: number;
   vel: Vec2;
   statuses: StatusSet;
   attack: AttackProfile | null;
   combat: CombatState;
   move: MoveState;
   knock: Knockback | null;
+  /** Wave this unit belongs to, 0 = none (idle / staged / guard). */
+  waveId: number;
+  wv: WaveUnitState;
+  underground: UndergroundState | null;
+}
+
+/**
+ * Hero placeholder (TECH_PLAN §7). P2 only needs the class and position for tunnel detection;
+ * the controller, abilities and combat arrive in P4.
+ */
+export interface HeroEntity extends EntityBase {
+  kind: 'Hero';
+  heroClass: HeroClass;
+  statuses: StatusSet;
+}
+
+/** Tower attack state (TECH_PLAN §5.5). */
+export interface TurretState {
+  targetId: EntityId | 0;
+  nextAttackTick: number;
+}
+
+/** Trap state (TECH_PLAN §5.5). */
+export interface TrapState {
+  /** Remaining charges; Infinity for unlimited. */
+  charges: number;
+  /** Tick from which it can trigger again. */
+  readyTick: number;
+  /** Units inside the footprint at the last check (entry detection). */
+  inside: EntityId[];
+}
+
+export interface RepairState {
+  /** Repair is paused until this tick (enemy hit). */
+  pausedUntil: number;
+  /** Fractional gold owed. */
+  debt: number;
+}
+
+export interface RebuildState {
+  /** Earliest completion tick. */
+  readyTick: number;
 }
 
 export interface StructureEntity extends EntityBase {
@@ -124,6 +219,21 @@ export interface StructureEntity extends EntityBase {
   statuses: StatusSet;
   /** Visual damage stage 0..2 (TECH_PLAN §11.3). */
   stage: number;
+  /** Gold invested (cost + upgrades), refunded on sell in PREP. */
+  invested: number;
+  upgrades: UpgradeId[];
+  /** Hidden from ATT until revealed (TECH_PLAN §5.10). */
+  hiddenFromAtt: boolean;
+  /** Revealed to ATT for the rest of the round (traps after triggering, §5.5). */
+  revealedToAtt: boolean;
+  turret: TurretState | null;
+  trap: TrapState | null;
+  repair: RepairState | null;
+  rebuild: RebuildState | null;
+  /** Ladder: the wall segment it leans on; 0 otherwise. */
+  attachedTo: EntityId | 0;
+  /** Reinforcement gate: tick from which `callReinforcements` is ready. */
+  readyTick: number;
 }
 
 export interface ProjectileEntity extends EntityBase {
@@ -133,11 +243,9 @@ export interface ProjectileEntity extends EntityBase {
   targetId: EntityId | 0;
   /** Velocity (m/s). */
   vel: Vec3;
-  /** Damage after attacker multipliers; target multipliers apply on hit. */
-  damage: number;
+  /** Hit carried: damage after attacker multipliers; target multipliers apply on hit. */
+  src: HitSource;
   aoeRadius: number;
-  vsStructures: number;
-  vsUnits: number;
   /** Ballistic projectiles fly to `aim` without colliding and impact there. */
   ballistic: boolean;
   aim: Vec3;
@@ -145,7 +253,26 @@ export interface ProjectileEntity extends EntityBase {
   endTick: number;
 }
 
-export type Entity = UnitEntity | StructureEntity | ProjectileEntity;
+export type AreaEffectType = 'fireRain' | 'oil';
+
+/** Damage area on the ground (TECH_PLAN §5.1): fire rain, burning oil. */
+export interface AreaEffectEntity extends EntityBase {
+  kind: 'AreaEffect';
+  type: AreaEffectType;
+  ownerId: EntityId | 0;
+  radius: number;
+  /** Damage starts on this tick (after the telegraph). */
+  startTick: number;
+  /** Last tick (exclusive). */
+  endTick: number;
+  unitDps: number;
+  structureDps: number;
+  /** Only units on this layer are hit; null = every layer. */
+  onlyLayer: Layer | null;
+}
+
+export type Entity =
+  UnitEntity | HeroEntity | StructureEntity | ProjectileEntity | AreaEffectEntity;
 
 export const isUnit = (e: Entity | undefined): e is UnitEntity => e?.kind === 'Unit';
 export const isStructure = (e: Entity | undefined): e is StructureEntity => e?.kind === 'Structure';

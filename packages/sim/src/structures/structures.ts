@@ -7,6 +7,7 @@ import {
   type Side,
   type StructureType,
 } from '@siege/shared';
+import { onStructureDestroyed } from '../combat/hooks';
 import { TerrainFlag } from '../nav/grid';
 import type { StructureEntity } from '../world/entities';
 import type { DeathCause } from '../world/events';
@@ -57,6 +58,18 @@ export function createStructure(
     armor: 0,
     statuses: {},
     stage: 0,
+    invested: 0,
+    upgrades: [],
+    hiddenFromAtt: st.hidden === 'always' || (st.hidden === 'offWall' && layer !== 1),
+    revealedToAtt: false,
+    turret: st.damage > 0 && st.range > 0 ? { targetId: 0, nextAttackTick: 0 } : null,
+    trap: st.trap
+      ? { charges: st.trap.charges > 0 ? st.trap.charges : Infinity, readyTick: 0, inside: [] }
+      : null,
+    repair: null,
+    rebuild: null,
+    attachedTo: 0,
+    readyTick: 0,
   };
   if (layer === 1) s.pos.y = world.nav.wallWalkHeight;
   world.entities.set(s.id, s);
@@ -122,6 +135,7 @@ export function destroyStructure(
     killerSide,
     impulse: { x: 0, y: 0, z: 0 },
   });
+  onStructureDestroyed(world, s, killerSide);
   if (s.mapKey !== null) {
     s.rubble = true;
     if (s.type === 'core') {
@@ -147,5 +161,12 @@ export function destroyStructure(
 export function setGateOpen(world: World, s: StructureEntity, open: boolean): void {
   if (!s.gate || s.open === open) return;
   s.open = open;
+  world.nav.markDirty();
+}
+
+/** Removes a built structure without a death event (sell / move in PREP). */
+export function removeStructure(world: World, s: StructureEntity): void {
+  if (s.blocks && !s.rubble) world.nav.setStructureCells(s.layer, s.cells, 0);
+  s.alive = false;
   world.nav.markDirty();
 }

@@ -166,7 +166,12 @@ function steerRoute(world: World, u: UnitEntity, speed: number): V {
     }
     return steerTo(u, tx, tz, speed);
   }
-  // Route end: continue on FF_ATT_CORE (target 'core'; other wave targets arrive in P2-8).
+  // Route end: wave units wait for the wave controller (TECH_PLAN §5.7) to pick the next
+  // leg; units without a wave continue on FF_ATT_CORE.
+  if (u.waveId) {
+    m.mode = 'arrived';
+    return ZERO;
+  }
   m.mode = 'flow';
   return steerFlow(world, u, speed);
 }
@@ -178,9 +183,12 @@ function desiredVelocity(world: World, u: UnitEntity): V {
   const tgt = tid ? world.entities.get(tid) : undefined;
   if (isValidTarget(world, u, tgt)) {
     if (inAttackRange(u, tgt)) return ZERO;
+    // A structure far away is reached along the A* path, not by direct steering.
     const chase =
       m.mode !== 'hold' &&
+      m.mode !== 'arrived' &&
       (m.mode !== 'path' || m.engage || u.combat.forced) &&
+      !(m.mode === 'path' && tgt.kind === 'Structure') &&
       tid !== m.obstructionId;
     if (chase) {
       const p = targetPoint(u, tgt);
