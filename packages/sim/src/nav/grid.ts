@@ -1,6 +1,7 @@
 import {
   CellFlag,
   NAV,
+  STRUCTURE_STATS,
   WALLWALK_NONE,
   type BuiltMap,
   type EntityId,
@@ -151,14 +152,15 @@ export class NavGrid {
 
   /**
    * Cost to enter a node for `side`. ATT may path through destructible enemy structures at
-   * `1 + hp/150` (TECH_PLAN §5.3); DEF never paths through blocking structures.
+   * `1 + (hp/150) × breachCostFactor` (TECH_PLAN §5.3, gates 0.3); DEF never paths through
+   * blocking structures.
    */
   entryCost(node: number, side: Side): number {
     if (this.walkable[node] !== 1) return Infinity;
     const s = this.blockerFor(node, side);
     if (s) {
       if (side === 'ATT' && s.destructible && s.side !== side) {
-        return 1 + s.hp / NAV.destructibleHpPerCost;
+        return 1 + (s.hp / NAV.destructibleHpPerCost) * STRUCTURE_STATS[s.type].breachCostFactor;
       }
       return Infinity;
     }

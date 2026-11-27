@@ -93,6 +93,20 @@ function steerFlow(world: World, u: UnitEntity, speed: number): V {
     if (isValidTarget(world, u, blocker) && inAttackRange(u, blocker)) return ZERO;
     return steerTo(u, nav.centerX(nxt), nav.centerZ(nxt), speed);
   }
+  // Large units (ram, troll, catapult) touch a blocker while the next cells are still open:
+  // look ahead about their radius along the field for the structure in the way.
+  let ahead = nxt;
+  for (let k = 0; k < Math.ceil(u.radius); k++) {
+    if (ff.nextLink[ahead]! >= 0) break;
+    ahead = ff.next[ahead]!;
+    if (ahead < 0) break;
+    const b = nav.blockerFor(ahead, u.side);
+    if (b) {
+      u.move.obstructionId = b.id;
+      if (isValidTarget(world, u, b) && inAttackRange(u, b)) return ZERO;
+      break;
+    }
+  }
   const n2 = ff.next[nxt]!;
   if (n2 >= 0 && ff.nextLink[nxt]! < 0 && nav.isOpen(n2, u.side)) {
     return steerTo(u, nav.centerX(n2), nav.centerZ(n2), speed);

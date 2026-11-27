@@ -39,3 +39,4 @@ export * from './waves/climb';
 export { bannersFor, updateBanner } from './waves/banner';
 export * from './abilities/abilities';
 export * from './abilities/areaEffects';
+export * from './units/ram';

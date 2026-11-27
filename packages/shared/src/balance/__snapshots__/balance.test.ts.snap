@@ -223,6 +223,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "arrowTower": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -248,6 +249,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "ballista": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -273,6 +275,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "burningOil": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -310,6 +313,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "core": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -333,6 +337,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "gate": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -362,6 +367,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "iceRune": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -399,6 +405,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "ladder": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -422,6 +429,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "listeningPost": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -445,6 +453,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "magicTower": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -474,6 +483,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "map_gate": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -497,6 +507,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "map_inner_gate": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -520,6 +531,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "map_inner_wall": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -543,6 +555,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "map_wall": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -566,6 +579,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "map_wall_weak": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -589,6 +603,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "reinforcementGate": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -612,6 +627,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "spikes": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -649,6 +665,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "stoneWall": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -672,6 +689,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "trapdoor": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -709,6 +727,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "woodWall": {
       "aggroTarget": "boolean",
       "blocks": "boolean",
+      "breachCostFactor": "number",
       "cost": "number",
       "damage": "number",
       "destructible": "boolean",
@@ -745,6 +764,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   },
   "UNIT_RULES": {
     "ram": {
+      "gateSearchRadius": "number",
       "knockMeters": "number",
       "knockRadius": "number",
     },

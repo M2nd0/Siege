@@ -46,7 +46,11 @@ export const TUNNEL = {
 
 export const UNIT_RULES = {
   shieldbearer: { auraRadius: 4, rangedReduction: 0.3 },
-  ram: { knockRadius: 2, knockMeters: 2 },
+  /**
+   * `gateSearchRadius`: a gate counts as reachable for a ram when an A* path through open
+   * cells to it is at most this long (m); otherwise the ram breaks walls (DECISIONS P2).
+   */
+  ram: { knockRadius: 2, knockMeters: 2, gateSearchRadius: 60 },
   troll: { knockMeters: 3 },
   sniper: { stealthAfterNoFire: 3 },
 } as const;

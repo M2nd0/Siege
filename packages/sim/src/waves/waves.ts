@@ -20,6 +20,7 @@ import { canAfford, earn, spend } from '../economy/economy';
 import { isStructureTargetable } from '../structures/structures';
 import { enterTunnel } from '../tunnel/tunnel';
 import { spawnGroup } from '../units/guards';
+import { updateRamAssault } from '../units/ram';
 import {
   followCoreFlow,
   orderHold,
@@ -547,6 +548,8 @@ function stepUnit(world: World, wave: Wave, u: UnitEntity, units: readonly UnitE
       break;
     }
     case 'core':
+      // Rams pick their own target: the nearest reachable gate (TECH_PLAN §5.6, DECISIONS P2).
+      if (u.type === 'ram') updateRamAssault(world, u);
       break;
   }
 }

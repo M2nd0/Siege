@@ -15,7 +15,7 @@ describe('nav: FF_ATT_CORE', () => {
     expect(w.ffAttCore.seed[last]).toBe(1);
   });
 
-  it('passes through the open gate; a closed gate costs 1 + hp/150 per cell instead of infinity', () => {
+  it('passes through the open gate; a closed gate costs 1 + (hp/150) × 0.3 per cell instead of infinity', () => {
     const w = newWorld();
     const nav = w.nav;
     const gate = mapStructure(w, 'outer_gate');
@@ -32,7 +32,7 @@ describe('nav: FF_ATT_CORE', () => {
     const closedCost = w.ffAttCore.dist[start]!;
     expect(Number.isFinite(closedCost)).toBe(true);
     expect(closedCost).toBeGreaterThan(openCost);
-    expect(nav.entryCost(gate.cells[0]!, 'ATT')).toBeCloseTo(1 + gate.hp / 150);
+    expect(nav.entryCost(gate.cells[0]!, 'ATT')).toBeCloseTo(1 + (gate.hp / 150) * 0.3);
     expect(nav.entryCost(gate.cells[0]!, 'DEF')).toBeCloseTo(1);
   });
 

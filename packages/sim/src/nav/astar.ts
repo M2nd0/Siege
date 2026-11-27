@@ -35,8 +35,10 @@ function scratch(nav: NavGrid): Scratch {
  * A* on both layers for commander orders (TECH_PLAN §5.3): 8-neighbour, octile heuristic, no
  * corner cutting. DEF treats its own gates as open and never paths through blocking
  * structures; ATT may path through destructible enemy structures (it breaks them). The goal
- * node may be a structure cell (attack target). Returns the node list excluding `start`, or
- * null when unreachable.
+ * node may be a structure cell (attack target). With `strict`, only open cells are entered
+ * (no path through any blocking structure except the goal itself): used to test whether a
+ * target is reachable without breaking something else first. Returns the node list excluding
+ * `start`, or null when unreachable.
  */
 export function findPath(
   nav: NavGrid,
@@ -44,6 +46,7 @@ export function findPath(
   goal: number,
   side: Side,
   maxExpansions: number = NAV.astarMaxExpansions,
+  strict = false,
 ): number[] | null {
   if (start === goal) return [];
   const sc = scratch(nav);
@@ -61,7 +64,11 @@ export function findPath(
     const dz = Math.abs((c - x) / N - gz);
     return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz);
   };
-  const entry = (node: number): number => (node === goal ? 1 : nav.entryCost(node, side));
+  const entry = (node: number): number => {
+    if (node === goal) return 1;
+    if (strict) return nav.isOpen(node, side) ? nav.terrainCost(node) : Infinity;
+    return nav.entryCost(node, side);
+  };
   heap.clear();
   stamp[start] = gen;
   g[start] = 0;

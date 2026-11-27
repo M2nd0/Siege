@@ -78,6 +78,12 @@ export interface StructureStats {
   upgrades: Partial<Record<UpgradeId, UpgradeDef>>;
   /** Hidden from ATT until revealed (§5.10): always, only when not on Z_WALL, or never. */
   hidden: 'always' | 'offWall' | 'never';
+  /**
+   * Scales the hp term of the ATT path cost of a blocking cell (§5.3):
+   * `1 + (hp / destructibleHpPerCost) × breachCostFactor`. Gates 0.3, everything else 1.0, so
+   * units break the gate rather than the wall beside it.
+   */
+  breachCostFactor: number;
 }
 
 const s = {
@@ -99,6 +105,7 @@ const s = {
   trap: null,
   upgrades: {},
   hidden: 'never',
+  breachCostFactor: 1,
 } satisfies Omit<StructureStats, 'hp'>;
 
 const trap: TrapStats = {
@@ -236,6 +243,7 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
     footprint: [4, 1],
     height: 4,
     gate: true,
+    breachCostFactor: 0.3,
     upgrades: { reinforce: { cost: 100, toType: null, maxHpBonusFrac: 0.5 } },
   },
   reinforcementGate: {
@@ -252,9 +260,9 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   // ---- map (§6.4) ----
   map_wall: { ...s, hp: 1500, height: 8 },
   map_wall_weak: { ...s, hp: 900, height: 8 },
-  map_gate: { ...s, hp: 3000, height: 8, gate: true },
+  map_gate: { ...s, hp: 3000, height: 8, gate: true, breachCostFactor: 0.3 },
   map_inner_wall: { ...s, hp: 2000, height: 10 },
-  map_inner_gate: { ...s, hp: 2500, height: 10, gate: true },
+  map_inner_gate: { ...s, hp: 2500, height: 10, gate: true, breachCostFactor: 0.3 },
   core: { ...s, hp: 6000, height: 4 },
 };
 

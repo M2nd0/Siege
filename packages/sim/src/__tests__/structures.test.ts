@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAV } from '@siege/shared';
+import { NAV, STRUCTURE_STATS } from '@siege/shared';
 import { secondsToTicks } from '../time';
 import { stepWorld } from '../world/step';
 import { drainEvents, recomputeFlowFields } from '../world/world';
@@ -14,7 +14,9 @@ describe('structures', () => {
     const w = newWorld();
     const gate = mapStructure(w, 'outer_gate');
     const cell = gate.cells[0]!;
-    expect(w.nav.entryCost(cell, 'ATT')).toBeCloseTo(1 + gate.hp / NAV.destructibleHpPerCost);
+    expect(w.nav.entryCost(cell, 'ATT')).toBeCloseTo(
+      1 + (gate.hp / NAV.destructibleHpPerCost) * STRUCTURE_STATS.map_gate.breachCostFactor,
+    );
     const before = w.ffAttCore.dist[w.nav.node(0, 164, 128)]!;
     applyDamage(w, gate, gate.hp + 1, { id: 0, side: 'ATT', x: 160, z: 128 }, 'melee');
     expect(gate.rubble).toBe(true);
