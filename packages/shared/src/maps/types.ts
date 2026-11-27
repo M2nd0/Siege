@@ -1,0 +1,124 @@
+import type { Vec2 } from '../math';
+import type { MapStructureType } from '../entityTypes';
+
+export type RouteId = 'R1' | 'R2' | 'R3';
+export const ROUTE_IDS: readonly RouteId[] = ['R1', 'R2', 'R3'];
+
+/** Axis-aligned rectangle in metres / cells, half-open: x ∈ [x0, x1), z ∈ [z0, z1). */
+export interface Rect {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
+
+export type WallSideName = 'north' | 'south' | 'west' | 'east';
+
+export interface WallRingDef {
+  /** Outer bounding box of the wall ring; the wall occupies `thickness` metres inward. */
+  rect: Rect;
+  thickness: number;
+  height: number;
+  segmentLength: number;
+  /** Gate on one side, replacing the segment slots it covers. */
+  gate: { side: WallSideName; from: number; to: number };
+}
+
+/** Raw map definition: the data from TECH_PLAN §5.2, written as code. */
+export interface MapDef {
+  id: string;
+  /** Map size in metres (= nav cells per side). */
+  size: number;
+  castleCenter: Vec2;
+  hill: { center: Vec2; radius: number; height: number };
+  moat: { width: number; depthY: number };
+  outerWall: WallRingDef & {
+    /** Weak wall segments: side and the range along it. */
+    weak: { side: WallSideName; from: number; to: number };
+  };
+  bastionSize: number;
+  bridge: Rect;
+  innerWall: WallRingDef;
+  core: { center: Vec2; radius: number };
+  cellarExit: Vec2;
+  stairs: readonly Vec2[];
+  deployZone: Rect;
+  attackerSpawn: Vec2;
+  defenderSpawn: Vec2;
+  forest: { minDistFromCenter: number; corridorWidth: number };
+  routes: Record<RouteId, readonly Vec2[]>;
+  tunnelPath: readonly Vec2[];
+  buildZones: {
+    foregate: Rect;
+    core: Rect;
+    coreClearance: number;
+    courtyardKeepMargin: number;
+  };
+}
+
+/** A structure that belongs to the map (walls, gates, core). */
+export interface MapStructureDef {
+  /** Stable key, e.g. `outer_west_7`, `outer_gate`, `core`. */
+  key: string;
+  type: MapStructureType;
+  /** Bounding rectangle of the footprint (cells). */
+  rect: Rect;
+  /** Footprint cell indices (z * size + x). */
+  cells: number[];
+  /** Height in metres. */
+  height: number;
+  /** True if the top of this structure is wall-walk (layer 1). */
+  wallWalk: boolean;
+  center: Vec2;
+}
+
+/** Ground cell flags (bitmask). */
+export const CellFlag = {
+  MOAT: 1,
+  FOREST: 2,
+  BRIDGE: 4,
+  STAIR: 8,
+  CELLAR_EXIT: 16,
+  /** Indestructible solid ground cell (bastion masonry outside the wall segments). */
+  STATIC_BLOCKED: 32,
+  DEPLOY: 64,
+  /** Inside the outer wall ring (courtyard, keep). */
+  INSIDE_OUTER: 128,
+} as const;
+
+/** Build zone bits (TECH_PLAN §5.2). Z_WALL refers to layer-1 cells, the rest to ground cells. */
+export const Zone = {
+  WALL: 1,
+  FOREGATE: 2,
+  COURTYARD: 4,
+  CORE: 8,
+} as const;
+
+export interface StairDef {
+  /** Ground (layer 0) cell index. */
+  ground: number;
+  /** Wall-walk (layer 1) cell index. */
+  wall: number;
+}
+
+/** Owner of a layer-1 cell: index into `structures`, BASTION, or NONE. */
+export const WALLWALK_NONE = -1;
+export const WALLWALK_BASTION = -2;
+
+export interface BuiltMap {
+  def: MapDef;
+  size: number;
+  /** (size+1)² vertex heights, row-major by z. */
+  heights: Float32Array;
+  /** size² ground cell flags (`CellFlag`). */
+  cellFlags: Uint8Array;
+  /** size² build zone masks (`Zone`). */
+  zones: Uint8Array;
+  /** size² owner of the wall-walk above each cell (`WALLWALK_*` or a structure index). */
+  wallWalkOwner: Int16Array;
+  /** Height (m) of the wall-walk surface. */
+  wallWalkHeight: number;
+  structures: MapStructureDef[];
+  stairs: StairDef[];
+  bastions: Rect[];
+}

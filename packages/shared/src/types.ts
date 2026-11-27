@@ -41,3 +41,10 @@ export class EntityIdAllocator {
 
 /** Gold is always an integer. */
 export type Gold = number;
+
+/** Navigation layer: 0 = ground, 1 = wall-walk (TECH_PLAN §5.3). */
+export type Layer = 0 | 1;
+
+/** Match phases (TECH_PLAN §5.11). */
+export type Phase =
+  'LOBBY' | 'PREP' | 'COUNTDOWN' | 'BATTLE' | 'OVERTIME' | 'ROUND_END' | 'MATCH_END';
