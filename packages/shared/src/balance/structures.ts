@@ -1,6 +1,52 @@
-import type { ProjectileType, StructureType } from '../entityTypes';
+import type {
+  BuiltStructureType,
+  ProjectileType,
+  StructureType,
+  TargetPriority,
+  UpgradeId,
+} from '../entityTypes';
+import { Zone } from '../maps/types';
 
-/** Per-structure stats (TECH_PLAN §6.4). Tower attack rules are completed in P2. */
+/** Status applied by a hit (magic tower slow + weaken). */
+export interface HitEffectDef {
+  status: 'slow' | 'weaken' | 'stun';
+  value: number;
+  seconds: number;
+}
+
+/** Trap behaviour (TECH_PLAN §5.5, §6.4). */
+export interface TrapStats {
+  /** Uses before the trap is removed; 0 = unlimited. */
+  charges: number;
+  /** Seconds after a trigger before it can trigger again (burning oil reload). */
+  rearm: number;
+  /** 0 = triggers on entering the footprint; otherwise ground units within this radius. */
+  triggerRadius: number;
+  /** Instant damage to every enemy in the footprint. */
+  damage: number;
+  /** Burning area on the ground: dps, seconds, radius. */
+  areaDps: number;
+  areaSeconds: number;
+  areaRadius: number;
+  slow: number;
+  slowSeconds: number;
+  /** Trapdoor: kills infantry; heroes take `heroDamage` and a stun. */
+  killsInfantry: boolean;
+  heroDamage: number;
+  heroStun: number;
+  /** Siege machines and the troll neither trigger nor are affected. */
+  ignoresHeavy: boolean;
+}
+
+export interface UpgradeDef {
+  cost: number;
+  /** Becomes this structure type (wood → stone). */
+  toType: StructureType | null;
+  /** Adds this fraction of the base maxHp (gate reinforcement). */
+  maxHpBonusFrac: number;
+}
+
+/** Per-structure stats (TECH_PLAN §6.4). */
 export interface StructureStats {
   hp: number;
   cost: number;
@@ -20,6 +66,18 @@ export interface StructureStats {
   interval: number;
   range: number;
   projectile: ProjectileType | null;
+  /** Preferred targets, best first (§5.5 towers). */
+  priority: readonly TargetPriority[];
+  /** Extra range on the wall-walk (towers +4 m). */
+  wallWalkRangeBonus: number;
+  /** Statuses applied to the unit hit. */
+  hitEffects: readonly HitEffectDef[];
+  /** Listening post tunnel detection radius (m), 0 = none. */
+  listenRadius: number;
+  trap: TrapStats | null;
+  upgrades: Partial<Record<UpgradeId, UpgradeDef>>;
+  /** Hidden from ATT until revealed (§5.10): always, only when not on Z_WALL, or never. */
+  hidden: 'always' | 'offWall' | 'never';
 }
 
 const s = {
@@ -34,7 +92,32 @@ const s = {
   interval: 0,
   range: 0,
   projectile: null,
+  priority: [],
+  wallWalkRangeBonus: 0,
+  hitEffects: [],
+  listenRadius: 0,
+  trap: null,
+  upgrades: {},
+  hidden: 'never',
+} satisfies Omit<StructureStats, 'hp'>;
+
+const trap: TrapStats = {
+  charges: 0,
+  rearm: 1,
+  triggerRadius: 0,
+  damage: 0,
+  areaDps: 0,
+  areaSeconds: 0,
+  areaRadius: 0,
+  slow: 0,
+  slowSeconds: 0,
+  killsInfantry: false,
+  heroDamage: 0,
+  heroStun: 0,
+  ignoresHeavy: false,
 };
+
+const tower = { aggroTarget: true, wallWalkRangeBonus: 4, hidden: 'offWall' } as const;
 
 export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   // ---- defender built (§6.4) ----
@@ -44,11 +127,12 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
     cost: 150,
     footprint: [3, 3],
     height: 8,
-    aggroTarget: true,
+    ...tower,
     damage: 15,
     interval: 1.0,
     range: 28,
     projectile: 'arrow',
+    priority: ['hero', 'infantry'],
   },
   ballista: {
     ...s,
@@ -56,11 +140,12 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
     cost: 220,
     footprint: [3, 3],
     height: 6,
-    aggroTarget: true,
+    ...tower,
     damage: 120,
     interval: 4.0,
     range: 35,
     projectile: 'bolt',
+    priority: ['siege', 'troll'],
   },
   magicTower: {
     ...s,
@@ -68,11 +153,15 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
     cost: 200,
     footprint: [3, 3],
     height: 8,
-    aggroTarget: true,
+    ...tower,
     damage: 10,
     interval: 1.5,
     range: 24,
     projectile: 'magic',
+    hitEffects: [
+      { status: 'slow', value: 0.4, seconds: 3 },
+      { status: 'weaken', value: 0.25, seconds: 3 },
+    ],
   },
   listeningPost: {
     ...s,
@@ -81,14 +170,74 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
     footprint: [2, 2],
     height: 4,
     aggroTarget: true,
+    listenRadius: 30,
+    hidden: 'always',
   },
-  spikes: { ...s, hp: 1, cost: 40, footprint: [2, 2], blocks: false, destructible: false },
-  burningOil: { ...s, hp: 1, cost: 80, footprint: [1, 1], blocks: false, destructible: false },
-  iceRune: { ...s, hp: 1, cost: 50, footprint: [2, 2], blocks: false, destructible: false },
-  trapdoor: { ...s, hp: 1, cost: 90, footprint: [2, 2], blocks: false, destructible: false },
-  woodWall: { ...s, hp: 400, cost: 30, footprint: [2, 1], height: 3 },
+  spikes: {
+    ...s,
+    hp: 1,
+    cost: 40,
+    footprint: [2, 2],
+    blocks: false,
+    destructible: false,
+    hidden: 'always',
+    trap: { ...trap, charges: 4, damage: 40 },
+  },
+  burningOil: {
+    ...s,
+    hp: 1,
+    cost: 80,
+    footprint: [1, 1],
+    blocks: false,
+    destructible: false,
+    hidden: 'always',
+    trap: { ...trap, rearm: 20, triggerRadius: 4, areaDps: 60, areaSeconds: 4, areaRadius: 4 },
+  },
+  iceRune: {
+    ...s,
+    hp: 1,
+    cost: 50,
+    footprint: [2, 2],
+    blocks: false,
+    destructible: false,
+    hidden: 'always',
+    trap: { ...trap, charges: 6, slow: 0.6, slowSeconds: 4 },
+  },
+  trapdoor: {
+    ...s,
+    hp: 1,
+    cost: 90,
+    footprint: [2, 2],
+    blocks: false,
+    destructible: false,
+    hidden: 'always',
+    trap: {
+      ...trap,
+      charges: 3,
+      killsInfantry: true,
+      heroDamage: 150,
+      heroStun: 1.5,
+      ignoresHeavy: true,
+    },
+  },
+  woodWall: {
+    ...s,
+    hp: 400,
+    cost: 30,
+    footprint: [2, 1],
+    height: 3,
+    upgrades: { stone: { cost: 45, toType: 'stoneWall', maxHpBonusFrac: 0 } },
+  },
   stoneWall: { ...s, hp: 1000, cost: 70, footprint: [2, 1], height: 4 },
-  gate: { ...s, hp: 1500, cost: 150, footprint: [4, 1], height: 4, gate: true },
+  gate: {
+    ...s,
+    hp: 1500,
+    cost: 150,
+    footprint: [4, 1],
+    height: 4,
+    gate: true,
+    upgrades: { reinforce: { cost: 100, toType: null, maxHpBonusFrac: 0.5 } },
+  },
   reinforcementGate: {
     ...s,
     hp: 800,
@@ -96,6 +245,7 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
     footprint: [4, 4],
     height: 4,
     aggroTarget: true,
+    hidden: 'always',
   },
   // ---- attacker ----
   ladder: { ...s, hp: 150, blocks: false, aggroTarget: true, height: 8 },
@@ -110,3 +260,25 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
 
 /** Visual damage stage thresholds as HP fractions (TECH_PLAN §11.3): 100–66, 66–33, 33–0. */
 export const STRUCTURE_STAGE_THRESHOLDS = [2 / 3, 1 / 3] as const;
+
+/** Reinforcement gate `callReinforcements` (TECH_PLAN §6.4). */
+export const REINFORCEMENTS = { unit: 'footman', count: 3, cooldown: 45 } as const;
+
+const GROUND = Zone.FOREGATE | Zone.COURTYARD | Zone.CORE;
+const TOWERS = Zone.WALL | GROUND;
+
+/** Build zones each built structure may occupy (TECH_PLAN §5.2), as `Zone` bitmasks. */
+export const PLACEMENT_ZONES: Record<BuiltStructureType, number> = {
+  arrowTower: TOWERS,
+  ballista: TOWERS,
+  magicTower: TOWERS,
+  listeningPost: TOWERS,
+  burningOil: Zone.WALL,
+  spikes: GROUND,
+  iceRune: GROUND,
+  trapdoor: GROUND,
+  woodWall: GROUND,
+  stoneWall: GROUND,
+  gate: GROUND,
+  reinforcementGate: Zone.FOREGATE | Zone.COURTYARD,
+};

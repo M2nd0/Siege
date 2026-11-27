@@ -1,4 +1,10 @@
-import type { ProjectileType, SizeClass, UnitType } from '../entityTypes';
+import type {
+  ProjectileType,
+  SizeClass,
+  StructureType,
+  TargetPriority,
+  UnitType,
+} from '../entityTypes';
 
 export type AttackKind = 'melee' | 'ranged' | 'none';
 
@@ -31,6 +37,14 @@ export interface UnitStats {
   pop: number;
   /** Siege machines and the troll are not knocked back. */
   knockbackImmune: boolean;
+  /** Extra range while standing on the wall-walk (crossbowman +5). */
+  wallWalkRangeBonus: number;
+  /** Attacks structures only (ram). */
+  structuresOnly: boolean;
+  /** Auto-targets the nearest enemy structure in range (catapult, §5.6). */
+  prefersStructures: boolean;
+  /** Preferred target types, best first (§5.4); empty = nearest. */
+  priority: readonly TargetPriority[];
 }
 
 const base = {
@@ -42,6 +56,10 @@ const base = {
   pop: 1,
   knockbackImmune: false,
   projectile: null,
+  wallWalkRangeBonus: 0,
+  structuresOnly: false,
+  prefersStructures: false,
+  priority: [],
 } as const;
 
 export const UNIT_STATS: Record<UnitType, UnitStats> = {
@@ -103,6 +121,7 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     cost: 250,
     size: 'ram',
     attack: 'melee',
+    structuresOnly: true,
     pop: 3,
     knockbackImmune: true,
   },
@@ -120,6 +139,7 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     projectile: 'stone',
     aoeRadius: 3,
     vsUnits: 0.5,
+    prefersStructures: true,
     pop: 3,
     knockbackImmune: true,
   },
@@ -158,6 +178,7 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     size: 'infantry',
     attack: 'ranged',
     projectile: 'arrow',
+    priority: ['hero', 'crossbowman', 'archer', 'priest'],
   },
   troll: {
     ...base,
@@ -197,6 +218,7 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     size: 'infantry',
     attack: 'ranged',
     projectile: 'bolt',
+    wallWalkRangeBonus: 5,
   },
   priest: {
     ...base,
@@ -209,4 +231,25 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     size: 'infantry',
     attack: 'none',
   },
+};
+
+type Attacker = UnitType | StructureType;
+type Victim = UnitType | StructureType;
+
+const WALLS = ['map_wall', 'map_wall_weak', 'map_inner_wall', 'woodWall', 'stoneWall'] as const;
+const vs = (keys: readonly Victim[], m: number): Partial<Record<Victim, number>> =>
+  Object.fromEntries(keys.map((k) => [k, m]));
+
+/**
+ * Per attacker/victim type damage multipliers (`vsTypeMult`, TECH_PLAN §5.4), on top of the
+ * attacker's `vsStructures` / `vsUnits`. Ram: walls ×0.4 (gates ×1.0). Arrows and crossbow
+ * bolts vs ram ×0.3. Ballista ×2 vs siege machines and the troll.
+ */
+export const VS_TYPE_MULT: Partial<Record<Attacker, Partial<Record<Victim, number>>>> = {
+  ram: vs(WALLS, 0.4),
+  archer: { ram: 0.3 },
+  sniper: { ram: 0.3 },
+  crossbowman: { ram: 0.3 },
+  arrowTower: { ram: 0.3 },
+  ballista: vs(['ram', 'catapult', 'siegeTower', 'troll'], 2),
 };

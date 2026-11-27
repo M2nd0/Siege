@@ -1,15 +1,58 @@
 /**
  * Balance config (TECH_PLAN §6). Every tunable gameplay number lives under this folder.
- * P1 adds navigation, combat, unit and structure stats; P2-1 completes the remaining tables.
+ * Gameplay code imports these objects; nothing else stores the values.
  */
-export * from './nav';
+import { ABILITIES } from './abilities';
+import { COMBAT } from './combat';
+import { ECONOMY, STRUCTURE_BOUNTY_CLASS } from './economy';
+import { FOG } from './fog';
+import { GLOBAL } from './global';
+import { NAV } from './nav';
+import { LADDER, SIEGE_TOWER, TUNNEL, UNIT_RULES, WAVES } from './siege';
+import {
+  PLACEMENT_ZONES,
+  REINFORCEMENTS,
+  STRUCTURE_STAGE_THRESHOLDS,
+  STRUCTURE_STATS,
+} from './structures';
+import { UNIT_STATS, VS_TYPE_MULT } from './units';
+
+export * from './abilities';
 export * from './combat';
-export * from './units';
+export * from './economy';
+export * from './fog';
+export * from './global';
+export * from './nav';
+export * from './siege';
 export * from './structures';
+export * from './units';
 
 export const SIM = {
   /** Fixed simulation step in seconds (20 Hz). */
   TICK_DT: 0.05,
   /** Hero movement substep rate in Hz (TECH_PLAN §7.1). */
   HERO_SUBSTEP_HZ: 60,
+} as const;
+
+/** Every balance table in one object (config snapshot test, tooling). */
+export const BALANCE = {
+  SIM,
+  GLOBAL,
+  ECONOMY,
+  STRUCTURE_BOUNTY_CLASS,
+  UNIT_STATS,
+  VS_TYPE_MULT,
+  STRUCTURE_STATS,
+  STRUCTURE_STAGE_THRESHOLDS,
+  PLACEMENT_ZONES,
+  REINFORCEMENTS,
+  ABILITIES,
+  WAVES,
+  LADDER,
+  SIEGE_TOWER,
+  TUNNEL,
+  UNIT_RULES,
+  FOG,
+  NAV,
+  COMBAT,
 } as const;

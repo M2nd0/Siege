@@ -57,3 +57,21 @@ export type ProjectileType = 'arrow' | 'bolt' | 'stone' | 'magic';
 
 /** Size classes used for collision radii (TECH_PLAN §5.3). */
 export type SizeClass = 'infantry' | 'troll' | 'ram' | 'catapult' | 'siegeTower' | 'hero';
+
+/** Siege machines (pop 3, knockback immune, ballista ×2). */
+export const SIEGE_UNIT_TYPES = ['ram', 'catapult', 'siegeTower'] as const;
+
+/** Target preference entries for priority lists (TECH_PLAN §5.4, §6). */
+export type TargetCategory = 'hero' | 'infantry' | 'siege' | 'troll';
+export type TargetPriority = TargetCategory | UnitType;
+
+/** Hero classes (TECH_PLAN §7.2). */
+export const HERO_CLASSES = ['knight', 'archer', 'mage', 'thief'] as const;
+export type HeroClass = (typeof HERO_CLASSES)[number];
+
+/** Traps (TECH_PLAN §5.5). */
+export const TRAP_TYPES = ['spikes', 'burningOil', 'iceRune', 'trapdoor'] as const;
+export type TrapType = (typeof TRAP_TYPES)[number];
+
+/** Structure upgrades (TECH_PLAN §6.4). */
+export type UpgradeId = 'stone' | 'reinforce';

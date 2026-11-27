@@ -1,0 +1,46 @@
+/** Attacker special mechanics: waves, ladders, siege towers, tunnel (TECH_PLAN §5.6, §5.7). */
+export const WAVES = {
+  templateSlots: 6,
+  /** Banner shows while the leader is within this many seconds of DEF-visible cells. */
+  bannerLeadSeconds: 5,
+  /** Sampling step along the leader's remaining path for the banner rule (m). */
+  bannerSampleStep: 0.25,
+  /** Spread of units spawned in the deploy zone around the staging point (m). */
+  stagingSpread: 6,
+} as const;
+
+export const LADDER = {
+  placeSeconds: 4,
+  /** Units per second that may start climbing. */
+  throughput: 1,
+} as const;
+
+export const SIEGE_TOWER = {
+  /** Ramp throughput (units per second). */
+  rampThroughput: 2,
+  /** Damage to units on a ladder or ramp when it is destroyed. */
+  fallDamage: 30,
+  /** Ramp entry point behind the tower, from the tower centre (m). */
+  rampEntryOffset: 3.2,
+  /** Docked when within this distance of the dock point (m). */
+  dockTolerance: 0.8,
+} as const;
+
+export const TUNNEL = {
+  /** Metres per second per live sapper underground (max `maxSappers` count). */
+  digSpeed: 1.1,
+  maxSappers: 2,
+  /** Speed multiplier through an open tunnel. */
+  openSpeedMult: 0.8,
+  /** DEF hero Thief/Mage detection radius (m). The listening post radius is its `listenRadius`. */
+  heroDetectRadius: 12,
+  /** Y of units drawn underground (presentation only). */
+  undergroundY: -3,
+} as const;
+
+export const UNIT_RULES = {
+  shieldbearer: { auraRadius: 4, rangedReduction: 0.3 },
+  ram: { knockRadius: 2, knockMeters: 2 },
+  troll: { knockMeters: 3 },
+  sniper: { stealthAfterNoFire: 3 },
+} as const;
