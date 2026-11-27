@@ -24,15 +24,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P2 — Simulation content: all units, structures, traps, abilities, economy
 
-- [ ] **P2-1** Balance config files with every table in §6
-- [ ] **P2-2** All ATT unit types incl. shieldbearer aura, ram, catapult (min range, AoE), sniper stealth (§5.6, §6.3)
-- [ ] **P2-3** Ladder bearer + ladder structure + links; siege tower docking + ramp throughput (§5.6)
-- [ ] **P2-4** Tunnel: dig, underground state, open tunnel reuse, detection by listening post / Thief / Mage proximity (§5.6)
-- [ ] **P2-5** All DEF structures and guards: towers (priorities, wall bonus, magic slow/weaken), listening post, traps (c…
-- [ ] **P2-6** Placement validation per zones and rules; sell/move in PREP; repair, rebuild, core repair (§5.2, §5.5)
-- [ ] **P2-7** Economy: passive income, bounties, wave repelled, reset per round, spentFraction quarters (§5.8)
-- [ ] **P2-8** Waves: templates, staging, send, limits, cooldown, redirect/cancel delay, banner rule & `wave_incoming` eve…
-- [ ] **P2-9** Fantasy abilities fireRain, freezeWall, summonTroll + loadout rule (§6.5)
+- [x] **P2-1** Balance config files with every table in §6
+- [x] **P2-2** All ATT unit types incl. shieldbearer aura, ram, catapult (min range, AoE), sniper stealth (§5.6, §6.3)
+- [x] **P2-3** Ladder bearer + ladder structure + links; siege tower docking + ramp throughput (§5.6)
+- [x] **P2-4** Tunnel: dig, underground state, open tunnel reuse, detection by listening post / Thief / Mage proximity (§5.6)
+- [x] **P2-5** All DEF structures and guards: towers (priorities, wall bonus, magic slow/weaken), listening post, traps (c…
+- [x] **P2-6** Placement validation per zones and rules; sell/move in PREP; repair, rebuild, core repair (§5.2, §5.5)
+- [x] **P2-7** Economy: passive income, bounties, wave repelled, reset per round, spentFraction quarters (§5.8)
+- [x] **P2-8** Waves: templates, staging, send, limits, cooldown, redirect/cancel delay, banner rule & `wave_incoming` eve…
+- [x] **P2-9** Fantasy abilities fireRain, freezeWall, summonTroll + loadout rule (§6.5)
 
 ## P3 — Match flow, fog of war, commands
 
@@ -179,3 +179,14 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - Measured: FF_ATT_CORE full recompute ≈ 4.5 ms median in Node (test logs min/p25/median/max; asserts p25 ≤ 8 ms). R1 march: 30 swordsmen in the gate area after 21.8 s, max overlap 20 % of radius. Large fight (190 units) ≈ 0.5 ms average tick.
 - Tests: 58 (shared + sim). `pnpm check` passes.
 - Known issues: with the literal cost rule, infantry on FF_ATT_CORE prefers breaking the wall segment beside the main gate (1500 HP) over the gate itself (3000 HP), and ignores ladders while the weak wall is breakable (see DECISIONS). Work committed to the session branch `claude/compassionate-edison-lp55cp` (hosted environment) instead of `main`.
+
+### P2 — Simulation content (done, 2026-11-27)
+
+- Balance: every §6 table (`GLOBAL`, `ECONOMY`, `UNIT_STATS` + `VS_TYPE_MULT`, `STRUCTURE_STATS` with tower priorities, wall bonus, hit effects, traps, upgrades, `PLACEMENT_ZONES`, `REINFORCEMENTS`, `ABILITIES`, waves/ladder/siege-tower/tunnel rules, `FOG`), aggregated in `BALANCE` with a shape snapshot test.
+- Units: shieldbearer aura, ram (structures only, ×0.4 walls, knockback), catapult (structure auto-target, 12 m min range, AoE), sniper forest stealth, troll (×2 structures, 3 m knockback), priest healing, crossbowman wall bonus.
+- Ladders and siege towers: wave-driven climb (route end → ladder/dock → A* to the wall-walk → stairs → target); destroyed ladders/towers drop climbers (30 dmg). Tunnel: digging, underground travel, open-tunnel reuse at ×0.8, detection by listening posts and Thief/Mage heroes, `tunnelViewFor`.
+- Defense: towers (priorities, +4 m on wall, magic slow/weaken, Freeze disable), traps (charges, entry triggers, burning oil area, reveal on trigger), walls/gates/upgrades, reinforcement gate, guards; placement per zone, sell/move in PREP, repair (paused by hits), rebuild, core repair.
+- Economy (income, bounties, repel bounty, reset, spent quarters), waves (buy/stage, templates, send limits and cooldown, redirect/cancel delay, nearest/explicit targets, banner + `wave_incoming`), abilities (loadout, Fire Rain, Freeze Wall, Summon Troll).
+- Per-side visibility grid (§5.10 sources) added early for the banner and Fire Rain; P3 builds reveal state and `viewFor` on it.
+- Measured: scripted 96 s battle using every system ≈ 0.3 ms/tick, deterministic (hash test). Banner lead 4.9 s (infantry). Tests: 121 (shared + sim). `pnpm check` passes.
+- Known issues: gameplay operations exist as functions; the §5.9 dispatcher with per-player side checks is P3-2. Trap effects on heroes, hero bounties and hero vision wait for P4. FF_ATT_CORE still prefers the wall segment beside the main gate (P1 note), so rams on R1 often hit that wall at ×0.4. Work is on the session branch `claude/wizardly-bohr-rf0p6n` (P1 was fast-forwarded from `claude/compassionate-edison-lp55cp`) instead of `main`.
