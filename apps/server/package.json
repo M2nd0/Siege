@@ -1,0 +1,19 @@
+{
+  "name": "@siege/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/ensure-assets-dir.mjs && wrangler dev --port 8787",
+    "build": "node scripts/ensure-assets-dir.mjs && wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@siege/shared": "workspace:*",
+    "@siege/sim": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251101.0",
+    "wrangler": "^4.50.0"
+  }
+}
