@@ -1,0 +1,169 @@
+# SIEGE — Progress
+
+Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_PLAN §0.2) is met.
+
+## P0 — Project scaffold
+
+- [x] **P0-1** pnpm monorepo per §3 with `shared`, `sim`, `client`, `server` workspaces, `tsconfig.base.json` strict, ESLi…
+- [x] **P0-2** Root scripts per §0.3 (stubs allowed for `sim:*`, `e2e`, `deploy`, `db:push`)
+- [x] **P0-3** `docs/` folder: copy the design doc, this plan as `TECH_PLAN.md`, `PROGRESS.md` with every requirement ID o…
+- [x] **P0-4** `CLAUDE.md` per §16
+- [x] **P0-5** Client Vite app renders a Three.js scene with a rotating cube and a React overlay "SIEGE"; the desktop-only…
+- [x] **P0-6** Worker skeleton with `/api/health` and static assets binding; `wrangler.toml` with `MatchDO` and `Matchmake…
+- [x] **P0-7** Vitest set up in `shared`/`sim` with one sample test; Playwright set up with `smoke.spec.ts`
+- [x] **P0-8** `packages/shared` modules: `rng` (mulberry32), `math` (vec2/vec3 helpers, angles), `types` (Side, PlayerIdx…
+
+## P1 — Simulation core: map, navigation, movement, generic combat
+
+- [ ] **P1-1** Map data `blackforest.ts` per §5.2 (all coordinates, zones, routes, tunnel path, stairs, segments) and the…
+- [ ] **P1-2** World/entity model (§5.1), fixed tick, event queue, seeded RNG
+- [ ] **P1-3** Two-layer nav grid with links; `FF_ATT_CORE` with destructible-cost rule; A* for orders; throttled recomput…
+- [ ] **P1-4** Unit movement: route-following → flow field, separation, moat/forest speed multipliers, layer transitions o…
+- [ ] **P1-5** Generic combat: targeting, melee wind-up, projectiles, damage formula, status effects, knockback, death eve…
+- [ ] **P1-6** Structures: HP, blocking cells, breach to rubble, gates passable for DEF only (§5.5)
+
+## P2 — Simulation content: all units, structures, traps, abilities, economy
+
+- [ ] **P2-1** Balance config files with every table in §6
+- [ ] **P2-2** All ATT unit types incl. shieldbearer aura, ram, catapult (min range, AoE), sniper stealth (§5.6, §6.3)
+- [ ] **P2-3** Ladder bearer + ladder structure + links; siege tower docking + ramp throughput (§5.6)
+- [ ] **P2-4** Tunnel: dig, underground state, open tunnel reuse, detection by listening post / Thief / Mage proximity (§5.6)
+- [ ] **P2-5** All DEF structures and guards: towers (priorities, wall bonus, magic slow/weaken), listening post, traps (c…
+- [ ] **P2-6** Placement validation per zones and rules; sell/move in PREP; repair, rebuild, core repair (§5.2, §5.5)
+- [ ] **P2-7** Economy: passive income, bounties, wave repelled, reset per round, spentFraction quarters (§5.8)
+- [ ] **P2-8** Waves: templates, staging, send, limits, cooldown, redirect/cancel delay, banner rule & `wave_incoming` eve…
+- [ ] **P2-9** Fantasy abilities fireRain, freezeWall, summonTroll + loadout rule (§6.5)
+
+## P3 — Match flow, fog of war, commands
+
+- [ ] **P3-1** Phase state machine with all durations, early start on both ready, overtime rule, round end, role swap, sco…
+- [ ] **P3-2** Command layer with validation per §5.9 table
+- [ ] **P3-3** Fog of war per §5.10 and `viewFor` filtering
+- [ ] **P3-4** Surrender round/match and the disconnect autopilot hook (`setControlledByBot(playerIdx, difficulty|null)`)…
+- [ ] **P3-5** Snapshot builder for a `PlayerView` (entity snaps, fog delta RLE, quantization) in `shared/protocol`
+
+## P4 — Heroes in the simulation
+
+- [ ] **P4-1** Hero controller (§7.1): capsule movement, gravity, jump, sprint, dodge, collisions, stairs/ladders/ramps
+- [ ] **P4-2** HeroInput processing at 60 Hz substeps with seq ack; mode flags (player-controlled vs AI), toggle cooldown…
+- [ ] **P4-3** Four classes with LMB/RMB/Q/E/R per §7.2 incl. side-dependent Thief Q/E/R and Plant Charge
+- [ ] **P4-4** Death, respawn timer growth and cap, spawn points (§6.1, §7.1)
+- [ ] **P4-5** Hero AI (§7.3)
+- [ ] **P4-6** Hero events for the client (ability cast, hit, charge planted)
+
+## P5 — Bot AI and headless tools
+
+- [ ] **P5-1** `BotPlayer` with the difficulty parameter table, ATT and DEF logic, layouts A/B/C (§12.1–12.3)
+- [ ] **P5-2** `pnpm sim:match` (§15.2)
+- [ ] **P5-3** `pnpm sim:balance` (§15.3) and the report file
+- [ ] **P5-4** Difficulty sanity
+
+## P6 — Client foundation and rendering with placeholders
+
+- [ ] **P6-1** `GameSource` interface, `LocalSimSource` in a Web Worker with latency/jitter/loss params (§11.2)
+- [ ] **P6-2** `AssetRegistry` with placeholders for every entity type (§14.1)
+- [ ] **P6-3** Terrain, moat, hill, forest (instanced), castle geometry from map data, lighting and atmosphere (§11.3)
+- [ ] **P6-4** Entity rendering with interpolation 100 ms behind, HP bars per the rules, team colors relative to the viewer
+- [ ] **P6-5** Commander camera (§11.4) with pan/zoom/rotate/clamp and hotkeys Space/C/X
+- [ ] **P6-6** Fog-of-war rendering from the visibility grid (§11.3)
+- [ ] **P6-7** `local-match.spec.ts` skeleton (the match starts, the canvas is non-blank)
+
+## P7 — Commander UX: prep, building, waves, HUD
+
+- [ ] **P7-1** Selection (click, box, shift, groups, double-click type) and orders (move, attack, attack-move, stop, hold)
+- [ ] **P7-2** DEF build panel: ghost preview, validity colors, rotate, wall drag-line, place/sell/move in PREP, repair/up…
+- [ ] **P7-3** ATT panel: staging, templates 1–6, route picker with map highlight, target picker, send with cooldown ring,…
+- [ ] **P7-4** Top bar, minimap (click to move), enemy-spent indicator, announcements area, phase timer, score/round/roles
+- [ ] **P7-5** Prep overlay: hero pick strip with tooltips (hidden from the opponent until COUNTDOWN), Ready button, count…
+- [ ] **P7-6** Esc menu with surrender round/match (rules from §5.12, confirm dialogs)
+
+## P8 — Hero mode on the client
+
+- [ ] **P8-1** Enter/exit flow with camera blend, pointer lock, cooldown and exit-delay UI, death → forced commander (§11.5)
+- [ ] **P8-2** First-person controller using the shared hero controller with client prediction and reconciliation (§8.4)
+- [ ] **P8-3** View-model placeholders and attacks/abilities for 4 classes with instant local VFX and server-authoritative…
+- [ ] **P8-4** Hero HUD (crosshair, HP, cooldowns, core bar, gold, timer, kill feed), FOV and 70 m view distance, no minim…
+- [ ] **P8-5** Command and purchase wheels (§11.6) for both sides
+
+## P9 — Online play: server, protocol, private rooms, bot matches online
+
+- [ ] **P9-1** Protocol messages (§8) with msgpackr codecs and version check
+- [ ] **P9-2** `MatchDO` running the sim at 20 Hz, per-player snapshots, command and input queues, rate limits, tick-time…
+- [ ] **P9-3** `NetworkSource` client implementation with interpolation, prediction, ping display (Tab scoreboard)
+- [ ] **P9-4** Private rooms API + UI (create → code, join by code, first-attacker option), room expiry (§9.3)
+- [ ] **P9-5** Online bot matches via `/api/bot-match` (BotSetup screen)
+- [ ] **P9-6** Reconnect within 30 s with a full snapshot, autopilot during the grace period, loss after 30 s, both-discon…
+- [ ] **P9-7** Deploy to Cloudflare (`pnpm deploy`) with a `README` section on required secrets
+
+## P10 — Accounts, matchmaking, ELO, stats, leaderboards
+
+- [ ] **P10-1** Supabase migrations (§10.1) incl. RLS, views, profile trigger, `record_match` function; seed (seasons, cosm…
+- [ ] **P10-2** Client auth screens: e-mail register/login, Google OAuth, guest play, nickname setup with validation and un…
+- [ ] **P10-3** Worker JWT verification and guest tokens (§9.1)
+- [ ] **P10-4** `MatchmakerDO` with widening ELO window and a bot offer after 30 s (§9.4); Matchmaking screen with timer an…
+- [ ] **P10-5** Result persistence via `record_match` with ELO (K=32), season ELO, stats incl. fastest core kill and longes…
+- [ ] **P10-6** Profile screen (stats per §10.1 and design §14.2, league badge) and Leaderboard (overall/season, top 100, o…
+
+## P11 — Progression: XP, levels, challenges, unlocks, cosmetics
+
+- [ ] **P11-1** Full cosmetics catalog per §13 in `catalog.ts` + seed, level reward table to level 40
+- [ ] **P11-2** XP and level calculation in `record_match`, tutorial-done endpoint (§10.3, §12.4)
+- [ ] **P11-3** Daily challenges: assignment, progress from match stats, completion XP (§10.4); shown in the Unlocks screen
+- [ ] **P11-4** Season rollover and league emblem grant (§10.3)
+- [ ] **P11-5** Unlocks screen (XP track, catalog grid with locked/unlocked, equip per slot) and MatchEnd XP bar + new unlocks
+- [ ] **P11-6** Sim isolation test: `packages/sim` does not import the catalog
+
+## P12 — Real assets
+
+- [ ] **P12-1** Asset procurement per §14.1: download the packs where possible; check Meshy availability, present the Meshy…
+- [ ] **P12-1b** Meshy generation for the approved IDs (§14.4): models, rigging, animations, bone maps
+- [ ] **P12-2** `tools/assets/build.ts` optimization pipeline with budgets (§14.1); source priority pack → Meshy → generate…
+- [ ] **P12-2b** Generators for **every asset ID without a pack or Meshy model** per §14.3 (shared part library, `humanoid_v…
+- [ ] **P12-3** Castle modular pieces mapped onto the map segments, gates, inner keep, bridge, core crystal; 3 damage stage…
+- [ ] **P12-4** Heroes (4) and soldiers/guards with animations (idle, walk, run, attack, hit, death fallback, climb), troll…
+- [ ] **P12-5** Forest, rocks, props, torches; terrain textures
+
+## P13 — Battle feel: ragdolls, fracture, VFX
+
+- [ ] **P13-1** Rapier init (WASM) in the client, a fixed 60 Hz physics step decoupled from the render
+- [ ] **P13-2** Hit stagger and knockback animation (§11.8)
+- [ ] **P13-3** Ragdolls with 11 bodies, inheriting pose and impulse, lifecycle and cap (§11.8)
+- [ ] **P13-4** Wall fracture chunks per stage, collapse, rubble, dust (§11.8)
+- [ ] **P13-5** All VFX listed in §11.8
+- [ ] **P13-6** Benchmark scene `?bench=1` and the graphics settings (§11.3)
+
+## P14 — Audio and feedback
+
+- [ ] **P14-1** Audio manager with mixer channels and the voice limit (§14.2)
+- [ ] **P14-2** Music state machine with crossfades
+- [ ] **P14-3** Positional SFX for all combat actions, structures and traps; UI sounds
+- [ ] **P14-4** Announcements (text + cue) for every item in §14.2
+
+## P15 — Menus completeness, settings, tutorial
+
+- [ ] **P15-1** Main menu per design §17 with every entry wired; Rematch flow (§11.1)
+- [ ] **P15-2** Settings: controls remapping with conflict detection and reset (§11.7), mouse sensitivity, graphics presets…
+- [ ] **P15-3** Tutorial with the `TutorialDirector` per §12.4, first-visit prompt, XP grant
+- [ ] **P15-4** Error and edge UI: version mismatch, server unavailable, auth expired, matchmaking cancelled, opponent disc…
+
+## P16 — Balance, performance, release
+
+- [ ] **P16-1** Run `sim:balance` (Hard vs Hard, 400 rounds) and tune values in `balance/` only until the §15.3 targets are…
+- [ ] **P16-2** Server load check: 10 concurrent bot matches on the deployed Worker; tick time and error logs reviewed
+- [ ] **P16-3** Client performance pass (P13-6 targets still met with real assets and audio)
+- [ ] **P16-4** Full manual test checklist (`docs/RELEASE_CHECKLIST.md`): every design-doc section 3–18 mapped to a verifia…
+- [ ] **P16-5** Production deploy, Supabase production project configured (Google OAuth redirect URLs, secrets), `README.md…
+
+---
+
+## Session notes
+
+### P0 — Project scaffold (done, 2026-11-27)
+
+- pnpm monorepo: `packages/shared`, `packages/sim`, `apps/client`, `apps/server`; strict `tsconfig.base.json` with project references (`tsc -b`), ESLint 9 flat config + Prettier.
+- All §0.3 root scripts exist; `sim:match`, `sim:balance`, `db:push` are stubs (P5/P10). `pnpm check` passes.
+- Client: Vite + React 18 overlay "SIEGE" over a Three.js rotating cube; desktop gate under 1280 px or on touch-only devices.
+- Worker: `/api/health` → `{ok:true, build}`, static assets with SPA fallback, empty `MatchDO`/`MatchmakerDO` (SQLite migration `v1`), `[limits] cpu_ms = 300000`. Verified with `pnpm dev` + curl.
+- Shared: `rng` (mulberry32, checked against reference values), `math` (vec2/vec3, angle wrap, shortest-arc lerp), `types` (Side, PlayerIdx, EntityId allocator), `balance/` seeded with `SIM.TICK_DT`.
+- Tests: Vitest (14 tests, shared + sim), Playwright `smoke.spec.ts` (main menu, no console errors, desktop gate) passes.
+- Known issues: the Cloudflare MCP server was unreachable from the dev container (skills used as guidance only). Work was committed to the session branch `claude/sharp-keller-i4spzs` instead of `main`, because the hosted environment requires it; merge it into `main` to follow §0.1.
