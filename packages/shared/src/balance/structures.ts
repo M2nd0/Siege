@@ -262,7 +262,13 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
 export const STRUCTURE_STAGE_THRESHOLDS = [2 / 3, 1 / 3] as const;
 
 /** Reinforcement gate `callReinforcements` (TECH_PLAN §6.4). */
-export const REINFORCEMENTS = { unit: 'footman', count: 3, cooldown: 45 } as const;
+export const REINFORCEMENTS = {
+  unit: 'footman',
+  count: 3,
+  cooldown: 45,
+  /** Guards spawn this far around their spawn point (m). */
+  spawnSpread: 1.5,
+} as const;
 
 const GROUND = Zone.FOREGATE | Zone.COURTYARD | Zone.CORE;
 const TOWERS = Zone.WALL | GROUND;

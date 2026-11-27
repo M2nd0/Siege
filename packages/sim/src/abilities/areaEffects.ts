@@ -1,0 +1,75 @@
+import type { Layer, Side } from '@siege/shared';
+import { applyDamage } from '../combat/damage';
+import { isStructureTargetable, distToRect } from '../structures/structures';
+import type { AreaEffectEntity, AreaEffectType } from '../world/entities';
+import type { World } from '../world/world';
+import { TICK_DT } from '../time';
+
+export interface AreaEffectTiming {
+  startTick: number;
+  endTick: number;
+  unitDps: number;
+  structureDps: number;
+  onlyLayer: Layer | null;
+}
+
+/** Spawns a damage area (fire rain, burning oil) owned by `side` (TECH_PLAN §5.1). */
+export function spawnAreaEffect(
+  world: World,
+  type: AreaEffectType,
+  side: Side,
+  ownerId: AreaEffectEntity['ownerId'],
+  x: number,
+  z: number,
+  radius: number,
+  t: AreaEffectTiming,
+): AreaEffectEntity {
+  const e: AreaEffectEntity = {
+    id: world.ids.next(),
+    kind: 'AreaEffect',
+    type,
+    side,
+    pos: { x, y: 0, z },
+    rot: 0,
+    hp: 1,
+    maxHp: 1,
+    layer: 0,
+    flags: 0,
+    alive: true,
+    ownerId,
+    radius,
+    ...t,
+  };
+  world.entities.set(e.id, e);
+  return e;
+}
+
+/** Applies area damage per tick to enemy units and structures inside; expires areas. */
+export function updateAreaEffects(world: World): void {
+  const now = world.tick;
+  for (const a of world.entities.values()) {
+    if (a.kind !== 'AreaEffect' || !a.alive) continue;
+    if (now >= a.endTick) {
+      a.alive = false;
+      continue;
+    }
+    if (now < a.startTick) continue;
+    const src = { id: a.ownerId, side: a.side, x: a.pos.x, z: a.pos.z };
+    const cause = a.type === 'oil' ? 'trap' : 'ability';
+    if (a.unitDps > 0) {
+      world.grid.query(a.pos.x, a.pos.z, a.radius + 3, (_i, u) => {
+        if (!u.alive || u.side === a.side || u.move.link) return;
+        if (a.onlyLayer !== null && u.layer !== a.onlyLayer) return;
+        if (Math.hypot(u.pos.x - a.pos.x, u.pos.z - a.pos.z) > a.radius + u.radius) return;
+        applyDamage(world, u, a.unitDps * TICK_DT, src, cause);
+      });
+    }
+    if (a.structureDps > 0) {
+      for (const s of world.entities.values()) {
+        if (s.kind !== 'Structure' || s.side === a.side || !isStructureTargetable(s)) continue;
+        if (distToRect(a.pos.x, a.pos.z, s.rect) > a.radius) continue;
+        applyDamage(world, s, a.structureDps * TICK_DT, src, cause);
+      }
+    }
+  }
+}
