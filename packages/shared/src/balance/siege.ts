@@ -7,10 +7,14 @@ export const WAVES = {
   bannerSampleStep: 0.25,
   /** Spread of units spawned in the deploy zone around the staging point (m). */
   stagingSpread: 6,
+  /** Waves use ladders / ramps within this distance of a unit at its route end (m). */
+  climbSearchRadius: 40,
 } as const;
 
 export const LADDER = {
   placeSeconds: 4,
+  /** The bearer places the ladder once within this distance of its spot (m). */
+  standTolerance: 1,
   /** Units per second that may start climbing. */
   throughput: 1,
 } as const;
@@ -24,6 +28,8 @@ export const SIEGE_TOWER = {
   rampEntryOffset: 3.2,
   /** Docked when within this distance of the dock point (m). */
   dockTolerance: 0.8,
+  /** Gap between the tower body and the moat edge when docked (m). */
+  dockGap: 0.2,
 } as const;
 
 export const TUNNEL = {
