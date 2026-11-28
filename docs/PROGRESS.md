@@ -44,12 +44,12 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P4 — Heroes in the simulation
 
-- [ ] **P4-1** Hero controller (§7.1): capsule movement, gravity, jump, sprint, dodge, collisions, stairs/ladders/ramps
-- [ ] **P4-2** HeroInput processing at 60 Hz substeps with seq ack; mode flags (player-controlled vs AI), toggle cooldown…
-- [ ] **P4-3** Four classes with LMB/RMB/Q/E/R per §7.2 incl. side-dependent Thief Q/E/R and Plant Charge
-- [ ] **P4-4** Death, respawn timer growth and cap, spawn points (§6.1, §7.1)
-- [ ] **P4-5** Hero AI (§7.3)
-- [ ] **P4-6** Hero events for the client (ability cast, hit, charge planted)
+- [x] **P4-1** Hero controller (§7.1): capsule movement, gravity, jump, sprint, dodge, collisions, stairs/ladders/ramps
+- [x] **P4-2** HeroInput processing at 60 Hz substeps with seq ack; mode flags (player-controlled vs AI), toggle cooldown…
+- [x] **P4-3** Four classes with LMB/RMB/Q/E/R per §7.2 incl. side-dependent Thief Q/E/R and Plant Charge
+- [x] **P4-4** Death, respawn timer growth and cap, spawn points (§6.1, §7.1)
+- [x] **P4-5** Hero AI (§7.3)
+- [x] **P4-6** Hero events for the client (ability cast, hit, charge planted)
 
 ## P5 — Bot AI and headless tools
 
@@ -204,3 +204,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - Tests: 240 (shared + sim), incl. match flow, every §5.9 command (phase / side / gold), fog rules, surrender, snapshots. `pnpm check` passes.
 - Known issues: hero entities, hero-mode exit delay and `HeroInput` processing are P4; BotPlayer is P5 (only the hook exists). Snapshots carry no wave templates (the client keeps its own; reconnect restore is P9).
 - Follow-up (2026-11-28): verified the hero-pick default (Knight only if never picked; later rounds keep the previous class) and fixed waves emptied by direct orders paying the repel bounty (now dissolved, `wave_dissolved` event). New tests in `decisions.test.ts`; 245 tests pass.
+
+### P4 — Heroes in the simulation (done, 2026-11-28)
+
+- Worked directly on `main` (pulled `a535016`, the P3 head).
+- Balance: `HERO` (capsule, gravity, jump, dodge, input rates, link traversal, 1.15/0.6 multipliers, regen, spawns), `HERO_CLASS_STATS`, `HERO_ABILITIES` (every §7.2 number), `HERO_AI` in `shared/balance/heroes.ts`.
+- Controller (`sim/src/hero/controller.ts`): pure kinematic capsule over a `HeroEnv` (terrain, wall-walk, structure boxes, links) so P8 client prediction can reuse it; `worldHeroEnv` adapts the authoritative world. Gravity, jump, sprint, dodge with i-frames, box collision with slide, moat ×0.4, stairs for both sides, ladders/ramps ATT only (ladder while W is held). Deterministic replay test.
+- Inputs and modes (`hero/state.ts`): per-player slots in the world; 60 Hz frames queued (≤ 6 per batch, ≤ 12 waiting), 3 per tick + burst 6, `heroAck`; hero mode with 3 s toggle cooldown, 1.5 s exit bar (cancellable), death forces commander mode; `PlayerView.ownHero` for the HUD.
+- Classes (`hero/abilities.ts`): Knight, Archer, Mage, Thief LMB/RMB/Q/E/R incl. side-dependent Thief Q/E and Plant Charge; heroes are now targets for units, towers, projectiles, AoE, area effects and traps; Knight block, dodge i-frames, Smoke Bomb stealth (seen by enemy heroes within 3 m).
+- Death and respawn: 12 + 2 s per death, cap 20 s, per round; hero bounty; new entity id on respawn. Hero AI (`hero/ai.ts`): HoldPosition / FollowOrder (commander `order` accepts the own hero) / Retreat, A* on both layers, Q/E rule, never R; 2 %/s regeneration after 5 s.
+- Events: `hero_spawn`, `hero_ability` (with origin and target point), `hero_hit`, `charge_planted`, `charge_exploded`, `hero_mode`.
+- Measured: 24 swordsmen + 20 footmen + 2 AI heroes fighting ≈ 0.32 ms/tick in Node. Tests: 293 (shared + sim), 48 new for heroes. `pnpm check` passes.
+- Known issues: heroes do not collide with units (they pass through crowds); `PlayerView.ownHero` is not in the binary snapshot codec yet (P9); hero AI holding on the wall-walk walks back to a ground anchor if pushed more than 6 m; the troll/ram on-hit knockback does not move heroes.
