@@ -21,6 +21,7 @@ export type SimEvent =
   | { t: 'wave_sent'; waveId: number; route: RouteId; size: number }
   | { t: 'wave_incoming'; waveId: number; route: RouteId }
   | { t: 'wave_repelled'; waveId: number }
+  | { t: 'wave_dissolved'; waveId: number }
   | { t: 'ladder_placed'; id: EntityId; segmentId: EntityId }
   | { t: 'tower_docked'; id: EntityId; segmentId: EntityId }
   | { t: 'tunnel_open' }

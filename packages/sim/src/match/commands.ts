@@ -26,6 +26,7 @@ import { buyGuards, callReinforcements } from '../units/guards';
 import { orderAttackTarget, orderHold, orderMove, orderStop } from '../units/orders';
 import {
   buyUnits,
+  detachFromWave,
   cancelWave,
   getWave,
   redirectWave,
@@ -90,7 +91,7 @@ function applyOrder(
     for (const u of units) {
       if (orderMove(world, u, p.x, p.z, layer, cmd.kind === 'attackMove')) {
         u.combat.forced = false;
-        leaveWave(u);
+        detachFromWave(world, u);
         n++;
       }
     }
@@ -102,7 +103,7 @@ function applyOrder(
     if (t.kind === 'Structure' && !isStructureTargetable(t)) return reject('target');
     for (const u of units) {
       if (orderAttackTarget(world, u, t.id)) {
-        leaveWave(u);
+        detachFromWave(world, u);
         n++;
       }
     }
@@ -112,17 +113,11 @@ function applyOrder(
     for (const u of units) {
       if (cmd.kind === 'hold') orderHold(u);
       else orderStop(u);
-      leaveWave(u);
+      detachFromWave(world, u);
     }
     return { ok: true };
   }
   return reject('kind');
-}
-
-function leaveWave(u: UnitEntity): void {
-  u.waveId = 0;
-  u.wv.stage = 'route';
-  u.wv.segmentId = 0;
 }
 
 /**

@@ -58,6 +58,8 @@ export interface Wave {
   pending: { kind: 'redirect'; route: RouteId; target: WaveTarget } | { kind: 'cancel' } | null;
   /** A unit reached layer 1 or the inside of the outer wall (no repel bounty). */
   breached: boolean;
+  /** A unit left the wave by a direct commander order (no repel bounty, TECH_PLAN §5.7). */
+  unitsLeft: boolean;
   /** Banner currently shown to DEF / ever shown (`wave_incoming` fires once). */
   banner: boolean;
   bannerShown: boolean;
@@ -213,6 +215,7 @@ export function sendWave(world: World, args: SendWaveArgs): CommandResult {
     pausedUntil: -1,
     pending: null,
     breached: false,
+    unitsLeft: false,
     banner: false,
     bannerShown: false,
     focusId: 0,
@@ -229,6 +232,22 @@ export function sendWave(world: World, args: SendWaveArgs): CommandResult {
   }
   world.events.push({ t: 'wave_sent', waveId: wave.id, route, size: units.length });
   return { ok: true, id: wave.id as EntityId, ids: wave.unitIds.slice() };
+}
+
+/**
+ * A unit leaves its wave by a direct commander order (TECH_PLAN §5.9 `order`). The wave is
+ * marked so that, once empty, it is dissolved instead of counting as repelled.
+ */
+export function detachFromWave(world: World, u: UnitEntity): void {
+  if (u.waveId === 0) return;
+  const wave = getWave(world, u.waveId);
+  if (wave) {
+    wave.unitsLeft = true;
+    wave.unitIds = wave.unitIds.filter((id) => id !== u.id);
+  }
+  u.waveId = 0;
+  u.wv.stage = 'route';
+  u.wv.segmentId = 0;
 }
 
 export function getWave(world: World, waveId: number): Wave | null {
@@ -575,7 +594,10 @@ export function updateWaves(world: World): void {
     if (units.length === 0) {
       wave.done = true;
       wave.banner = false;
-      if (!wave.breached) {
+      if (wave.unitsLeft) {
+        // Emptied (partly) by direct orders: dissolved, never repelled.
+        world.events.push({ t: 'wave_dissolved', waveId: wave.id });
+      } else if (!wave.breached) {
         earn(world, 'DEF', ECONOMY.waveRepelBounty, 'wave_repelled');
         world.events.push({ t: 'wave_repelled', waveId: wave.id });
       }
