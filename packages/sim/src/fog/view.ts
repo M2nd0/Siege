@@ -14,9 +14,15 @@ function unitState(world: World, u: UnitEntity): number {
   return UnitState.MOVING;
 }
 
+/**
+ * Views are built between ticks and show the state of the last completed tick: per-tick
+ * statuses (sniper stealth) are checked at `tick − 1`.
+ */
+export const viewTick = (world: World): number => world.tick - 1;
+
 function flagsOf(world: World, e: Entity): number {
   let f = 0;
-  const now = world.tick;
+  const now = viewTick(world);
   if (e.kind === 'Structure') {
     if (e.rubble) f |= ViewFlag.RUBBLE;
     if (e.open) f |= ViewFlag.OPEN;
@@ -82,7 +88,7 @@ function enemyStructureForAtt(world: World, s: StructureEntity, out: ViewEntity[
 export function visibleEntitiesFor(world: World, side: Side): ViewEntity[] {
   const out: ViewEntity[] = [];
   const vis = world.vis;
-  const now = world.tick;
+  const now = viewTick(world);
   const seen = new Set<number>();
   for (const e of world.entities.values()) {
     if (!e.alive) continue;

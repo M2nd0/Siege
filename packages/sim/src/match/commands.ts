@@ -13,6 +13,7 @@ import {
 import { castAbility, loadoutOf, pickAbilities } from '../abilities/abilities';
 import { hasStatus } from '../combat/status';
 import { isKnownToAtt } from '../fog/reveal';
+import { viewTick } from '../fog/view';
 import {
   moveStructure,
   placeStructure,
@@ -55,7 +56,10 @@ function visibleTo(world: World, side: Side, e: Entity): boolean {
     return world.vis.isVisible(side, e.pos.x, e.pos.z);
   }
   if (e.kind === 'Unit' && e.underground) return false;
-  if ((e.kind === 'Unit' || e.kind === 'Hero') && hasStatus(e.statuses, 'invisible', world.tick))
+  if (
+    (e.kind === 'Unit' || e.kind === 'Hero') &&
+    hasStatus(e.statuses, 'invisible', viewTick(world))
+  )
     return false;
   return world.vis.isVisible(side, e.pos.x, e.pos.z);
 }
