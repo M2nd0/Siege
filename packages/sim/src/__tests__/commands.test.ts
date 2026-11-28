@@ -26,7 +26,7 @@ function match(phase: Phase): Match {
   return m;
 }
 
-const hit = { id: 0, side: 'ATT' as const, x: 0, z: 0 };
+const hit = { id: 0 as const, side: 'ATT' as const, x: 0, z: 0 };
 
 function placed(m: Match, structureType: 'woodWall' | 'reinforcementGate' | 'spikes'): EntityId {
   const r = m.applyCommand(DEF, { t: 'place', structureType, cell: { x: 85, z: 100 }, rot: 0 });
