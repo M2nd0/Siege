@@ -36,11 +36,11 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P3 — Match flow, fog of war, commands
 
-- [ ] **P3-1** Phase state machine with all durations, early start on both ready, overtime rule, round end, role swap, sco…
-- [ ] **P3-2** Command layer with validation per §5.9 table
-- [ ] **P3-3** Fog of war per §5.10 and `viewFor` filtering
-- [ ] **P3-4** Surrender round/match and the disconnect autopilot hook (`setControlledByBot(playerIdx, difficulty|null)`)…
-- [ ] **P3-5** Snapshot builder for a `PlayerView` (entity snaps, fog delta RLE, quantization) in `shared/protocol`
+- [x] **P3-1** Phase state machine with all durations, early start on both ready, overtime rule, round end, role swap, sco…
+- [x] **P3-2** Command layer with validation per §5.9 table
+- [x] **P3-3** Fog of war per §5.10 and `viewFor` filtering
+- [x] **P3-4** Surrender round/match and the disconnect autopilot hook (`setControlledByBot(playerIdx, difficulty|null)`)…
+- [x] **P3-5** Snapshot builder for a `PlayerView` (entity snaps, fog delta RLE, quantization) in `shared/protocol`
 
 ## P4 — Heroes in the simulation
 
@@ -191,3 +191,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - Measured: scripted 96 s battle using every system ≈ 0.3 ms/tick, deterministic (hash test). Banner lead 4.9 s (infantry). Tests: 121 (shared + sim). `pnpm check` passes.
 - Known issues: gameplay operations exist as functions; the §5.9 dispatcher with per-player side checks is P3-2. Trap effects on heroes, hero bounties and hero vision wait for P4. Work is on the session branch `claude/wizardly-bohr-rf0p6n` (P1 was fast-forwarded from `claude/compassionate-edison-lp55cp`) instead of `main`.
 - Fix (after P2): gates now have `breachCostFactor` 0.3 in the ATT path cost, so R1 infantry goes through the main gate and then the inner gate; rams choose the nearest gate reachable within 60 m of open path (then the inner gate) and fall back to walls; large units detect the wall they press against; separation passes 4 → 8. New tests in `breach.test.ts`; 125 tests pass.
+
+### P3 — Match flow, fog of war, commands (done, 2026-11-28)
+
+- Started from the P2 head (`762fe59`, session branch `ccr-62f7d1fe-1by8f8`), fast-forwarded onto this session's branch `ccr-57c5a1e5-ok4gak` (hosted environment) instead of `main`.
+- `Match` (`sim/src/match/match.ts`) implements the §5.1 API: `createMatch`, `start`, `applyCommand`, `applyHeroInputs` (seq ack only until P4), `step`, `viewFor`, `drainEvents`. State machine LOBBY → PREP 45 s → COUNTDOWN 3 s → BATTLE 180 s → (OVERTIME 30 s, core < 25 %, once) → ROUND_END 6 s → PREP | MATCH_END; early start on both ready; role swap 1/3/5 vs 2/4; score, lead-of-2 / 5-round end, `decideMatchWinner` tie-break (core damage, then P0); new events `phase`, `round_end`, `match_end`.
+- Each round runs in a fresh `World` (map reset, entities removed, economies reset); entity ids, tick and wave templates carry over. Hero picks persist and are revealed to the opponent from COUNTDOWN.
+- Commands: `Command` union + `COMMAND_RULES` (§5.9 side/phase table) in `shared/commands.ts`; the dispatcher validates side, phase and payload shapes (malformed network input never throws), then calls the P2 operations. New: `order` (own units only, visible targets, ordered wave units leave the wave), the §11.6 wheels, hero-mode toggle with 3 s cooldown.
+- Fog: ATT reveal set + last-known records (`fog/reveal.ts`), trap reveal (in vision + ATT unit ≤ 4 m / Thief ≤ 8 m / triggered), `visibleEntitiesFor` (`fog/view.ts`); `PlayerView` type in `shared/protocol/view.ts`.
+- Surrender round/match, `setControlledByBot(p, difficulty|null)` with an injectable `BotFactory` (bots run every 2 ticks on `viewFor`), `forfeit`, `abort`.
+- Snapshots (`shared/protocol/snapshot.ts`): `SnapshotBuilder` (removed ids, full-then-delta fog) and a binary codec (19 B per entity, RLE fog delta). Measured: real ATT view with 223 entities = 4.6 KB first snapshot (full fog), 4.3 KB next; synthetic 201 entities with a fog delta < 10 KB (test).
+- Tests: 240 (shared + sim), incl. match flow, every §5.9 command (phase / side / gold), fog rules, surrender, snapshots. `pnpm check` passes.
+- Known issues: hero entities, hero-mode exit delay and `HeroInput` processing are P4; BotPlayer is P5 (only the hook exists). Snapshots carry no wave templates (the client keeps its own; reconnect restore is P9).
