@@ -6,7 +6,7 @@ import { ABILITIES } from './abilities';
 import { COMBAT } from './combat';
 import { ECONOMY, STRUCTURE_BOUNTY_CLASS } from './economy';
 import { FOG } from './fog';
-import { GLOBAL } from './global';
+import { GLOBAL, WHEEL } from './global';
 import { NAV } from './nav';
 import { LADDER, SIEGE_TOWER, TUNNEL, UNIT_RULES, WAVES } from './siege';
 import {
@@ -38,6 +38,7 @@ export const SIM = {
 export const BALANCE = {
   SIM,
   GLOBAL,
+  WHEEL,
   ECONOMY,
   STRUCTURE_BOUNTY_CLASS,
   UNIT_STATS,

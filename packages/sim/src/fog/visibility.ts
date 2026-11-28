@@ -8,6 +8,7 @@ import {
   type Side,
 } from '@siege/shared';
 import type { World } from '../world/world';
+import { updateReveal } from './reveal';
 
 const SIEGE: readonly string[] = SIEGE_UNIT_TYPES;
 
@@ -107,5 +108,8 @@ export class Visibility {
 
 /** Recomputes visibility every `FOG.updateTicks` ticks. */
 export function updateVisibility(world: World): void {
-  if (world.tick - world.vis.lastTick >= FOG.updateTicks) world.vis.compute(world);
+  if (world.tick - world.vis.lastTick >= FOG.updateTicks) {
+    world.vis.compute(world);
+    updateReveal(world);
+  }
 }

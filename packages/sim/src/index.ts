@@ -40,3 +40,8 @@ export { bannersFor, updateBanner } from './waves/banner';
 export * from './abilities/abilities';
 export * from './abilities/areaEffects';
 export * from './units/ram';
+export * from './fog/reveal';
+export * from './fog/view';
+export * from './match/flow';
+export * from './match/commands';
+export * from './match/match';

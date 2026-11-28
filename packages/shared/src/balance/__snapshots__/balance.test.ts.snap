@@ -98,6 +98,8 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "hillHeight": "number",
       "onHill": "number",
       "siege": "number",
+      "trapRevealThief": "number",
+      "trapRevealUnit": "number",
       "unit": "number",
     },
     "cellSize": "number",
@@ -1102,6 +1104,13 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "climbSearchRadius": "number",
     "stagingSpread": "number",
     "templateSlots": "number",
+  },
+  "WHEEL": {
+    "crossbowmen": "number",
+    "footmen": "number",
+    "templateSlots": [
+      "number",
+    ],
   },
 }
 `;

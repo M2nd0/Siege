@@ -24,3 +24,11 @@ export const GLOBAL = {
   respawnMax: 20,
   disconnectGrace: 30,
 } as const;
+
+/** Hero-mode purchase wheel quantities (TECH_PLAN §11.6). */
+export const WHEEL = {
+  footmen: 3,
+  crossbowmen: 2,
+  /** Templates 1–3 are on the ATT purchase wheel. */
+  templateSlots: [0, 1, 2],
+} as const;

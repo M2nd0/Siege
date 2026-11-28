@@ -1,0 +1,150 @@
+/**
+ * Fog-filtered state of one player (TECH_PLAN §5.1 `viewFor`, §5.10). This is the only data
+ * sent to clients and the only data given to bots.
+ */
+import type { AbilityId } from '../balance/abilities';
+import type { WaveTemplate } from '../commands';
+import type { HeroClass, ProjectileType, StructureType, UnitType } from '../entityTypes';
+import type { RouteId } from '../maps/types';
+import type { Vec2 } from '../math';
+import type { EntityId, Layer, Phase, PlayerIdx, Side } from '../types';
+
+export type ViewKind = 'Unit' | 'Hero' | 'Structure' | 'Projectile' | 'AreaEffect';
+export type AreaEffectKind = 'fireRain' | 'oil';
+export type ViewEntityType = UnitType | StructureType | ProjectileType | AreaEffectKind | HeroClass;
+
+/** `ViewEntity.flags` bits. */
+export const ViewFlag = {
+  /** Stale last-known state of a revealed structure (out of vision now). */
+  LAST_KNOWN: 1 << 0,
+  /** Destroyed map structure (passable rubble). */
+  RUBBLE: 1 << 1,
+  /** Gate opened. */
+  OPEN: 1 << 2,
+  /** Stunned / disabled (Freeze Wall, ice rune). */
+  STUNNED: 1 << 3,
+  /** Invisible (own sniper in forest stealth, own invisible hero). */
+  INVISIBLE: 1 << 4,
+  /** Underground (ATT own units, DEF only once the tunnel is detected). */
+  UNDERGROUND: 1 << 5,
+  /** Hero controlled by its AI (commander mode). */
+  HERO_AI: 1 << 6,
+  /** Repair or rebuild running. */
+  REPAIRING: 1 << 7,
+} as const;
+
+/** `ViewEntity.state` codes. Structures carry their damage stage (0..2) instead. */
+export const UnitState = {
+  IDLE: 0,
+  MOVING: 1,
+  ATTACKING: 2,
+  HOLD: 3,
+  CLIMBING: 4,
+} as const;
+
+export interface HeroViewExtra {
+  /** Vertical speed (m/s). */
+  vy: number;
+  pitch: number;
+  /** Seconds left per ability slot (Q, E, R). */
+  abilityCooldowns: number[];
+}
+
+export interface ViewEntity {
+  id: EntityId;
+  kind: ViewKind;
+  type: ViewEntityType;
+  side: Side;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  hp: number;
+  maxHp: number;
+  layer: Layer;
+  state: number;
+  flags: number;
+  hero?: HeroViewExtra;
+}
+
+export interface BannerView {
+  waveId: number;
+  route: RouteId;
+  x: number;
+  z: number;
+}
+
+export interface TunnelInfoView {
+  head: Vec2;
+  open: boolean;
+  exitWarning: boolean;
+}
+
+export interface OwnWaveView {
+  id: number;
+  route: RouteId;
+  unitIds: EntityId[];
+  paused: boolean;
+}
+
+export interface PlayerView {
+  tick: number;
+  phase: Phase;
+  /** Seconds left in the current phase. */
+  phaseTimeLeft: number;
+  /** 1-based round number. */
+  round: number;
+  score: [number, number];
+  you: PlayerIdx;
+  side: Side;
+  sides: Record<PlayerIdx, Side>;
+  gold: number;
+  /** Passive income (gold/s). */
+  income: number;
+  spentFraction: number;
+  /** Opponent spent quarter 0..3 ("0–25 %" … "75–100 %"). */
+  enemySpentQuarter: 0 | 1 | 2 | 3;
+  ready: [boolean, boolean];
+  /** Own pick; the enemy pick is null until COUNTDOWN (TECH_PLAN §5.11). */
+  heroPicks: { own: HeroClass | null; enemy: HeroClass | null };
+  overtimeUsed: boolean;
+  /** Visible entities only (TECH_PLAN §5.10). */
+  entities: ViewEntity[];
+  /** Visibility grid of the viewer's side (1 = visible), `fogDim × fogDim`. */
+  fog: Uint8Array;
+  fogDim: number;
+  /** Wave banners (DEF only). */
+  banners: BannerView[];
+  /** ATT always once dug; DEF only once detected. */
+  tunnel: TunnelInfoView | null;
+  /** ATT only (empty for DEF). */
+  waves: OwnWaveView[];
+  templates: (WaveTemplate | null)[];
+  /** ATT only: loadout and seconds until each ability is ready; wave send cooldown left. */
+  abilities: { loadout: AbilityId[]; readyIn: Record<AbilityId, number> } | null;
+  waveCooldown: number;
+}
+
+/** One hero input frame (TECH_PLAN §7.1, §8.2). Processed by the sim from P4 on. */
+export interface HeroInput {
+  seq: number;
+  /** Frame duration (s). */
+  dt: number;
+  moveX: number;
+  moveZ: number;
+  yaw: number;
+  pitch: number;
+  /** Bitmask of HeroButton. */
+  buttons: number;
+}
+
+export const HeroButton = {
+  JUMP: 1 << 0,
+  SPRINT: 1 << 1,
+  DODGE: 1 << 2,
+  LMB: 1 << 3,
+  RMB: 1 << 4,
+  Q: 1 << 5,
+  E: 1 << 6,
+  R: 1 << 7,
+} as const;

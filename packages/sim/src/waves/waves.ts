@@ -15,9 +15,12 @@ import {
   type PlayerIdx,
   type RouteId,
   type Vec2,
+  type WaveTarget,
+  type WaveTemplate,
 } from '@siege/shared';
 import { canAfford, earn, spend } from '../economy/economy';
 import { isStructureTargetable } from '../structures/structures';
+import { isKnownToAtt } from '../fog/reveal';
 import { enterTunnel } from '../tunnel/tunnel';
 import { spawnGroup } from '../units/guards';
 import { updateRamAssault } from '../units/ram';
@@ -43,14 +46,7 @@ import {
 } from './climb';
 import { updateBanner } from './banner';
 
-/** Wave target (TECH_PLAN §5.7). */
-export type WaveTarget = 'core' | 'nearest_structure' | { structureId: EntityId };
-
-export interface WaveTemplate {
-  units: Partial<Record<AttUnitType, number>>;
-  route: RouteId;
-  target: WaveTarget;
-}
+export type { WaveTarget, WaveTemplate };
 
 export interface Wave {
   id: number;
@@ -78,10 +74,15 @@ export interface WavesState {
   templates: Record<PlayerIdx, (WaveTemplate | null)[]>;
 }
 
-export function newWaves(): WavesState {
+export function newWaves(templates?: WavesState['templates']): WavesState {
   const empty = (): (WaveTemplate | null)[] =>
     Array.from({ length: WAVES.templateSlots }, () => null);
-  return { list: [], nextId: 1, lastSendTick: -1e9, templates: { 0: empty(), 1: empty() } };
+  return {
+    list: [],
+    nextId: 1,
+    lastSendTick: -1e9,
+    templates: templates ?? { 0: empty(), 1: empty() },
+  };
 }
 
 const BUYABLE: readonly string[] = ATT_UNIT_TYPES.filter((t) => t !== 'troll');
@@ -359,8 +360,7 @@ function nearestStructure(world: World, from: Vec2): StructureEntity | null {
   let bestD = Infinity;
   for (const e of world.entities.values()) {
     if (e.kind !== 'Structure' || e.side !== 'DEF' || !isStructureTargetable(e) || e.trap) continue;
-    if (e.hiddenFromAtt && !e.revealedToAtt && !world.vis.isVisible('ATT', e.pos.x, e.pos.z))
-      continue;
+    if (!isKnownToAtt(world, e)) continue;
     const d = Math.hypot(e.pos.x - from.x, e.pos.z - from.z);
     if (d < bestD) {
       bestD = d;

@@ -13,6 +13,7 @@ import {
 import { newAbilities, type AbilitiesState } from '../abilities/abilities';
 import { newEconomy, type EconomyState } from '../economy/economy';
 import { Visibility } from '../fog/visibility';
+import { newReveal, type RevealState } from '../fog/reveal';
 import { newTunnel, type TunnelState } from '../tunnel/tunnel';
 import { newWaves, type WavesState } from '../waves/waves';
 import { FlowField } from '../nav/flowfield';
@@ -27,6 +28,12 @@ export interface WorldConfig {
   mapId?: string;
   /** Monotonic clock in ms for timing logs (performance.now in hosts). */
   clock?: () => number;
+  /** Match-level state carried into a new round (TECH_PLAN §5.11): ids are never reused. */
+  ids?: EntityIdAllocator;
+  startTick?: number;
+  phase?: Phase;
+  sideOf?: Record<PlayerIdx, Side>;
+  templates?: WavesState['templates'];
 }
 
 /** Authoritative world state (TECH_PLAN §5.1). */
@@ -57,6 +64,8 @@ export interface World {
   abilities: AbilitiesState;
   /** Per-side visible cells (TECH_PLAN §5.10). */
   vis: Visibility;
+  /** Hidden DEF entities ATT has revealed this round (TECH_PLAN §5.10). */
+  reveal: RevealState;
   clock: () => number;
 }
 
@@ -65,11 +74,11 @@ export function createWorld(cfg: WorldConfig): World {
   const entities = new Map<EntityId, Entity>();
   const nav = new NavGrid(map, entities);
   const world: World = {
-    tick: 0,
-    phase: 'BATTLE',
-    sideOf: { 0: 'ATT', 1: 'DEF' },
+    tick: cfg.startTick ?? 0,
+    phase: cfg.phase ?? 'BATTLE',
+    sideOf: cfg.sideOf ? { ...cfg.sideOf } : { 0: 'ATT', 1: 'DEF' },
     rng: createRng(cfg.seed),
-    ids: new EntityIdAllocator(1),
+    ids: cfg.ids ?? new EntityIdAllocator(1),
     map,
     entities,
     nav,
@@ -81,10 +90,11 @@ export function createWorld(cfg: WorldConfig): World {
     grid: new SpatialHash(map.size, NAV.separationCellSize),
     units: [],
     economy: { ATT: newEconomy('ATT'), DEF: newEconomy('DEF') },
-    waves: newWaves(),
+    waves: newWaves(cfg.templates),
     tunnel: newTunnel(map),
     abilities: newAbilities(),
     vis: new Visibility(map),
+    reveal: newReveal(),
     clock: cfg.clock ?? (() => 0),
   };
   for (const def of map.structures) {

@@ -4,6 +4,8 @@ import { createWorld, drainEvents, type World } from '../world/world';
 import type { HeroEntity, StructureEntity } from '../world/entities';
 import type { SimEvent } from '../world/events';
 import { stepWorld } from '../world/step';
+import type { Match } from '../match/match';
+import type { Phase } from '@siege/shared';
 
 export function newWorld(seed = 1): World {
   return createWorld({ seed, clock: () => performance.now() });
@@ -81,4 +83,11 @@ export function heroStub(
   };
   world.entities.set(h.id, h);
   return h;
+}
+
+/** Forces a match into a phase with plenty of time left (command-layer tests). */
+export function setPhase(m: Match, phase: Phase): void {
+  m.phase = phase;
+  m.world.phase = phase;
+  m.phaseTicksLeft = 2000;
 }

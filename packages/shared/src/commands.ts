@@ -1,0 +1,129 @@
+/** Commander-layer commands (TECH_PLAN §5.9). Shared by sim, protocol, client and bots. */
+import type { AbilityId } from './balance/abilities';
+import type {
+  AttUnitType,
+  BuiltStructureType,
+  DefGuardType,
+  HeroClass,
+  UpgradeId,
+} from './entityTypes';
+import type { RouteId } from './maps/types';
+import type { Vec2 } from './math';
+import type { EntityId, Phase, Side } from './types';
+
+/** Wave target (TECH_PLAN §5.7). */
+export type WaveTarget = 'core' | 'nearest_structure' | { structureId: EntityId };
+
+/** Saved wave template (TECH_PLAN §5.7): max 6 slots per player, kept for the whole match. */
+export interface WaveTemplate {
+  units: Partial<Record<AttUnitType, number>>;
+  route: RouteId;
+  target: WaveTarget;
+}
+
+export type OrderKind = 'move' | 'attackMove' | 'attackTarget' | 'hold' | 'stop';
+
+/** Hero-mode wheel options (TECH_PLAN §11.6). */
+export const WHEEL_OPTIONS = {
+  ATT: [
+    'attackMainGate',
+    'retreat',
+    'attackNearestTower',
+    'holdPosition',
+    'sendTemplate1',
+    'sendTemplate2',
+    'sendTemplate3',
+    'castAbility1',
+    'castAbility2',
+  ],
+  DEF: [
+    'guardsToCore',
+    'guardsToMainGate',
+    'guardsHold',
+    'guardsAttackNearest',
+    'buyFootmen',
+    'buyCrossbowmen',
+    'repairWeakestWall',
+    'repairCore',
+    'callReinforcements',
+  ],
+} as const;
+export type WheelOption = (typeof WHEEL_OPTIONS)[Side][number];
+
+export type Command =
+  | { t: 'pickHero'; heroClass: HeroClass }
+  | { t: 'ready' }
+  | { t: 'pickAbilities'; a: AbilityId; b: AbilityId }
+  | { t: 'buyUnits'; unitType: AttUnitType; count: number }
+  | { t: 'saveTemplate'; slot: number; template: WaveTemplate }
+  | {
+      t: 'sendWave';
+      templateSlot?: number;
+      unitIds?: EntityId[];
+      route?: RouteId;
+      target?: WaveTarget;
+    }
+  | { t: 'redirectWave'; waveId: number; route: RouteId; target?: WaveTarget }
+  | { t: 'cancelWave'; waveId: number }
+  | { t: 'castAbility'; ability: AbilityId; point: Vec2; structureId?: EntityId }
+  | { t: 'place'; structureType: BuiltStructureType; cell: Vec2; rot: number }
+  | { t: 'sell'; id: EntityId }
+  | { t: 'move'; id: EntityId; cell: Vec2; rot: number }
+  | { t: 'upgrade'; id: EntityId; upgrade: UpgradeId }
+  | { t: 'buyGuard'; guardType: DefGuardType; count: number; spawn: 'core' | EntityId }
+  | { t: 'repair'; id: EntityId }
+  | { t: 'cancelRepair'; id: EntityId }
+  | { t: 'rebuild'; id: EntityId }
+  | { t: 'callReinforcements'; gateId: EntityId }
+  | {
+      t: 'order';
+      unitIds: EntityId[];
+      kind: OrderKind;
+      point?: Vec2;
+      layer?: 0 | 1;
+      targetId?: EntityId;
+    }
+  | { t: 'heroMode'; on: boolean }
+  | { t: 'wheel'; option: WheelOption; point?: Vec2 }
+  | { t: 'surrenderRound' }
+  | { t: 'surrenderMatch' };
+
+export type CommandType = Command['t'];
+
+/** Who may send a command and in which phases (TECH_PLAN §5.9 table). */
+export interface CommandRule {
+  side: Side | 'both';
+  phases: readonly Phase[];
+}
+
+const PREP: readonly Phase[] = ['PREP'];
+const PLAY: readonly Phase[] = ['PREP', 'BATTLE', 'OVERTIME'];
+const LIVE: readonly Phase[] = ['BATTLE', 'OVERTIME'];
+/** "any": every phase of a running match (not LOBBY / MATCH_END). */
+const ANY: readonly Phase[] = ['PREP', 'COUNTDOWN', 'BATTLE', 'OVERTIME', 'ROUND_END'];
+
+export const COMMAND_RULES: Record<CommandType, CommandRule> = {
+  pickHero: { side: 'both', phases: PREP },
+  ready: { side: 'both', phases: PREP },
+  pickAbilities: { side: 'ATT', phases: PREP },
+  buyUnits: { side: 'ATT', phases: PLAY },
+  saveTemplate: { side: 'ATT', phases: ANY },
+  sendWave: { side: 'ATT', phases: LIVE },
+  redirectWave: { side: 'ATT', phases: LIVE },
+  cancelWave: { side: 'ATT', phases: LIVE },
+  castAbility: { side: 'ATT', phases: LIVE },
+  place: { side: 'DEF', phases: PLAY },
+  sell: { side: 'DEF', phases: PREP },
+  move: { side: 'DEF', phases: PREP },
+  upgrade: { side: 'DEF', phases: ['PREP', 'BATTLE'] },
+  buyGuard: { side: 'DEF', phases: PLAY },
+  repair: { side: 'DEF', phases: PLAY },
+  cancelRepair: { side: 'DEF', phases: PLAY },
+  rebuild: { side: 'DEF', phases: ['PREP', 'BATTLE'] },
+  callReinforcements: { side: 'DEF', phases: LIVE },
+  order: { side: 'both', phases: LIVE },
+  heroMode: { side: 'both', phases: LIVE },
+  wheel: { side: 'both', phases: LIVE },
+  surrenderRound: { side: 'both', phases: LIVE },
+  surrenderMatch: { side: 'both', phases: ANY },
+};

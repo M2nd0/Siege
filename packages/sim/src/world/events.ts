@@ -1,4 +1,4 @@
-import type { AbilityId, EntityId, RouteId, Side } from '@siege/shared';
+import type { AbilityId, EntityId, Phase, PlayerIdx, RouteId, Side } from '@siege/shared';
 
 export type DeathCause =
   'melee' | 'projectile' | 'aoe' | 'burn' | 'fall' | 'trap' | 'ability' | 'other';
@@ -28,4 +28,13 @@ export type SimEvent =
   | { t: 'trap_triggered'; id: EntityId }
   | { t: 'ability'; ability: AbilityId; x: number; z: number; targetId: EntityId | 0 }
   | { t: 'rebuilt'; id: EntityId }
-  | { t: 'reinforcements'; gateId: EntityId; count: number };
+  | { t: 'reinforcements'; gateId: EntityId; count: number }
+  | { t: 'phase'; phase: Phase; round: number }
+  | { t: 'round_end'; round: number; winner: PlayerIdx; reason: RoundEndReason }
+  | { t: 'match_end'; winner: PlayerIdx | null; reason: MatchEndReason };
+
+/** Why a round ended (TECH_PLAN §5.11, §5.12). */
+export type RoundEndReason = 'core' | 'time' | 'surrender';
+/** Why a match ended (TECH_PLAN §5.11, §5.12). */
+export type MatchEndReason =
+  'score' | 'rounds' | 'tiebreak' | 'surrender' | 'disconnect' | 'aborted';

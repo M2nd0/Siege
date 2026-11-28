@@ -1,0 +1,495 @@
+import {
+  COMMAND_RULES,
+  ECONOMY,
+  GLOBAL,
+  HERO_CLASSES,
+  createRng,
+  otherPlayer,
+  otherSide,
+  reject,
+  type Command,
+  type CommandResult,
+  type HeroClass,
+  type HeroInput,
+  type Phase,
+  type PlayerIdx,
+  type PlayerView,
+  type Rng,
+  type Side,
+} from '@siege/shared';
+import { loadoutOf } from '../abilities/abilities';
+import { spentFraction, spentQuarter } from '../economy/economy';
+import { updateVisibility } from '../fog/visibility';
+import { visibleEntitiesFor } from '../fog/view';
+import { secondsToTicks, TICK_DT } from '../time';
+import { tunnelViewFor } from '../tunnel/tunnel';
+import { bannersFor } from '../waves/banner';
+import { waveUnits } from '../waves/waves';
+import type { MatchEndReason, RoundEndReason, SimEvent } from '../world/events';
+import { stepWorld } from '../world/step';
+import {
+  cleanupDead,
+  collectUnits,
+  createWorld,
+  drainEvents,
+  getCore,
+  updateNav,
+  type World,
+} from '../world/world';
+import { applyWorldCommand } from './commands';
+import { attackerOfRound, decideMatchWinner, isMatchOver } from './flow';
+
+export type BotDifficulty = 'easy' | 'medium' | 'hard';
+
+/** A bot driving one player slot (TECH_PLAN §12.1); implemented in P5. */
+export interface BotController {
+  update(view: PlayerView, nowTick: number): { commands: Command[]; heroInputs: HeroInput[] };
+}
+export type BotFactory = (player: PlayerIdx, difficulty: BotDifficulty) => BotController;
+
+export interface MatchConfig {
+  seed: number;
+  mapId?: string;
+  /** Attacker of round 1; omitted = seeded coin flip (TECH_PLAN §5.11). */
+  firstAttacker?: PlayerIdx;
+  /** Creates bots for `setControlledByBot` (autopilot, bot matches). */
+  botFactory?: BotFactory;
+  clock?: () => number;
+}
+
+export interface RoundResult {
+  round: number;
+  attacker: PlayerIdx;
+  winner: PlayerIdx;
+  reason: RoundEndReason;
+  /** Damage the attacker dealt to the core this round. */
+  coreDamage: number;
+  /** Ticks spent in BATTLE + OVERTIME. */
+  battleTicks: number;
+  overtime: boolean;
+  /** Kills (units and structures) per player this round. */
+  kills: [number, number];
+}
+
+export interface MatchResult {
+  /** null = aborted (both disconnected). */
+  winner: PlayerIdx | null;
+  reason: MatchEndReason;
+  score: [number, number];
+  rounds: RoundResult[];
+  coreDamage: [number, number];
+}
+
+const PHASE_SECONDS: Partial<Record<Phase, number>> = {
+  PREP: GLOBAL.prepSeconds,
+  COUNTDOWN: GLOBAL.countdownSeconds,
+  BATTLE: GLOBAL.battleSeconds,
+  OVERTIME: GLOBAL.overtimeSeconds,
+  ROUND_END: GLOBAL.roundEndSeconds,
+};
+
+/** Meta commands handled by the match itself; the rest go to `applyWorldCommand`. */
+const META: ReadonlySet<string> = new Set([
+  'pickHero',
+  'ready',
+  'heroMode',
+  'surrenderRound',
+  'surrenderMatch',
+]);
+
+/**
+ * One match (TECH_PLAN §5.1 public API, §5.11 state machine, §5.12 surrender/disconnect).
+ * Each round runs in a fresh `World`; entity ids, the tick counter and wave templates carry
+ * over.
+ */
+export class Match {
+  readonly cfg: MatchConfig;
+  readonly firstAttacker: PlayerIdx;
+  world: World;
+  phase: Phase = 'LOBBY';
+  /** Ticks left in the current phase. */
+  phaseTicksLeft = 0;
+  round = 1;
+  score: [number, number] = [0, 0];
+  coreDamage: [number, number] = [0, 0];
+  rounds: RoundResult[] = [];
+  result: MatchResult | null = null;
+  ready: [boolean, boolean] = [false, false];
+  heroPick: [HeroClass | null, HeroClass | null] = [null, null];
+  overtimeUsed = false;
+  heroMode: [{ on: boolean; lastToggleTick: number }, { on: boolean; lastToggleTick: number }] = [
+    { on: false, lastToggleTick: -1e9 },
+    { on: false, lastToggleTick: -1e9 },
+  ];
+  /** Last processed hero input seq per player (snapshot `heroAck`). */
+  heroAck: [number, number] = [0, 0];
+  private readonly rng: Rng;
+  private events: SimEvent[] = [];
+  private bots: [BotController | null, BotController | null] = [null, null];
+  private botDifficulty: [BotDifficulty | null, BotDifficulty | null] = [null, null];
+  private roundCoreDamage = 0;
+  private roundKills: [number, number] = [0, 0];
+  private battleTicks = 0;
+
+  constructor(cfg: MatchConfig) {
+    this.cfg = cfg;
+    this.rng = createRng(cfg.seed);
+    this.firstAttacker = cfg.firstAttacker ?? (this.rng.next() < 0.5 ? 0 : 1);
+    this.world = this.newRoundWorld(null);
+  }
+
+  // ------------------------------------------------------------ public API (§5.1)
+
+  /** LOBBY → PREP of round 1 (the server calls this once both players are present). */
+  start(): void {
+    if (this.phase !== 'LOBBY') return;
+    this.enterPhase('PREP');
+  }
+
+  sideOf(p: PlayerIdx): Side {
+    return this.world.sideOf[p];
+  }
+
+  attacker(): PlayerIdx {
+    return attackerOfRound(this.firstAttacker, this.round);
+  }
+
+  applyCommand(player: PlayerIdx, cmd: Command): CommandResult {
+    if (player !== 0 && player !== 1) return reject('player');
+    if (typeof cmd !== 'object' || cmd === null || typeof cmd.t !== 'string') {
+      return reject('invalid');
+    }
+    const rule = COMMAND_RULES[cmd.t];
+    if (!rule) return reject('unknown');
+    if (!rule.phases.includes(this.phase)) return reject('phase');
+    const side = this.sideOf(player);
+    if (rule.side !== 'both' && rule.side !== side) return reject('side');
+    try {
+      return META.has(cmd.t)
+        ? this.applyMeta(player, cmd)
+        : applyWorldCommand(this.world, player, side, cmd);
+    } catch {
+      // Malformed payloads from the network must never break the match.
+      return reject('invalid');
+    }
+  }
+
+  /** Hero inputs (TECH_PLAN §7.1); the hero controller consumes them from P4 on. */
+  applyHeroInputs(player: PlayerIdx, inputs: readonly HeroInput[]): void {
+    for (const inp of inputs) {
+      if (Number.isInteger(inp.seq) && inp.seq > this.heroAck[player])
+        this.heroAck[player] = inp.seq;
+    }
+  }
+
+  /** Advances one 50 ms tick. */
+  step(): void {
+    if (this.phase === 'LOBBY' || this.phase === 'MATCH_END') return;
+    const w = this.world;
+    if (w.tick % 2 === 0) this.runBots();
+    switch (this.phase) {
+      case 'PREP':
+      case 'COUNTDOWN':
+        stepIdle(w);
+        break;
+      case 'BATTLE':
+      case 'OVERTIME':
+        stepWorld(w);
+        this.battleTicks++;
+        break;
+      default:
+        w.tick++;
+    }
+    this.collectEvents();
+    // A bot command may have ended the match before the world stepped.
+    if ((this.phase as Phase) === 'MATCH_END') return;
+    if ((this.phase === 'BATTLE' || this.phase === 'OVERTIME') && w.coreDestroyed) {
+      this.endRound(this.attacker(), 'core');
+      return;
+    }
+    this.phaseTicksLeft--;
+    if (this.phaseTicksLeft <= 0) this.onPhaseTimeout();
+  }
+
+  viewFor(player: PlayerIdx): PlayerView {
+    const w = this.world;
+    const side = this.sideOf(player);
+    const enemy = otherPlayer(player);
+    const reveal = this.phase !== 'PREP' && this.phase !== 'LOBBY';
+    const tv = tunnelViewFor(w, side);
+    const att = side === 'ATT';
+    return {
+      tick: w.tick,
+      phase: this.phase,
+      phaseTimeLeft: Math.max(0, this.phaseTicksLeft) * TICK_DT,
+      round: this.round,
+      score: [this.score[0], this.score[1]],
+      you: player,
+      side,
+      sides: { 0: w.sideOf[0], 1: w.sideOf[1] },
+      gold: w.economy[side].gold,
+      income: ECONOMY.passiveIncome[side],
+      spentFraction: spentFraction(w, side),
+      enemySpentQuarter: spentQuarter(w, otherSide(side)),
+      ready: [this.ready[0], this.ready[1]],
+      heroPicks: { own: this.heroPick[player], enemy: reveal ? this.heroPick[enemy] : null },
+      overtimeUsed: this.overtimeUsed,
+      entities: visibleEntitiesFor(w, side),
+      fog: w.vis.vis[side].slice(),
+      fogDim: w.vis.dim,
+      banners: att ? [] : bannersFor(w),
+      tunnel: tv ? { head: tv.head, open: tv.open, exitWarning: tv.exitWarning } : null,
+      waves: att
+        ? w.waves.list
+            .filter((wv) => !wv.done)
+            .map((wv) => ({
+              id: wv.id,
+              route: wv.route,
+              unitIds: waveUnits(w, wv).map((u) => u.id),
+              paused: wv.pausedUntil > w.tick,
+            }))
+        : [],
+      templates: w.waves.templates[player].map((t) => (t ? structuredCloneTemplate(t) : null)),
+      abilities: att
+        ? {
+            loadout: loadoutOf(w).slice(),
+            readyIn: {
+              fireRain: Math.max(0, w.abilities.readyTick.fireRain - w.tick) * TICK_DT,
+              freezeWall: Math.max(0, w.abilities.readyTick.freezeWall - w.tick) * TICK_DT,
+              summonTroll: Math.max(0, w.abilities.readyTick.summonTroll - w.tick) * TICK_DT,
+            },
+          }
+        : null,
+      waveCooldown: att
+        ? Math.max(0, w.waves.lastSendTick + secondsToTicks(GLOBAL.waveSendCooldown) - w.tick) *
+          TICK_DT
+        : 0,
+    };
+  }
+
+  drainEvents(): SimEvent[] {
+    this.collectEvents();
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  // ------------------------------------------------------------ disconnect hooks (§5.12)
+
+  /** Hands a player slot to a bot (autopilot / bot match) or back to the human (`null`). */
+  setControlledByBot(player: PlayerIdx, difficulty: BotDifficulty | null): void {
+    this.botDifficulty[player] = difficulty;
+    this.bots[player] =
+      difficulty && this.cfg.botFactory ? this.cfg.botFactory(player, difficulty) : null;
+  }
+
+  controlledByBot(player: PlayerIdx): BotDifficulty | null {
+    return this.botDifficulty[player];
+  }
+
+  /** The player lost by disconnect (not back within the grace period). */
+  forfeit(player: PlayerIdx): void {
+    this.endMatch(otherPlayer(player), 'disconnect');
+  }
+
+  /** Both players disconnected: no winner. */
+  abort(): void {
+    this.endMatch(null, 'aborted');
+  }
+
+  // ------------------------------------------------------------ internals
+
+  private applyMeta(player: PlayerIdx, cmd: Command): CommandResult {
+    switch (cmd.t) {
+      case 'pickHero':
+        if (!HERO_CLASSES.includes(cmd.heroClass)) return reject('class');
+        this.heroPick[player] = cmd.heroClass;
+        return { ok: true };
+      case 'ready':
+        this.ready[player] = true;
+        if (this.ready[0] && this.ready[1]) this.enterPhase('COUNTDOWN');
+        return { ok: true };
+      case 'heroMode': {
+        const hm = this.heroMode[player];
+        const on = cmd.on === true;
+        if (hm.on === on) return reject('already');
+        if (this.world.tick - hm.lastToggleTick < secondsToTicks(GLOBAL.heroToggleCooldown)) {
+          return reject('cooldown');
+        }
+        hm.on = on;
+        hm.lastToggleTick = this.world.tick;
+        return { ok: true };
+      }
+      case 'surrenderRound':
+        this.endRound(otherPlayer(player), 'surrender');
+        return { ok: true };
+      case 'surrenderMatch':
+        if (this.round < 2) return reject('round');
+        this.endMatch(otherPlayer(player), 'surrender');
+        return { ok: true };
+      default:
+        return reject('unknown');
+    }
+  }
+
+  private runBots(): void {
+    for (const p of [0, 1] as const) {
+      const bot = this.bots[p];
+      if (!bot) continue;
+      const out = bot.update(this.viewFor(p), this.world.tick);
+      for (const c of out.commands) this.applyCommand(p, c);
+      if (out.heroInputs.length > 0) this.applyHeroInputs(p, out.heroInputs);
+    }
+  }
+
+  private newRoundWorld(prev: World | null): World {
+    const att = attackerOfRound(this.firstAttacker, this.round);
+    const sideOf: Record<PlayerIdx, Side> =
+      att === 0 ? { 0: 'ATT', 1: 'DEF' } : { 0: 'DEF', 1: 'ATT' };
+    return createWorld({
+      seed: Math.floor(this.rng.next() * 0x100000000),
+      mapId: this.cfg.mapId,
+      clock: this.cfg.clock,
+      ids: prev?.ids,
+      startTick: prev?.tick ?? 0,
+      phase: this.phase,
+      sideOf,
+      templates: prev?.waves.templates,
+    });
+  }
+
+  private enterPhase(phase: Phase): void {
+    this.phase = phase;
+    this.world.phase = phase;
+    this.phaseTicksLeft = secondsToTicks(PHASE_SECONDS[phase] ?? 0);
+    if (phase === 'PREP') {
+      this.ready = [false, false];
+      this.overtimeUsed = false;
+      this.roundCoreDamage = 0;
+      this.roundKills = [0, 0];
+      this.battleTicks = 0;
+      for (const hm of this.heroMode) hm.on = false;
+    } else if (phase === 'COUNTDOWN') {
+      // Hero picks are revealed; a player who picked nothing gets the first class.
+      for (const p of [0, 1] as const) this.heroPick[p] ??= HERO_CLASSES[0];
+    }
+    this.events.push({ t: 'phase', phase, round: this.round });
+  }
+
+  private onPhaseTimeout(): void {
+    switch (this.phase) {
+      case 'PREP':
+        this.enterPhase('COUNTDOWN');
+        break;
+      case 'COUNTDOWN':
+        this.enterPhase('BATTLE');
+        break;
+      case 'BATTLE': {
+        const core = getCore(this.world);
+        if (!this.overtimeUsed && core.hp < GLOBAL.overtimeCoreThreshold * core.maxHp) {
+          this.overtimeUsed = true;
+          this.enterPhase('OVERTIME');
+        } else {
+          this.endRound(otherPlayer(this.attacker()), 'time');
+        }
+        break;
+      }
+      case 'OVERTIME':
+        this.endRound(otherPlayer(this.attacker()), 'time');
+        break;
+      case 'ROUND_END':
+        this.afterRoundEnd();
+        break;
+      default:
+        break;
+    }
+  }
+
+  private endRound(winner: PlayerIdx, reason: RoundEndReason): void {
+    if (this.phase === 'ROUND_END' || this.phase === 'MATCH_END') return;
+    const attacker = this.attacker();
+    this.score[winner]++;
+    this.coreDamage[attacker] += this.roundCoreDamage;
+    this.rounds.push({
+      round: this.round,
+      attacker,
+      winner,
+      reason,
+      coreDamage: this.roundCoreDamage,
+      battleTicks: this.battleTicks,
+      overtime: this.overtimeUsed,
+      kills: [this.roundKills[0], this.roundKills[1]],
+    });
+    this.events.push({ t: 'round_end', round: this.round, winner, reason });
+    this.enterPhase('ROUND_END');
+  }
+
+  private afterRoundEnd(): void {
+    if (isMatchOver(this.score, this.rounds.length)) {
+      const d = decideMatchWinner(this.score, this.coreDamage);
+      this.endMatch(d.winner, d.reason);
+      return;
+    }
+    this.round++;
+    // Between rounds everything but the map is removed and economies reset: a fresh world.
+    this.world = this.newRoundWorld(this.world);
+    this.enterPhase('PREP');
+    // Hero persistence: the last class stays preselected.
+  }
+
+  private endMatch(winner: PlayerIdx | null, reason: MatchEndReason): void {
+    if (this.result) return;
+    this.result = {
+      winner,
+      reason,
+      score: [this.score[0], this.score[1]],
+      rounds: this.rounds.slice(),
+      coreDamage: [this.coreDamage[0], this.coreDamage[1]],
+    };
+    this.phase = 'MATCH_END';
+    this.world.phase = 'MATCH_END';
+    this.phaseTicksLeft = 0;
+    this.events.push({ t: 'phase', phase: 'MATCH_END', round: this.round });
+    this.events.push({ t: 'match_end', winner, reason });
+  }
+
+  private collectEvents(): void {
+    const w = this.world;
+    const evs = drainEvents(w);
+    if (evs.length === 0) return;
+    const att = this.attacker();
+    for (const ev of evs) {
+      if (ev.t === 'damage' && ev.id === w.coreId) this.roundCoreDamage += ev.amount;
+      else if (ev.t === 'death' && ev.killerSide) {
+        this.roundKills[ev.killerSide === 'ATT' ? att : otherPlayer(att)]++;
+      }
+      this.events.push(ev);
+    }
+  }
+}
+
+function structuredCloneTemplate(
+  t: NonNullable<PlayerView['templates'][number]>,
+): NonNullable<PlayerView['templates'][number]> {
+  return {
+    units: { ...t.units },
+    route: t.route,
+    target: typeof t.target === 'object' ? { ...t.target } : t.target,
+  };
+}
+
+/**
+ * PREP / COUNTDOWN tick: nothing fights or earns; placements still update the nav and fog.
+ */
+function stepIdle(world: World): void {
+  updateNav(world);
+  world.units = collectUnits(world);
+  world.grid.rebuild(world.units);
+  updateVisibility(world);
+  cleanupDead(world);
+  world.tick++;
+}
+
+export function createMatch(cfg: MatchConfig): Match {
+  return new Match(cfg);
+}
