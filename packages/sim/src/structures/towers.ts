@@ -2,8 +2,8 @@ import { COMBAT, STRUCTURE_STATS, yawOf } from '@siege/shared';
 import { attackerMultiplier, type HitSource } from '../combat/damage';
 import { spawnProjectileFrom } from '../combat/projectiles';
 import { hasStatus } from '../combat/status';
-import { priorityRank } from '../combat/targeting';
-import type { StructureEntity, UnitEntity } from '../world/entities';
+import { isHeroTargetable, priorityRank } from '../combat/targeting';
+import type { Entity, HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { secondsToTicks } from '../time';
 import { distToRect } from './structures';
@@ -14,27 +14,29 @@ export function towerRange(s: StructureEntity): number {
   return st.range + (s.layer === 1 ? st.wallWalkRangeBonus : 0);
 }
 
-function towerReach(s: StructureEntity, u: UnitEntity): number {
+type TowerTarget = UnitEntity | HeroEntity;
+
+function towerReach(s: StructureEntity, u: TowerTarget): number {
   return distToRect(u.pos.x, u.pos.z, s.rect) - u.radius;
 }
 
-function validTowerTarget(world: World, s: StructureEntity, u: UnitEntity | undefined): boolean {
-  return (
-    !!u &&
-    u.kind === 'Unit' &&
-    u.alive &&
-    u.side !== s.side &&
-    !u.move.link &&
-    !u.underground &&
-    !hasStatus(u.statuses, 'invisible', world.tick) &&
-    towerReach(s, u) <= towerRange(s)
-  );
+function validTowerTarget(world: World, s: StructureEntity, u: Entity | undefined): boolean {
+  if (!u || u.side === s.side) return false;
+  if (u.kind === 'Unit') {
+    if (!u.alive || u.move.link || u.underground) return false;
+    if (hasStatus(u.statuses, 'invisible', world.tick)) return false;
+  } else if (u.kind === 'Hero') {
+    if (!isHeroTargetable(world, u)) return false;
+  } else {
+    return false;
+  }
+  return towerReach(s, u) <= towerRange(s);
 }
 
-function pickTowerTarget(world: World, s: StructureEntity): UnitEntity | null {
+function pickTowerTarget(world: World, s: StructureEntity): TowerTarget | null {
   const range = towerRange(s);
   const pri = STRUCTURE_STATS[s.type].priority;
-  let best: UnitEntity | null = null;
+  let best: TowerTarget | null = null;
   let bestRank = Infinity;
   let bestD = Infinity;
   world.grid.query(s.pos.x, s.pos.z, range + 4, (_i, u) => {
@@ -47,6 +49,16 @@ function pickTowerTarget(world: World, s: StructureEntity): UnitEntity | null {
       best = u;
     }
   });
+  for (const h of world.heroList) {
+    if (!validTowerTarget(world, s, h)) continue;
+    const d = towerReach(s, h);
+    const rank = priorityRank(pri, h);
+    if (rank < bestRank || (rank === bestRank && d < bestD)) {
+      bestRank = rank;
+      bestD = d;
+      best = h;
+    }
+  }
   return best;
 }
 
@@ -61,13 +73,12 @@ export function updateTowers(world: World): void {
     if (hasStatus(s.statuses, 'stun', now)) continue;
     const tr = s.turret;
     let t = tr.targetId ? world.entities.get(tr.targetId) : undefined;
-    const cur = t && t.kind === 'Unit' ? t : undefined;
-    if (!validTowerTarget(world, s, cur) || (now + s.id) % COMBAT.retargetTicks === 0) {
+    if (!validTowerTarget(world, s, t) || (now + s.id) % COMBAT.retargetTicks === 0) {
       const picked = pickTowerTarget(world, s);
       tr.targetId = picked ? picked.id : 0;
       t = picked ?? undefined;
     }
-    if (!t || t.kind !== 'Unit' || now < tr.nextAttackTick) continue;
+    if (!t || (t.kind !== 'Unit' && t.kind !== 'Hero') || now < tr.nextAttackTick) continue;
     const st = STRUCTURE_STATS[s.type];
     tr.nextAttackTick = now + Math.max(1, secondsToTicks(st.interval));
     s.rot = yawOf({ x: t.pos.x - s.pos.x, z: t.pos.z - s.pos.z });

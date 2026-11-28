@@ -9,7 +9,7 @@ import { Zone } from '../maps/types';
 
 /** Status applied by a hit (magic tower slow + weaken). */
 export interface HitEffectDef {
-  status: 'slow' | 'weaken' | 'stun';
+  status: 'slow' | 'weaken' | 'stun' | 'burn';
   value: number;
   seconds: number;
 }

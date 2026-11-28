@@ -7,6 +7,7 @@ import { COMBAT } from './combat';
 import { ECONOMY, STRUCTURE_BOUNTY_CLASS } from './economy';
 import { FOG } from './fog';
 import { GLOBAL, WHEEL } from './global';
+import { HERO, HERO_ABILITIES, HERO_AI, HERO_CLASS_STATS } from './heroes';
 import { NAV } from './nav';
 import { LADDER, SIEGE_TOWER, TUNNEL, UNIT_RULES, WAVES } from './siege';
 import {
@@ -22,6 +23,7 @@ export * from './combat';
 export * from './economy';
 export * from './fog';
 export * from './global';
+export * from './heroes';
 export * from './nav';
 export * from './siege';
 export * from './structures';
@@ -56,4 +58,8 @@ export const BALANCE = {
   FOG,
   NAV,
   COMBAT,
+  HERO,
+  HERO_CLASS_STATS,
+  HERO_ABILITIES,
+  HERO_AI,
 } as const;

@@ -8,6 +8,7 @@ import { updateVisibility } from '../fog/visibility';
 import { updateRepairs } from '../structures/repair';
 import { updateTowers } from '../structures/towers';
 import { updateTraps } from '../structures/traps';
+import { updateHeroes } from '../hero/update';
 import { updateTunnel } from '../tunnel/tunnel';
 import { updateMovement } from '../units/movement';
 import { updateUnitSpecials } from '../units/specials';
@@ -17,7 +18,7 @@ import { cleanupDead, collectUnits, updateNav, type World } from './world';
 /**
  * Advances the world by one fixed 50 ms tick (TECH_PLAN §4, §5.1). Order: statuses → income →
  * nav recompute → spatial hash → visibility → waves → unit specials → targeting → towers →
- * attacks → movement → tunnel → projectiles → traps → area effects → repairs →
+ * attacks → movement → heroes → tunnel → projectiles → traps → area effects → repairs →
  * cleanup.
  */
 export function stepWorld(world: World): void {
@@ -33,6 +34,7 @@ export function stepWorld(world: World): void {
   updateTowers(world);
   updateAttacks(world);
   updateMovement(world);
+  updateHeroes(world);
   updateTunnel(world);
   world.units = collectUnits(world);
   world.grid.rebuild(world.units);

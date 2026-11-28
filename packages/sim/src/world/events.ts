@@ -1,4 +1,34 @@
-import type { AbilityId, EntityId, Phase, PlayerIdx, RouteId, Side } from '@siege/shared';
+import type {
+  AbilityId,
+  EntityId,
+  HeroClass,
+  Phase,
+  PlayerIdx,
+  RouteId,
+  Side,
+} from '@siege/shared';
+
+/** Hero attacks and abilities named in `hero_ability` events (TECH_PLAN §7.2). */
+export type HeroAbilityId =
+  | 'sword'
+  | 'bow'
+  | 'bolt'
+  | 'dagger'
+  | 'shieldBash'
+  | 'warCry'
+  | 'charge'
+  | 'volley'
+  | 'fireArrow'
+  | 'arrowRain'
+  | 'fireball'
+  | 'iceBlast'
+  | 'meteor'
+  | 'disarmTraps'
+  | 'layTrap'
+  | 'sabotage'
+  | 'smokeBomb'
+  | 'plantCharge'
+  | 'dodge';
 
 export type DeathCause =
   'melee' | 'projectile' | 'aoe' | 'burn' | 'fall' | 'trap' | 'ability' | 'other';
@@ -30,6 +60,30 @@ export type SimEvent =
   | { t: 'ability'; ability: AbilityId; x: number; z: number; targetId: EntityId | 0 }
   | { t: 'rebuilt'; id: EntityId }
   | { t: 'reinforcements'; gateId: EntityId; count: number }
+  | { t: 'hero_spawn'; id: EntityId; player: PlayerIdx; heroClass: HeroClass; x: number; z: number }
+  | {
+      t: 'hero_ability';
+      heroId: EntityId;
+      ability: HeroAbilityId;
+      x: number;
+      y: number;
+      z: number;
+      /** Aim / target point. */
+      tx: number;
+      tz: number;
+    }
+  | {
+      t: 'hero_hit';
+      heroId: EntityId;
+      targetId: EntityId;
+      /** Damage dealt (0 for AoE hits, see the `damage` events). */
+      amount: number;
+      x: number;
+      z: number;
+    }
+  | { t: 'charge_planted'; id: EntityId; heroId: EntityId; x: number; z: number; fuse: number }
+  | { t: 'charge_exploded'; id: EntityId; x: number; z: number }
+  | { t: 'hero_mode'; player: PlayerIdx; on: boolean }
   | { t: 'phase'; phase: Phase; round: number }
   | { t: 'round_end'; round: number; winner: PlayerIdx; reason: RoundEndReason }
   | { t: 'match_end'; winner: PlayerIdx | null; reason: MatchEndReason };

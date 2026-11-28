@@ -29,6 +29,7 @@ function view(entities: ViewEntity[], fog: Uint8Array, tick = 100): PlayerView {
     enemySpentQuarter: 2,
     ready: [true, false],
     heroPicks: { own: 'thief', enemy: 'mage' },
+    ownHero: null,
     overtimeUsed: false,
     entities,
     fog,

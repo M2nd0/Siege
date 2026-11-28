@@ -57,6 +57,13 @@ export function stateHash(world: World): number {
       h.num(e.vel.z);
       h.int(e.combat.targetId);
       h.int(e.combat.nextAttackTick);
+    } else if (e.kind === 'Hero') {
+      h.num(e.body.vy);
+      h.num(e.body.time);
+      h.int(e.hc.nextAttackTick);
+      h.int(e.hc.readyQ);
+      h.int(e.hc.readyE);
+      h.int(e.hc.readyR);
     }
   }
   return h.h >>> 0;

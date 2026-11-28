@@ -36,6 +36,7 @@ import {
   updateNav,
   type World,
 } from '../world/world';
+import { ownHeroView, queueHeroInputs, setHeroMode, spawnHeroes } from '../hero/state';
 import { applyWorldCommand } from './commands';
 import { attackerOfRound, decideMatchWinner, isMatchOver } from './flow';
 
@@ -117,12 +118,6 @@ export class Match {
   ready: [boolean, boolean] = [false, false];
   heroPick: [HeroClass | null, HeroClass | null] = [null, null];
   overtimeUsed = false;
-  heroMode: [{ on: boolean; lastToggleTick: number }, { on: boolean; lastToggleTick: number }] = [
-    { on: false, lastToggleTick: -1e9 },
-    { on: false, lastToggleTick: -1e9 },
-  ];
-  /** Last processed hero input seq per player (snapshot `heroAck`). */
-  heroAck: [number, number] = [0, 0];
   private readonly rng: Rng;
   private events: SimEvent[] = [];
   private bots: [BotController | null, BotController | null] = [null, null];
@@ -174,12 +169,23 @@ export class Match {
     }
   }
 
-  /** Hero inputs (TECH_PLAN §7.1); the hero controller consumes them from P4 on. */
+  /**
+   * Hero inputs (TECH_PLAN §7.1): queued and applied in order at 60 Hz by the hero update while
+   * the player is in hero mode (at most 6 per batch).
+   */
   applyHeroInputs(player: PlayerIdx, inputs: readonly HeroInput[]): void {
-    for (const inp of inputs) {
-      if (Number.isInteger(inp.seq) && inp.seq > this.heroAck[player])
-        this.heroAck[player] = inp.seq;
-    }
+    if (player !== 0 && player !== 1) return;
+    queueHeroInputs(this.world, player, inputs);
+  }
+
+  /** Last processed hero input seq of a player (snapshot `heroAck`). */
+  heroAck(player: PlayerIdx): number {
+    return this.world.heroes.slots[player].ack;
+  }
+
+  /** Spawns the picked heroes if they are not in the world yet (BATTLE start). */
+  spawnHeroes(): void {
+    spawnHeroes(this.world, this.heroPick);
   }
 
   /** Advances one 50 ms tick. */
@@ -233,6 +239,7 @@ export class Match {
       enemySpentQuarter: spentQuarter(w, otherSide(side)),
       ready: [this.ready[0], this.ready[1]],
       heroPicks: { own: this.heroPick[player], enemy: reveal ? this.heroPick[enemy] : null },
+      ownHero: ownHeroView(w, player),
       overtimeUsed: this.overtimeUsed,
       entities: visibleEntitiesFor(w, side),
       fog: w.vis.vis[side].slice(),
@@ -309,17 +316,8 @@ export class Match {
         this.ready[player] = true;
         if (this.ready[0] && this.ready[1]) this.enterPhase('COUNTDOWN');
         return { ok: true };
-      case 'heroMode': {
-        const hm = this.heroMode[player];
-        const on = cmd.on === true;
-        if (hm.on === on) return reject('already');
-        if (this.world.tick - hm.lastToggleTick < secondsToTicks(GLOBAL.heroToggleCooldown)) {
-          return reject('cooldown');
-        }
-        hm.on = on;
-        hm.lastToggleTick = this.world.tick;
-        return { ok: true };
-      }
+      case 'heroMode':
+        return setHeroMode(this.world, player, cmd.on === true);
       case 'surrenderRound':
         this.endRound(otherPlayer(player), 'surrender');
         return { ok: true };
@@ -368,7 +366,8 @@ export class Match {
       this.roundCoreDamage = 0;
       this.roundKills = [0, 0];
       this.battleTicks = 0;
-      for (const hm of this.heroMode) hm.on = false;
+    } else if (phase === 'BATTLE') {
+      this.spawnHeroes();
     } else if (phase === 'COUNTDOWN') {
       // Hero picks are revealed; a player who picked nothing gets the first class.
       for (const p of [0, 1] as const) this.heroPick[p] ??= HERO_CLASSES[0];

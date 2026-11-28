@@ -1,14 +1,19 @@
 import { COMBAT, SIEGE_UNIT_TYPES, UNIT_STATS, type TargetPriority } from '@siege/shared';
-import type { Entity, StructureEntity, UnitEntity } from '../world/entities';
+import type { Entity, HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { closestOnRect, distToRect, isStructureTargetable } from '../structures/structures';
 import { hasStatus } from './status';
 
-export type Target = UnitEntity | StructureEntity;
+/** A hero can be attacked: alive, not on a link, not invisible (TECH_PLAN §7.2 Smoke Bomb). */
+export function isHeroTargetable(world: World, h: HeroEntity): boolean {
+  return h.alive && !h.body.climb && !hasStatus(h.statuses, 'invisible', world.tick);
+}
+
+export type Target = UnitEntity | StructureEntity | HeroEntity;
 
 /** Surface-to-surface distance from a unit to a target (m). */
 export function reach(u: UnitEntity, t: Target): number {
-  if (t.kind === 'Unit')
+  if (t.kind !== 'Structure')
     return Math.hypot(t.pos.x - u.pos.x, t.pos.z - u.pos.z) - u.radius - t.radius;
   return distToRect(u.pos.x, u.pos.z, t.rect) - u.radius;
 }
@@ -19,7 +24,7 @@ export function targetPoint(u: UnitEntity, t: Target): { x: number; z: number } 
 }
 
 export function targetPointFrom(x: number, z: number, t: Target): { x: number; z: number } {
-  return t.kind === 'Unit' ? { x: t.pos.x, z: t.pos.z } : closestOnRect(x, z, t.rect);
+  return t.kind !== 'Structure' ? { x: t.pos.x, z: t.pos.z } : closestOnRect(x, z, t.rect);
 }
 
 /** Target is valid for this attacker: alive, enemy, visible, reachable layer for melee. */
@@ -30,6 +35,8 @@ export function isValidTarget(world: World, u: UnitEntity, t: Entity | undefined
     if (hasStatus(t.statuses, 'invisible', world.tick)) return false;
   } else if (t.kind === 'Structure') {
     if (!isStructureTargetable(t)) return false;
+  } else if (t.kind === 'Hero') {
+    if (!isHeroTargetable(world, t) || u.attack.structuresOnly) return false;
   } else {
     return false;
   }
@@ -53,9 +60,13 @@ const SIEGE: readonly string[] = SIEGE_UNIT_TYPES;
 
 /** Index of the first priority entry the target matches; list length if none (§5.4). */
 export function priorityRank(list: readonly TargetPriority[], t: Target): number {
-  if (list.length === 0 || t.kind !== 'Unit') return list.length;
+  if (list.length === 0 || t.kind === 'Structure') return list.length;
   for (let i = 0; i < list.length; i++) {
     const p = list[i]!;
+    if (t.kind === 'Hero') {
+      if (p === 'hero') return i;
+      continue;
+    }
     if (
       p === t.type ||
       (p === 'infantry' && UNIT_STATS[t.type].size === 'infantry') ||
@@ -136,6 +147,17 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
         best = o;
       }
     });
+    for (const h of world.heroList) {
+      if (!isValidTarget(world, u, h)) continue;
+      const d = reach(u, h);
+      if (d > aggro || (a.minRange > 0 && d < a.minRange)) continue;
+      const rank = priorityRank(a.priority, h);
+      if (rank < bestRank || (rank === bestRank && d < bestD)) {
+        bestRank = rank;
+        bestD = d;
+        best = h;
+      }
+    }
     if (!best) {
       for (const e of world.entities.values()) {
         if (e.kind !== 'Structure' || !e.aggroTarget || !isValidTarget(world, u, e)) continue;

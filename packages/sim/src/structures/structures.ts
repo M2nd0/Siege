@@ -64,12 +64,18 @@ export function createStructure(
     revealedToAtt: false,
     turret: st.damage > 0 && st.range > 0 ? { targetId: 0, nextAttackTick: 0 } : null,
     trap: st.trap
-      ? { charges: st.trap.charges > 0 ? st.trap.charges : Infinity, readyTick: 0, inside: [] }
+      ? {
+          charges: st.trap.charges > 0 ? st.trap.charges : Infinity,
+          readyTick: 0,
+          inside: [],
+          disabledUntil: 0,
+        }
       : null,
     repair: null,
     rebuild: null,
     attachedTo: 0,
     readyTick: 0,
+    openUntil: -1,
   };
   if (layer === 1) s.pos.y = world.nav.wallWalkHeight;
   world.entities.set(s.id, s);

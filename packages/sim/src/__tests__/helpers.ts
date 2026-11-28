@@ -1,6 +1,7 @@
 import { performance } from 'node:perf_hooks';
-import type { HeroClass, MapStructureType, Side } from '@siege/shared';
-import { createWorld, drainEvents, type World } from '../world/world';
+import { sampleHeight, type HeroClass, type MapStructureType, type Side } from '@siege/shared';
+import { createWorld, drainEvents, playerOf, type World } from '../world/world';
+import { spawnHero } from '../hero/state';
 import type { HeroEntity, StructureEntity } from '../world/entities';
 import type { SimEvent } from '../world/events';
 import { stepWorld } from '../world/step';
@@ -59,7 +60,7 @@ export function runUntil(world: World, pred: () => boolean, maxTicks: number): n
   return -1;
 }
 
-/** A DEF hero placeholder for detection tests (heroes arrive in P4). */
+/** Spawns the hero of `side`'s player at (x, z) (heroes, detection tests). */
 export function heroStub(
   world: World,
   heroClass: HeroClass,
@@ -67,22 +68,25 @@ export function heroStub(
   x: number,
   z: number,
 ): HeroEntity {
-  const h: HeroEntity = {
-    id: world.ids.next(),
-    kind: 'Hero',
-    heroClass,
-    side,
-    pos: { x, y: 0, z },
-    rot: 0,
-    hp: 100,
-    maxHp: 100,
-    layer: 0,
-    flags: 0,
-    alive: true,
-    statuses: {},
-  };
-  world.entities.set(h.id, h);
+  const h = spawnHero(world, playerOf(world, side), heroClass);
+  placeHero(world, h, x, z);
   return h;
+}
+
+/** Teleports a hero (and its controller body) onto the surface at (x, z). */
+export function placeHero(
+  world: World,
+  h: HeroEntity,
+  x: number,
+  z: number,
+  layer: 0 | 1 = 0,
+): void {
+  const y = layer === 1 ? world.nav.wallWalkHeight : sampleHeight(world.map, x, z);
+  h.pos = { x, y, z };
+  Object.assign(h.body, { x, y, z, layer, vy: 0, grounded: true, climb: null });
+  h.layer = layer;
+  h.ai.anchor = { x, z };
+  h.ai.path = null;
 }
 
 /** Forces a match into a phase with plenty of time left (command-layer tests). */
@@ -90,4 +94,8 @@ export function setPhase(m: Match, phase: Phase): void {
   m.phase = phase;
   m.world.phase = phase;
   m.phaseTicksLeft = 2000;
+  if (phase === 'BATTLE' || phase === 'OVERTIME') {
+    for (const p of [0, 1] as const) m.heroPick[p] ??= 'knight';
+    m.spawnHeroes();
+  }
 }

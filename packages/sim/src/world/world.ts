@@ -19,7 +19,8 @@ import { newWaves, type WavesState } from '../waves/waves';
 import { FlowField } from '../nav/flowfield';
 import { NavGrid } from '../nav/grid';
 import { createStructure } from '../structures/structures';
-import type { Entity, StructureEntity, UnitEntity } from './entities';
+import { newHeroes, type HeroesState } from '../hero/state';
+import type { Entity, HeroEntity, StructureEntity, UnitEntity } from './entities';
 import type { SimEvent } from './events';
 import { SpatialHash } from './spatial';
 
@@ -58,6 +59,10 @@ export interface World {
   grid: SpatialHash;
   /** Alive units in id order for the current tick. */
   units: UnitEntity[];
+  /** Hero slots per player (TECH_PLAN §7). */
+  heroes: HeroesState;
+  /** Alive heroes in id order, refreshed by the hero update and on spawn. */
+  heroList: HeroEntity[];
   economy: Record<Side, EconomyState>;
   waves: WavesState;
   tunnel: TunnelState;
@@ -89,6 +94,8 @@ export function createWorld(cfg: WorldConfig): World {
     events: [],
     grid: new SpatialHash(map.size, NAV.separationCellSize),
     units: [],
+    heroes: newHeroes(),
+    heroList: [],
     economy: { ATT: newEconomy('ATT'), DEF: newEconomy('DEF') },
     waves: newWaves(cfg.templates),
     tunnel: newTunnel(map),

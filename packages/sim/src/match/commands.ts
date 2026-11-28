@@ -33,7 +33,7 @@ import {
   saveTemplate,
   sendWave,
 } from '../waves/waves';
-import type { Entity, StructureEntity, UnitEntity } from '../world/entities';
+import type { Entity, HeroEntity, HeroOrder, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -73,15 +73,23 @@ function applyOrder(
 ): CommandResult {
   if (!isIdList(cmd.unitIds) || cmd.unitIds.length === 0) return reject('units');
   const units: UnitEntity[] = [];
+  const heroes: HeroEntity[] = [];
   const seen = new Set<number>();
   for (const id of cmd.unitIds) {
     const u = world.entities.get(id);
+    if (u && u.kind === 'Hero' && u.alive && u.side === side) {
+      if (!seen.has(id)) heroes.push(u);
+      seen.add(id);
+      continue;
+    }
     if (!u || u.kind !== 'Unit' || !u.alive || u.side !== side || u.underground) {
       return reject('units');
     }
     if (!seen.has(id)) units.push(u);
     seen.add(id);
   }
+  const heroResult = orderHeroes(world, side, heroes, cmd);
+  if (units.length === 0) return heroResult;
   const N = world.map.size;
   let n = 0;
   if (cmd.kind === 'move' || cmd.kind === 'attackMove') {
@@ -118,6 +126,46 @@ function applyOrder(
     return { ok: true };
   }
   return reject('kind');
+}
+
+/** Commander orders to the own hero (TECH_PLAN §7.3 FollowOrder). */
+function orderHeroes(
+  world: World,
+  side: Side,
+  heroes: readonly HeroEntity[],
+  cmd: Extract<Command, { t: 'order' }>,
+): CommandResult {
+  if (heroes.length === 0) return reject('units');
+  const N = world.map.size;
+  let order: HeroOrder | null;
+  if (cmd.kind === 'move' || cmd.kind === 'attackMove') {
+    const p = cmd.point;
+    if (!isPoint(p) || p.x < 0 || p.z < 0 || p.x >= N || p.z >= N) return reject('point');
+    order = {
+      kind: 'move',
+      x: p.x,
+      z: p.z,
+      layer: cmd.layer === 1 ? 1 : 0,
+      engage: cmd.kind === 'attackMove',
+    };
+  } else if (cmd.kind === 'attackTarget') {
+    const t = isInt(cmd.targetId) ? world.entities.get(cmd.targetId) : undefined;
+    if (!t || t.side === side || !visibleTo(world, side, t)) return reject('target');
+    if (t.kind === 'Structure' && !isStructureTargetable(t)) return reject('target');
+    if (t.kind !== 'Structure' && t.kind !== 'Unit' && t.kind !== 'Hero') return reject('target');
+    order = { kind: 'attackTarget', targetId: t.id };
+  } else if (cmd.kind === 'hold' || cmd.kind === 'stop') {
+    order = null;
+  } else {
+    return reject('kind');
+  }
+  for (const h of heroes) {
+    h.ai.order = order;
+    h.ai.path = null;
+    if (h.ai.mode !== 'retreat') h.ai.mode = order ? 'order' : 'hold';
+    if (!order) h.ai.anchor = { x: h.pos.x, z: h.pos.z };
+  }
+  return { ok: true };
 }
 
 /**

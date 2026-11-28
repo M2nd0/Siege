@@ -4,6 +4,7 @@ import type { World } from '../world/world';
 import { earn } from '../economy/economy';
 import { secondsToTicks } from '../time';
 import { applyDamage } from './damage';
+import { onHeroKilled } from '../hero/state';
 
 /**
  * Side effects of damage and deaths that belong to other systems (economy, repair, links).
@@ -19,6 +20,7 @@ export function onUnitKilled(world: World, u: UnitEntity | HeroEntity, killer: S
       earn(world, killer, ECONOMY.unitKillBounty[killer] * mult, 'unit');
     }
   }
+  if (u.kind === 'Hero') onHeroKilled(world, u);
   if (u.kind === 'Unit' && u.type === 'siegeTower') removeOwnedLinks(world, u.id);
 }
 

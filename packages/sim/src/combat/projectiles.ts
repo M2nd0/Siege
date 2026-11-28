@@ -1,4 +1,4 @@
-import { COMBAT, type ProjectileType } from '@siege/shared';
+import { COMBAT, sampleHeight, type ProjectileType } from '@siege/shared';
 import type { ProjectileEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { TICK_DT } from '../time';
@@ -78,18 +78,19 @@ export function spawnProjectileFrom(
   const p = targetPointFrom(sx, sz, t);
   let ax = p.x;
   let az = p.z;
-  let ay = t.pos.y + (t.kind === 'Unit' ? COMBAT.projectileAimHeight : Math.min(t.height / 2, 2));
+  let ay =
+    t.pos.y + (t.kind !== 'Structure' ? COMBAT.projectileAimHeight : Math.min(t.height / 2, 2));
   const ballistic = type === 'stone';
   let flight: number;
   if (ballistic) {
     flight = COMBAT.stoneFlightTime;
-    if (t.kind === 'Unit') {
+    if (t.kind !== 'Structure') {
       ax += t.vel.x * flight;
       az += t.vel.z * flight;
     }
   } else {
     const speed = COMBAT.projectileSpeed[type];
-    if (t.kind === 'Unit') {
+    if (t.kind !== 'Structure') {
       const ti = interceptTime(sx, sz, ax, az, t.vel.x, t.vel.z, speed);
       ax += t.vel.x * ti;
       az += t.vel.z * ti;
@@ -139,8 +140,25 @@ function impact(
 ): void {
   p.alive = false;
   const src = srcOf(p, p.pos.x, p.pos.z);
-  if (p.aoeRadius > 0) hitArea(world, x, z, p.aoeRadius, src, 'aoe');
-  else if (direct) hit(world, direct, src, 'projectile');
+  if (p.aoeRadius > 0) {
+    const victims = hitArea(world, x, z, p.aoeRadius, src, 'aoe');
+    if (p.heroId) for (const v of victims) heroHitEvent(world, p.heroId, v, x, z);
+  } else if (direct) {
+    const dealt = hit(world, direct, src, 'projectile');
+    if (p.heroId && dealt > 0) heroHitEvent(world, p.heroId, direct, x, z, dealt);
+  }
+}
+
+/** A hero's attack hit something (client hit markers, TECH_PLAN §8.3). */
+export function heroHitEvent(
+  world: World,
+  heroId: ProjectileEntity['ownerId'],
+  target: Target,
+  x: number,
+  z: number,
+  amount = 0,
+): void {
+  world.events.push({ t: 'hero_hit', heroId, targetId: target.id, amount, x, z });
 }
 
 /** Advances projectiles; straight ones hit the first enemy unit or structure they cross. */
@@ -155,6 +173,7 @@ export function updateProjectiles(world: World): void {
     const x1 = x0 + p.vel.x * TICK_DT;
     const y1 = y0 + p.vel.y * TICK_DT;
     const z1 = z0 + p.vel.z * TICK_DT;
+    if (p.gravity) p.vel.y -= p.gravity * TICK_DT;
     if (p.ballistic) {
       p.pos.x = x1;
       p.pos.y = y1;
@@ -184,6 +203,23 @@ export function updateProjectiles(world: World): void {
         bestTarget = u;
       }
     });
+    for (const h of world.heroList) {
+      if (!h.alive || h.side === p.side || h.body.climb) continue;
+      const t =
+        segLen2 > 0
+          ? Math.max(0, Math.min(1, ((h.pos.x - x0) * sx + (h.pos.z - z0) * sz) / segLen2))
+          : 0;
+      const cx = x0 + sx * t - h.pos.x;
+      const cz = z0 + sz * t - h.pos.z;
+      if (cx * cx + cz * cz > h.radius * h.radius) continue;
+      const y = y0 + (y1 - y0) * t;
+      if (Math.abs(y - (h.pos.y + COMBAT.bodyCenterHeight)) > COMBAT.projectileHitHalfHeight)
+        continue;
+      if (t < bestT) {
+        bestT = t;
+        bestTarget = h;
+      }
+    }
     // Enemy structures along the segment (sampled every 0.25 m), if the projectile is lower
     // than the structure top.
     const steps = Math.max(1, Math.ceil(Math.sqrt(segLen2) / 0.25));
@@ -209,6 +245,11 @@ export function updateProjectiles(world: World): void {
     p.pos.x = x1;
     p.pos.y = y1;
     p.pos.z = z1;
+    if (p.groundHit && y1 <= sampleHeight(world.map, x1, z1)) {
+      p.pos.y = sampleHeight(world.map, x1, z1);
+      impact(world, p, x1, z1, null);
+      continue;
+    }
     if (now + 1 >= p.endTick || y1 < -5) impact(world, p, x1, z1, null);
   }
 }

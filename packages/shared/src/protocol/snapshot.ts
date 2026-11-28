@@ -26,7 +26,7 @@ const TYPE_TABLE: Record<ViewKind, readonly ViewEntityType[]> = {
   Hero: HERO_CLASSES,
   Structure: [...BUILT_STRUCTURE_TYPES, ...MAP_STRUCTURE_TYPES, 'ladder'],
   Projectile: ['arrow', 'bolt', 'stone', 'magic'],
-  AreaEffect: ['fireRain', 'oil'],
+  AreaEffect: ['fireRain', 'oil', 'arrowRain', 'meteor', 'charge'],
 };
 const PHASES: readonly Phase[] = [
   'LOBBY',

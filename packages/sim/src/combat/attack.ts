@@ -47,7 +47,9 @@ export function updateAttacks(world: World): void {
         let victims: UnitEntity[] = [];
         if (a.aoeRadius > 0) {
           const p = targetPoint(u, t);
-          victims = hitArea(world, p.x, p.z, a.aoeRadius, src, 'aoe');
+          victims = hitArea(world, p.x, p.z, a.aoeRadius, src, 'aoe').filter(
+            (v): v is UnitEntity => v.kind === 'Unit',
+          );
         } else {
           hit(world, t, src, 'melee');
           if (t.kind === 'Unit') victims = [t];

@@ -2,6 +2,7 @@ import type {
   EntityId,
   HeroClass,
   Layer,
+  PlayerIdx,
   ProjectileType,
   Rect,
   RouteId,
@@ -13,8 +14,10 @@ import type {
   Vec2,
   Vec3,
 } from '@siege/shared';
+import type { AreaEffectKind } from '@siege/shared';
 import type { HitSource } from '../combat/damage';
 import type { StatusSet } from '../combat/status';
+import type { HeroBody } from '../hero/controller';
 
 export type EntityKind = 'Unit' | 'Hero' | 'Structure' | 'Projectile' | 'AreaEffect';
 
@@ -158,14 +161,70 @@ export interface UnitEntity extends EntityBase {
   underground: UndergroundState | null;
 }
 
-/**
- * Hero placeholder (TECH_PLAN §7). P2 only needs the class and position for tunnel detection;
- * the controller, abilities and combat arrive in P4.
- */
+/** Commander order given to an AI hero (TECH_PLAN §7.3 FollowOrder). */
+export type HeroOrder =
+  | { kind: 'move'; x: number; z: number; layer: Layer; engage: boolean }
+  | { kind: 'attackTarget'; targetId: EntityId }
+  | { kind: 'hold' };
+
+export type HeroAiMode = 'hold' | 'order' | 'retreat';
+
+/** Hero AI state (TECH_PLAN §7.3). */
+export interface HeroAiState {
+  mode: HeroAiMode;
+  /** HoldPosition anchor. */
+  anchor: Vec2;
+  order: HeroOrder | null;
+  targetId: EntityId | 0;
+  /** Current A* path (nav nodes) and its goal node. */
+  path: number[] | null;
+  pathIdx: number;
+  pathGoal: number;
+  nextRepathTick: number;
+  /** Archer AI: tick the current bow charge started, -1 = none. */
+  bowSince: number;
+}
+
+/** Hero combat state (TECH_PLAN §7.2). Times are world ticks. */
+export interface HeroCombat {
+  /** Next tick LMB may attack. */
+  nextAttackTick: number;
+  /** Ready ticks of Q, E, R. */
+  readyQ: number;
+  readyE: number;
+  readyR: number;
+  /** Archer: tick the bow charge started, -1 = not charging. */
+  chargeSince: number;
+  /** Buttons held during the last processed input. */
+  buttons: number;
+  /** Volley in progress. */
+  volley: { left: number; nextTick: number } | null;
+  /** Knight Charge in progress. */
+  dash: { untilTick: number; dirX: number; dirZ: number; hit: EntityId[] } | null;
+  /** Plant Charge channel. */
+  channel: { untilTick: number } | null;
+  iframeUntil: number;
+  lastDamageTick: number;
+  knock: Knockback | null;
+  /** Thief Lay Trap: spikes laid this round. */
+  trapIds: EntityId[];
+}
+
+/** A hero (TECH_PLAN §7). Movement state is the shared controller body. */
 export interface HeroEntity extends EntityBase {
   kind: 'Hero';
   heroClass: HeroClass;
+  owner: PlayerIdx;
+  radius: number;
+  armor: number;
   statuses: StatusSet;
+  /** Horizontal velocity (m/s), mirrors the body (projectile leading). */
+  vel: Vec2;
+  body: HeroBody;
+  /** Player-controlled (hero mode) vs AI (TECH_PLAN §7.1). */
+  controlled: boolean;
+  hc: HeroCombat;
+  ai: HeroAiState;
 }
 
 /** Tower attack state (TECH_PLAN §5.5). */
@@ -182,6 +241,8 @@ export interface TrapState {
   readyTick: number;
   /** Units inside the footprint at the last check (entry detection). */
   inside: EntityId[];
+  /** Disabled until this tick (Thief Disarm Traps: rest of the round). */
+  disabledUntil: number;
 }
 
 export interface RepairState {
@@ -234,6 +295,8 @@ export interface StructureEntity extends EntityBase {
   attachedTo: EntityId | 0;
   /** Reinforcement gate: tick from which `callReinforcements` is ready. */
   readyTick: number;
+  /** Gate opened by sabotage until this tick, -1 = not timed. */
+  openUntil: number;
 }
 
 export interface ProjectileEntity extends EntityBase {
@@ -251,9 +314,15 @@ export interface ProjectileEntity extends EntityBase {
   aim: Vec3;
   /** Tick on which it expires (ground impact). */
   endTick: number;
+  /** Downward acceleration (m/s²), hero arrows. */
+  gravity?: number;
+  /** Impacts on the terrain (hero projectiles). */
+  groundHit?: boolean;
+  /** Emits `hero_hit` on a direct or AoE hit (hero projectiles). */
+  heroId?: EntityId;
 }
 
-export type AreaEffectType = 'fireRain' | 'oil';
+export type AreaEffectType = AreaEffectKind;
 
 /** Damage area on the ground (TECH_PLAN §5.1): fire rain, burning oil. */
 export interface AreaEffectEntity extends EntityBase {
@@ -269,10 +338,13 @@ export interface AreaEffectEntity extends EntityBase {
   structureDps: number;
   /** Only units on this layer are hit; null = every layer. */
   onlyLayer: Layer | null;
+  /** One-shot blast at `startTick` (meteor, planted charge), then the area ends. */
+  burst?: { unitDamage: number; structureDamage: number; coreOnly: boolean };
 }
 
 export type Entity =
   UnitEntity | HeroEntity | StructureEntity | ProjectileEntity | AreaEffectEntity;
 
 export const isUnit = (e: Entity | undefined): e is UnitEntity => e?.kind === 'Unit';
+export const isHero = (e: Entity | undefined): e is HeroEntity => e?.kind === 'Hero';
 export const isStructure = (e: Entity | undefined): e is StructureEntity => e?.kind === 'Structure';

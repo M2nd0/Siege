@@ -10,7 +10,7 @@ import type { Vec2 } from '../math';
 import type { EntityId, Layer, Phase, PlayerIdx, Side } from '../types';
 
 export type ViewKind = 'Unit' | 'Hero' | 'Structure' | 'Projectile' | 'AreaEffect';
-export type AreaEffectKind = 'fireRain' | 'oil';
+export type AreaEffectKind = 'fireRain' | 'oil' | 'arrowRain' | 'meteor' | 'charge';
 export type ViewEntityType = UnitType | StructureType | ProjectileType | AreaEffectKind | HeroClass;
 
 /** `ViewEntity.flags` bits. */
@@ -87,6 +87,25 @@ export interface OwnWaveView {
   paused: boolean;
 }
 
+/** The viewer's own hero (hero-mode HUD, respawn timer; TECH_PLAN §7.1, §11.5). */
+export interface OwnHeroView {
+  /** Entity id of the live hero, 0 while dead. */
+  id: EntityId | 0;
+  heroClass: HeroClass;
+  alive: boolean;
+  /** Seconds until respawn (0 when alive). */
+  respawnIn: number;
+  /** Player-controlled (hero mode). */
+  heroMode: boolean;
+  /** Seconds left of the "returning to command" bar, 0 = none. */
+  exitIn: number;
+  /** Seconds until hero mode may be toggled again. */
+  toggleIn: number;
+  deaths: number;
+  /** Last processed input seq. */
+  ack: number;
+}
+
 export interface PlayerView {
   tick: number;
   phase: Phase;
@@ -107,6 +126,8 @@ export interface PlayerView {
   ready: [boolean, boolean];
   /** Own pick; the enemy pick is null until COUNTDOWN (TECH_PLAN §5.11). */
   heroPicks: { own: HeroClass | null; enemy: HeroClass | null };
+  /** Null until the player has picked a class. */
+  ownHero: OwnHeroView | null;
   overtimeUsed: boolean;
   /** Visible entities only (TECH_PLAN §5.10). */
   entities: ViewEntity[];
@@ -125,7 +146,11 @@ export interface PlayerView {
   waveCooldown: number;
 }
 
-/** One hero input frame (TECH_PLAN §7.1, §8.2). Processed by the sim from P4 on. */
+/**
+ * One hero input frame (TECH_PLAN §7.1, §8.2). `moveZ` = forward, `moveX` = right (−1..1, relative
+ * to `yaw`); `yaw` 0 = +Z, forward = (sin yaw, cos yaw); `pitch` > 0 looks up. The server always
+ * applies `dt` = 1/60 s.
+ */
 export interface HeroInput {
   seq: number;
   /** Frame duration (s). */

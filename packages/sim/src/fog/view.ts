@@ -1,6 +1,7 @@
-import { UnitState, ViewFlag, type Side, type ViewEntity } from '@siege/shared';
+import { HERO_ABILITIES, UnitState, ViewFlag, type Side, type ViewEntity } from '@siege/shared';
+import { TICK_DT } from '../time';
 import { hasStatus } from '../combat/status';
-import type { Entity, StructureEntity, UnitEntity } from '../world/entities';
+import type { Entity, HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { structureInVision } from './reveal';
 
@@ -32,6 +33,7 @@ function flagsOf(world: World, e: Entity): number {
     if (hasStatus(e.statuses, 'stun', now)) f |= ViewFlag.STUNNED;
     if (hasStatus(e.statuses, 'invisible', now)) f |= ViewFlag.INVISIBLE;
     if (e.kind === 'Unit' && e.underground) f |= ViewFlag.UNDERGROUND;
+    if (e.kind === 'Hero' && !e.controlled) f |= ViewFlag.HERO_AI;
   }
   return f;
 }
@@ -44,7 +46,8 @@ export function toViewEntity(world: World, e: Entity): ViewEntity {
   else type = e.type;
   if (e.kind === 'Unit') state = unitState(world, e);
   else if (e.kind === 'Structure') state = e.stage;
-  return {
+  else if (e.kind === 'Hero') state = heroState(world, e);
+  const v: ViewEntity = {
     id: e.id,
     kind: e.kind,
     type,
@@ -59,6 +62,37 @@ export function toViewEntity(world: World, e: Entity): ViewEntity {
     state,
     flags: flagsOf(world, e),
   };
+  if (e.kind === 'Hero') {
+    const now = world.tick;
+    v.hero = {
+      vy: e.body.vy,
+      pitch: e.body.pitch,
+      abilityCooldowns: [e.hc.readyQ, e.hc.readyE, e.hc.readyR].map(
+        (t) => Math.max(0, t - now) * TICK_DT,
+      ),
+    };
+  }
+  return v;
+}
+
+function heroState(world: World, h: HeroEntity): number {
+  if (h.body.climb) return UnitState.CLIMBING;
+  const c = h.hc;
+  if (c.dash || c.volley || c.channel || c.chargeSince >= 0 || c.nextAttackTick > world.tick) {
+    return UnitState.ATTACKING;
+  }
+  return Math.hypot(h.vel.x, h.vel.z) > 0.1 ? UnitState.MOVING : UnitState.IDLE;
+}
+
+/** An invisible hero is visible to an enemy hero of `side` within 3 m (Smoke Bomb, §7.2). */
+function seenByEnemyHero(world: World, side: Side, h: HeroEntity): boolean {
+  const r = HERO_ABILITIES.thief.smokeBomb.revealRadius;
+  for (const o of world.heroList) {
+    if (o.side === side && o.alive && Math.hypot(o.pos.x - h.pos.x, o.pos.z - h.pos.z) <= r) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function enemyStructureForAtt(world: World, s: StructureEntity, out: ViewEntity[]): void {
@@ -110,6 +144,7 @@ export function visibleEntitiesFor(world: World, side: Side): ViewEntity[] {
       continue;
     }
     if ((e.kind === 'Unit' || e.kind === 'Hero') && hasStatus(e.statuses, 'invisible', now)) {
+      if (e.kind === 'Hero' && seenByEnemyHero(world, side, e)) out.push(toViewEntity(world, e));
       continue;
     }
     if (vis.isVisible(side, e.pos.x, e.pos.z)) out.push(toViewEntity(world, e));

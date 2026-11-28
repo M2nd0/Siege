@@ -96,8 +96,9 @@ export class Visibility {
           this.stamp(def, e.pos.x, e.pos.z, FOG.def.guard);
         }
       } else if (e.kind === 'Hero') {
-        if (e.side === 'ATT') this.stamp(att, e.pos.x, e.pos.z, FOG.att.unit);
-        else this.stamp(def, e.pos.x, e.pos.z, FOG.def.hero);
+        if (e.side === 'ATT') {
+          this.stamp(att, e.pos.x, e.pos.z, e.controlled ? FOG.att.unit : FOG.att.heroAi);
+        } else this.stamp(def, e.pos.x, e.pos.z, FOG.def.hero);
       } else if (e.kind === 'Structure' && e.side === 'DEF' && !e.rubble) {
         const tower = STRUCTURE_STATS[e.type].range > 0 && e.turret !== null;
         this.stamp(def, e.pos.x, e.pos.z, tower ? FOG.def.tower : FOG.def.structure);
