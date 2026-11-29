@@ -96,7 +96,8 @@ function steer(
   const goal = nav.nodeAt(layer, gx, gz);
   if (goal !== ai.pathGoal || !ai.path || world.tick >= ai.nextRepathTick) {
     const start = nav.nodeAt(h.layer, h.pos.x, h.pos.z);
-    ai.path = findPath(nav, start, goal, h.side, undefined, true);
+    // An unreachable goal keeps an empty path until the next repath (no A* every tick).
+    ai.path = findPath(nav, start, goal, h.side, undefined, true) ?? [];
     ai.pathIdx = 0;
     ai.pathGoal = goal;
     ai.nextRepathTick = world.tick + HERO_AI.repathTicks;

@@ -17,6 +17,7 @@ import {
   type Vec2,
   type WaveTarget,
   type WaveTemplate,
+  inRect,
 } from '@siege/shared';
 import { canAfford, earn, spend } from '../economy/economy';
 import { isStructureTargetable } from '../structures/structures';
@@ -228,7 +229,10 @@ export function sendWave(world: World, args: SendWaveArgs): CommandResult {
     u.wv = { stage: 'route', until: -1, segmentId: 0, spot: -1, linkId: -1 };
     u.combat.forced = false;
     u.combat.targetId = 0;
-    sendAlongRoute(world, u, route);
+    // Units staged in the deploy zone start at the route's first point; units sent from
+    // elsewhere (moved by an order) join the route at its nearest segment (DECISIONS P5).
+    if (inRect(world.map.def.deployZone, u.pos.x, u.pos.z)) sendAlongRoute(world, u, route);
+    else sendAlongRouteFromHere(world, u, route);
   }
   world.events.push({ t: 'wave_sent', waveId: wave.id, route, size: units.length });
   return { ok: true, id: wave.id as EntityId, ids: wave.unitIds.slice() };

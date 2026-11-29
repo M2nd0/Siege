@@ -7,6 +7,7 @@ import {
   otherPlayer,
   otherSide,
   reject,
+  type BotLevel,
   type Command,
   type CommandResult,
   type HeroClass,
@@ -40,11 +41,13 @@ import { ownHeroView, queueHeroInputs, setHeroMode, spawnHeroes } from '../hero/
 import { applyWorldCommand } from './commands';
 import { attackerOfRound, decideMatchWinner, isMatchOver } from './flow';
 
-export type BotDifficulty = 'easy' | 'medium' | 'hard';
+export type BotDifficulty = BotLevel;
 
-/** A bot driving one player slot (TECH_PLAN §12.1); implemented in P5. */
+/** A bot driving one player slot (TECH_PLAN §12.1; `BotPlayer` in `bot/bot.ts`). */
 export interface BotController {
   update(view: PlayerView, nowTick: number): { commands: Command[]; heroInputs: HeroInput[] };
+  /** Result of each command the bot returned (invalid-command back-off, §12.3). */
+  onResult?(cmd: Command, res: CommandResult): void;
 }
 export type BotFactory = (player: PlayerIdx, difficulty: BotDifficulty) => BotController;
 
@@ -335,7 +338,10 @@ export class Match {
       const bot = this.bots[p];
       if (!bot) continue;
       const out = bot.update(this.viewFor(p), this.world.tick);
-      for (const c of out.commands) this.applyCommand(p, c);
+      for (const c of out.commands) {
+        const res = this.applyCommand(p, c);
+        bot.onResult?.(c, res);
+      }
       if (out.heroInputs.length > 0) this.applyHeroInputs(p, out.heroInputs);
     }
   }

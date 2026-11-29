@@ -3,6 +3,7 @@
  * Gameplay code imports these objects; nothing else stores the values.
  */
 import { ABILITIES } from './abilities';
+import { BOT } from './bot';
 import { COMBAT } from './combat';
 import { ECONOMY, STRUCTURE_BOUNTY_CLASS } from './economy';
 import { FOG } from './fog';
@@ -19,6 +20,7 @@ import {
 import { UNIT_STATS, VS_TYPE_MULT } from './units';
 
 export * from './abilities';
+export * from './bot';
 export * from './combat';
 export * from './economy';
 export * from './fog';
@@ -62,4 +64,5 @@ export const BALANCE = {
   HERO_CLASS_STATS,
   HERO_ABILITIES,
   HERO_AI,
+  BOT,
 } as const;
