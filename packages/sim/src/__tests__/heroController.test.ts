@@ -54,7 +54,7 @@ describe('hero controller (TECH_PLAN §7.1)', () => {
     const att = heroStub(w, 'knight', 'ATT', 160.5, 128);
     drive(w, att, input(-Math.PI / 2), 60 * 4);
     expect(att.pos.x).toBeGreaterThanOrEqual(152 + HERO.radius - 1e-6);
-    const def = heroStub(w, 'knight', 'DEF', 146.5, 128);
+    const def = heroStub(w, 'knight', 'DEF', 146.5, 125.5);
     drive(w, def, input(Math.PI / 2), 60 * 3);
     expect(def.pos.x).toBeGreaterThan(153);
   });

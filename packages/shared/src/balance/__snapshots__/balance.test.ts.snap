@@ -34,6 +34,11 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "bodyCenterHeight": "number",
     "deathImpulseMax": "number",
     "deathImpulsePerDamage": "number",
+    "explosionKnockback": {
+      "fireball": "number",
+      "meteor": "number",
+      "stone": "number",
+    },
     "knockbackDuration": "number",
     "meleeAggroBonus": "number",
     "meleeRangeTolerance": "number",

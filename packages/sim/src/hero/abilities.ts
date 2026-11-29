@@ -1,4 +1,5 @@
 import {
+  COMBAT,
   HERO,
   HERO_ABILITIES,
   SIEGE_UNIT_TYPES,
@@ -9,7 +10,7 @@ import {
 } from '@siege/shared';
 import { spawnAreaEffect } from '../abilities/areaEffects';
 import { attackerMultiplier, hit, type HitSource } from '../combat/damage';
-import { applyImpulse } from '../combat/knockback';
+import { knockback } from '../combat/knockback';
 import { heroHitEvent } from '../combat/projectiles';
 import { applyStatus, hasStatus } from '../combat/status';
 import { isHeroTargetable } from '../combat/targeting';
@@ -225,18 +226,9 @@ function structureInFront(
 }
 
 /** Knocks a unit or hero `meters` away along (dx, dz). */
-export function knock(world: World, e: Combatant, dx: number, dz: number, meters: number): void {
-  if (e.kind === 'Unit') {
-    applyImpulse(world, e, dx, dz, meters);
-    return;
-  }
-  const l = Math.hypot(dx, dz);
-  if (l < 1e-9 || !e.alive) return;
-  const ticks = Math.max(1, secondsToTicks(0.3));
-  const speed = meters / (ticks * TICK_DT);
-  e.hc.knock = { vx: (dx / l) * speed, vz: (dz / l) * speed, untilTick: world.tick + ticks };
-  world.events.push({ t: 'knockback', id: e.id, dirX: dx / l, dirZ: dz / l, meters });
-}
+export const knock = (world: World, e: Combatant, dx: number, dz: number, meters: number): void => {
+  knockback(world, e, dx, dz, meters);
+};
 
 function stun(
   world: World,
@@ -254,7 +246,13 @@ function shoot(
   type: ProjectileType,
   speed: number,
   src: HitSource,
-  opts: { gravity?: number; aoeRadius?: number; range?: number; dir?: Vec3 } = {},
+  opts: {
+    gravity?: number;
+    aoeRadius?: number;
+    range?: number;
+    dir?: Vec3;
+    knockback?: number;
+  } = {},
 ): ProjectileEntity {
   const { eye, dir: viewDir } = heroEye(h);
   const dir = opts.dir ?? viewDir;
@@ -287,6 +285,7 @@ function shoot(
     groundHit: true,
     heroId: h.id,
   };
+  if (opts.knockback) p.knockback = opts.knockback;
   world.entities.set(p.id, p);
   return p;
 }
@@ -630,6 +629,7 @@ function fireball(world: World, h: HeroEntity, aim: Vec3): boolean {
   const p = shoot(world, h, 'magic', f.speed, heroSource(world, h, f.damage, true), {
     aoeRadius: f.radius,
     range: f.range,
+    knockback: COMBAT.explosionKnockback.fireball,
     dir: h.controlled ? undefined : dirTo(h, aim),
   });
   startCooldown(world, h, 'Q', f.cooldown);
@@ -669,6 +669,7 @@ function meteor(world: World, h: HeroEntity, aim: Vec3): boolean {
       unitDamage: m.unitDamage * mult,
       structureDamage: m.structureDamage * mult,
       coreOnly: false,
+      knockback: COMBAT.explosionKnockback.meteor,
     },
   });
   startCooldown(world, h, 'R', m.cooldown);

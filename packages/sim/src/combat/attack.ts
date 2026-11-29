@@ -1,5 +1,5 @@
 import { COMBAT, yawOf } from '@siege/shared';
-import type { UnitEntity } from '../world/entities';
+import type { HeroEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { secondsToTicks } from '../time';
 import { attackerMultiplier, hit, hitArea, type HitSource } from './damage';
@@ -44,15 +44,13 @@ export function updateAttacks(world: World): void {
       const t = c.windupTargetId ? world.entities.get(c.windupTargetId) : undefined;
       if (isValidTarget(world, u, t) && inAttackRange(u, t, COMBAT.meleeRangeTolerance)) {
         const src = hitSourceOf(world, u);
-        let victims: UnitEntity[] = [];
+        let victims: (UnitEntity | HeroEntity)[] = [];
         if (a.aoeRadius > 0) {
           const p = targetPoint(u, t);
-          victims = hitArea(world, p.x, p.z, a.aoeRadius, src, 'aoe').filter(
-            (v): v is UnitEntity => v.kind === 'Unit',
-          );
+          victims = hitArea(world, p.x, p.z, a.aoeRadius, src, 'aoe');
         } else {
           hit(world, t, src, 'melee');
-          if (t.kind === 'Unit') victims = [t];
+          if (t.kind !== 'Structure') victims = [t];
         }
         onMeleeHit(world, u, victims);
       }

@@ -172,8 +172,8 @@ export type HeroAiMode = 'hold' | 'order' | 'retreat';
 /** Hero AI state (TECH_PLAN §7.3). */
 export interface HeroAiState {
   mode: HeroAiMode;
-  /** HoldPosition anchor. */
-  anchor: Vec2;
+  /** HoldPosition anchor, with the layer it is on (wall-walk anchors stay on the wall-walk). */
+  anchor: { x: number; z: number; layer: Layer };
   order: HeroOrder | null;
   targetId: EntityId | 0;
   /** Current A* path (nav nodes) and its goal node. */
@@ -320,6 +320,8 @@ export interface ProjectileEntity extends EntityBase {
   groundHit?: boolean;
   /** Emits `hero_hit` on a direct or AoE hit (hero projectiles). */
   heroId?: EntityId;
+  /** AoE explosion knockback (m) on the units and heroes it hits. */
+  knockback?: number;
 }
 
 export type AreaEffectType = AreaEffectKind;
@@ -339,7 +341,7 @@ export interface AreaEffectEntity extends EntityBase {
   /** Only units on this layer are hit; null = every layer. */
   onlyLayer: Layer | null;
   /** One-shot blast at `startTick` (meteor, planted charge), then the area ends. */
-  burst?: { unitDamage: number; structureDamage: number; coreOnly: boolean };
+  burst?: { unitDamage: number; structureDamage: number; coreOnly: boolean; knockback?: number };
 }
 
 export type Entity =

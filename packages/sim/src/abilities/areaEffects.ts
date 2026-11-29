@@ -1,7 +1,8 @@
 import type { Layer, Side } from '@siege/shared';
 import { applyDamage } from '../combat/damage';
+import { explosionKnockback } from '../combat/projectiles';
 import { isStructureTargetable, distToRect } from '../structures/structures';
-import type { AreaEffectEntity, AreaEffectType } from '../world/entities';
+import type { AreaEffectEntity, AreaEffectType, HeroEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { TICK_DT } from '../time';
 
@@ -59,16 +60,19 @@ function burst(world: World, a: AreaEffectEntity): void {
     return;
   }
   if (b.unitDamage > 0) {
+    const hitList: (UnitEntity | HeroEntity)[] = [];
     world.grid.query(a.pos.x, a.pos.z, a.radius + 3, (_i, u) => {
       if (!u.alive || u.side === a.side || u.move.link) return;
       if (Math.hypot(u.pos.x - a.pos.x, u.pos.z - a.pos.z) > a.radius + u.radius) return;
-      applyDamage(world, u, b.unitDamage, src, 'ability');
+      hitList.push(u);
     });
     for (const h of world.heroList) {
       if (!h.alive || h.side === a.side) continue;
       if (Math.hypot(h.pos.x - a.pos.x, h.pos.z - a.pos.z) > a.radius + h.radius) continue;
-      applyDamage(world, h, b.unitDamage, src, 'ability');
+      hitList.push(h);
     }
+    for (const v of hitList) applyDamage(world, v, b.unitDamage, src, 'ability');
+    if (b.knockback) explosionKnockback(world, hitList, a.pos.x, a.pos.z, b.knockback);
   }
   if (b.structureDamage > 0) {
     for (const s of world.entities.values()) {

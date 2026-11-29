@@ -163,7 +163,7 @@ function orderHeroes(
     h.ai.order = order;
     h.ai.path = null;
     if (h.ai.mode !== 'retreat') h.ai.mode = order ? 'order' : 'hold';
-    if (!order) h.ai.anchor = { x: h.pos.x, z: h.pos.z };
+    if (!order) h.ai.anchor = { x: h.pos.x, z: h.pos.z, layer: h.layer };
   }
   return { ok: true };
 }

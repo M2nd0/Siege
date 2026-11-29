@@ -1,7 +1,7 @@
-import { CellFlag, sampleHeight, type Layer, type Side } from '@siege/shared';
+import { CellFlag, HERO, sampleHeight, type Layer, type Side } from '@siege/shared';
 import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
-import type { CollisionBox, HeroEnv, HeroLink } from './controller';
+import type { CollisionBox, CollisionCircle, HeroEnv, HeroLink } from './controller';
 
 /** Bottom of every collision box (below the moat floor). */
 const BOX_BOTTOM = -10;
@@ -64,6 +64,34 @@ export function worldHeroEnv(world: World): HeroEnv {
             if (blocksHero(s, side)) out.push(structureBox(s));
           }
         }
+      }
+      return out;
+    },
+    blockers(x, z, r, side) {
+      const out: CollisionCircle[] = [];
+      world.grid.query(x, z, r + 2, (_i, u) => {
+        if (!u.alive || u.side === side || u.move.link || u.underground) return;
+        if (Math.hypot(u.pos.x - x, u.pos.z - z) > r + u.radius) return;
+        out.push({
+          id: u.id,
+          x: u.pos.x,
+          z: u.pos.z,
+          r: u.radius,
+          y0: u.pos.y,
+          y1: u.pos.y + Math.max(HERO.height, 2 * u.radius),
+        });
+      });
+      for (const h of world.heroList) {
+        if (!h.alive || h.side === side || h.body.climb) continue;
+        if (Math.hypot(h.pos.x - x, h.pos.z - z) > r + h.radius) continue;
+        out.push({
+          id: h.id,
+          x: h.pos.x,
+          z: h.pos.z,
+          r: h.radius,
+          y0: h.pos.y,
+          y1: h.pos.y + HERO.height,
+        });
       }
       return out;
     },

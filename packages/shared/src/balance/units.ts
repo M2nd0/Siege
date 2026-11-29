@@ -193,7 +193,7 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     aoeRadius: 2.5,
     vsStructures: 2.0,
     pop: 5,
-    knockbackImmune: true,
+    knockbackImmune: false,
   },
   // ---- defender guards (§6.4) ----
   footman: {

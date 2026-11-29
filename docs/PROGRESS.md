@@ -215,4 +215,5 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - Death and respawn: 12 + 2 s per death, cap 20 s, per round; hero bounty; new entity id on respawn. Hero AI (`hero/ai.ts`): HoldPosition / FollowOrder (commander `order` accepts the own hero) / Retreat, A* on both layers, Q/E rule, never R; 2 %/s regeneration after 5 s.
 - Events: `hero_spawn`, `hero_ability` (with origin and target point), `hero_hit`, `charge_planted`, `charge_exploded`, `hero_mode`.
 - Measured: 24 swordsmen + 20 footmen + 2 AI heroes fighting ≈ 0.32 ms/tick in Node. Tests: 293 (shared + sim), 48 new for heroes. `pnpm check` passes.
-- Known issues: heroes do not collide with units (they pass through crowds); `PlayerView.ownHero` is not in the binary snapshot codec yet (P9); hero AI holding on the wall-walk walks back to a ground anchor if pushed more than 6 m; the troll/ram on-hit knockback does not move heroes.
+- Known issues: none open from P4.
+- Follow-up (2026-11-29): heroes collide with enemy units and heroes (friendly units are pushed aside); `ownHero` is in the binary snapshot (version 2); the AI hold anchor keeps its layer (fixed an AI stair loop); heroes receive knockback from troll, ram, Shield Bash, Charge and explosions (troll no longer immune). 12 new tests in `heroGaps.test.ts` + 1 codec test; 306 tests pass.

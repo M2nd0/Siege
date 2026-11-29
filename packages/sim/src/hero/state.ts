@@ -150,7 +150,7 @@ export function spawnHero(world: World, player: PlayerIdx, heroClass: HeroClass)
     },
     ai: {
       mode: 'hold',
-      anchor: { x: sp.x, z: sp.z },
+      anchor: { x: sp.x, z: sp.z, layer: 0 },
       order: null,
       targetId: 0,
       path: null,
@@ -246,7 +246,7 @@ export function updateHeroModes(world: World): void {
       const h = heroOf(world, slot.player);
       if (h) {
         h.controlled = false;
-        h.ai.anchor = { x: h.pos.x, z: h.pos.z };
+        h.ai.anchor = { x: h.pos.x, z: h.pos.z, layer: h.layer };
         h.ai.mode = 'hold';
         h.ai.path = null;
       }

@@ -1,5 +1,6 @@
 import { COMBAT, sampleHeight, type ProjectileType } from '@siege/shared';
-import type { ProjectileEntity, StructureEntity, UnitEntity } from '../world/entities';
+import type { HeroEntity, ProjectileEntity, StructureEntity, UnitEntity } from '../world/entities';
+import { knockback } from './knockback';
 import type { World } from '../world/world';
 import { TICK_DT } from '../time';
 import { hit, hitArea, type HitSource } from './damage';
@@ -120,6 +121,7 @@ export function spawnProjectileFrom(
     src: { ...src, ranged: true },
     aoeRadius,
     ballistic,
+    knockback: ballistic && aoeRadius > 0 ? COMBAT.explosionKnockback.stone : undefined,
     aim: { x: ax, y: ay, z: az },
     endTick: world.tick + Math.max(1, Math.ceil(flight / TICK_DT)),
   };
@@ -143,9 +145,30 @@ function impact(
   if (p.aoeRadius > 0) {
     const victims = hitArea(world, x, z, p.aoeRadius, src, 'aoe');
     if (p.heroId) for (const v of victims) heroHitEvent(world, p.heroId, v, x, z);
+    if (p.knockback) explosionKnockback(world, victims, x, z, p.knockback);
   } else if (direct) {
     const dealt = hit(world, direct, src, 'projectile');
     if (p.heroId && dealt > 0) heroHitEvent(world, p.heroId, direct, x, z, dealt);
+  }
+}
+
+/** Pushes the survivors of an explosion radially away from its centre (TECH_PLAN §5.4). */
+export function explosionKnockback(
+  world: World,
+  victims: readonly (UnitEntity | HeroEntity)[],
+  x: number,
+  z: number,
+  meters: number,
+): void {
+  for (const v of victims) {
+    if (!v.alive) continue;
+    let dx = v.pos.x - x;
+    let dz = v.pos.z - z;
+    if (Math.hypot(dx, dz) < 1e-6) {
+      dx = Math.sin(v.rot);
+      dz = Math.cos(v.rot);
+    }
+    knockback(world, v, dx, dz, meters);
   }
 }
 

@@ -22,6 +22,17 @@ export interface CollisionBox {
   y1: number;
 }
 
+/** An enemy unit or hero blocking the capsule (vertical cylinder). */
+export interface CollisionCircle {
+  id: number;
+  x: number;
+  z: number;
+  r: number;
+  /** Bottom and top heights (m). */
+  y0: number;
+  y1: number;
+}
+
 /** A layer change the hero can walk into (stairs) or climb (ladder, ramp). */
 export interface HeroLink {
   id: number;
@@ -42,6 +53,8 @@ export interface HeroEnv {
   wallWalkAt(x: number, z: number): boolean;
   /** Boxes overlapping the rectangle that block a hero of `side`. */
   boxes(x0: number, z0: number, x1: number, z1: number, side: Side): CollisionBox[];
+  /** Enemy units and heroes (of the side opposing `side`) within `r` of (x, z). */
+  blockers(x: number, z: number, r: number, side: Side): CollisionCircle[];
   /** Links starting at the cell under (x, z) on `layer`. */
   linksAt(x: number, z: number, layer: Layer): HeroLink[];
   /** Terrain speed multiplier (moat ×0.4, forest ×0.75) on the ground layer. */
@@ -95,6 +108,8 @@ export interface HeroStepParams {
   frozen: boolean;
   /** Forced horizontal velocity (Knight Charge, knockback), replaces input movement. */
   forcedVel: { x: number; z: number } | null;
+  /** Ignore enemy units and heroes as obstacles (Knight Charge ploughs through). */
+  passUnits?: boolean;
 }
 
 /** What happened in one step. */
@@ -185,7 +200,13 @@ export function floorHeight(env: HeroEnv, side: Side, x: number, z: number, feet
 }
 
 /** Pushes the capsule out of blocking boxes (slide). Returns the box ids it touched. */
-function resolveBoxes(env: HeroEnv, body: HeroBody, side: Side, out: number[]): void {
+function resolveBoxes(
+  env: HeroEnv,
+  body: HeroBody,
+  side: Side,
+  out: number[],
+  passUnits = false,
+): void {
   const r = HERO.radius;
   for (let iter = 0; iter < 3; iter++) {
     let moved = false;
@@ -219,11 +240,53 @@ function resolveBoxes(env: HeroEnv, body: HeroBody, side: Side, out: number[]): 
       if (!out.includes(b.id)) out.push(b.id);
       moved = true;
     }
+    // Enemy units and heroes: the capsule slides around them, it never pushes them.
+    for (const c of passUnits ? [] : env.blockers(body.x, body.z, r + 2.5, side)) {
+      if (body.y >= c.y1 - HERO.stepUp || body.y + HERO.height <= c.y0) continue;
+      let dx = body.x - c.x;
+      let dz = body.z - c.z;
+      const minD = r + c.r;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= minD * minD) continue;
+      let d = Math.sqrt(d2);
+      if (d < 1e-6) {
+        // Exactly on top: leave backwards along the facing.
+        dx = -Math.sin(body.yaw);
+        dz = -Math.cos(body.yaw);
+        d = 1;
+      }
+      body.x = c.x + (dx / d) * minD;
+      body.z = c.z + (dz / d) * minD;
+      moved = true;
+    }
     if (!moved) break;
   }
   const max = env.size - r;
   body.x = Math.max(r, Math.min(max, body.x));
   body.z = Math.max(r, Math.min(max, body.z));
+}
+
+/**
+ * Moves the body by (dx, dz) with box and enemy collision, without advancing input time or
+ * reading input (server-side knockback). Landing on a higher floor snaps up; walking off an
+ * edge is left to gravity in the next input frame.
+ */
+export function displaceHeroBody(
+  env: HeroEnv,
+  body: HeroBody,
+  side: Side,
+  dx: number,
+  dz: number,
+): number[] {
+  const hit: number[] = [];
+  body.x += dx;
+  body.z += dz;
+  resolveBoxes(env, body, side, hit);
+  const floor = floorHeight(env, side, body.x, body.z, body.y);
+  if (floor > body.y || (body.grounded && body.y - floor <= HERO.stepDown)) body.y = floor;
+  else body.grounded = false;
+  body.layer = layerAt(env, body);
+  return hit;
 }
 
 function layerAt(env: HeroEnv, body: HeroBody): Layer {
@@ -351,7 +414,7 @@ export function stepHeroBody(
   const y0 = body.y;
   body.x += vx * dt;
   body.z += vz * dt;
-  resolveBoxes(env, body, p.side, res.hitBoxes);
+  resolveBoxes(env, body, p.side, res.hitBoxes, p.passUnits === true);
   body.vx = vx;
   body.vz = vz;
 

@@ -82,4 +82,26 @@ export function separate(world: World): void {
       b.pos.z -= nz * overlap * (1 - wa);
     });
   }
+  // Heroes push friendly units aside and are not moved by them. Enemy units are obstacles for
+  // the hero capsule instead (hero controller), so a hero cannot shove through an enemy line.
+  for (const h of world.heroList) {
+    if (!h.alive || h.body.climb) continue;
+    grid.query(h.pos.x, h.pos.z, h.radius + 3.5, (_j, u) => {
+      if (!u.alive || u.side !== h.side || u.move.link || u.layer !== h.layer) return;
+      const minD = h.radius + u.radius;
+      let dx = u.pos.x - h.pos.x;
+      let dz = u.pos.z - h.pos.z;
+      let d2 = dx * dx + dz * dz;
+      if (d2 >= minD * minD) return;
+      if (d2 < 1e-12) {
+        const ang = world.rng.next() * Math.PI * 2;
+        dx = Math.cos(ang) * 1e-3;
+        dz = Math.sin(ang) * 1e-3;
+        d2 = dx * dx + dz * dz;
+      }
+      const d = Math.sqrt(d2);
+      u.pos.x = h.pos.x + (dx / d) * minD;
+      u.pos.z = h.pos.z + (dz / d) * minD;
+    });
+  }
 }

@@ -13,11 +13,11 @@ import {
 } from '../entityTypes';
 import { ROUTE_IDS, type RouteId } from '../maps/types';
 import type { EntityId, Layer, Phase, PlayerIdx, Side } from '../types';
-import type { PlayerView, ViewEntity, ViewEntityType, ViewKind } from './view';
+import type { OwnHeroView, PlayerView, ViewEntity, ViewEntityType, ViewKind } from './view';
 
 // ---------------------------------------------------------------- codes
 
-export const SNAP_VERSION = 1;
+export const SNAP_VERSION = 2;
 
 const KINDS: readonly ViewKind[] = ['Unit', 'Hero', 'Structure', 'Projectile', 'AreaEffect'];
 /** Type code tables per kind (hero class `archer` and unit `archer` share a name). */
@@ -126,6 +126,49 @@ export interface Snapshot {
   banners: { waveId: number; route: RouteId; x: number; z: number }[];
   tunnel: { x: number; z: number; open: boolean; exitWarning: boolean } | null;
   abilities: { loadout: AbilityId[]; readyIn: number[] } | null;
+  /** The viewer's own hero (HUD); timers in deciseconds. */
+  ownHero: OwnHeroSnap | null;
+}
+
+/** Quantized `PlayerView.ownHero` (TECH_PLAN §11.5 HUD). The input ack is `heroAck`. */
+export interface OwnHeroSnap {
+  id: number;
+  heroClass: HeroClass;
+  alive: boolean;
+  heroMode: boolean;
+  /** deciseconds */
+  respawnIn: number;
+  exitIn: number;
+  toggleIn: number;
+  deaths: number;
+}
+
+export function snapOwnHero(o: OwnHeroView): OwnHeroSnap {
+  return {
+    id: o.id,
+    heroClass: o.heroClass,
+    alive: o.alive,
+    heroMode: o.heroMode,
+    respawnIn: qSec(o.respawnIn),
+    exitIn: qSec(o.exitIn),
+    toggleIn: qSec(o.toggleIn),
+    deaths: clampInt(o.deaths, 0, 255),
+  };
+}
+
+/** Back to the view form (seconds); `ack` comes from the snapshot's `heroAck`. */
+export function unsnapOwnHero(s: OwnHeroSnap, ack: number): OwnHeroView {
+  return {
+    id: s.id as EntityId,
+    heroClass: s.heroClass,
+    alive: s.alive,
+    respawnIn: s.respawnIn / 10,
+    heroMode: s.heroMode,
+    exitIn: s.exitIn / 10,
+    toggleIn: s.toggleIn / 10,
+    deaths: s.deaths,
+    ack,
+  };
 }
 
 export function snapEntity(e: ViewEntity): EntitySnap {
@@ -234,7 +277,7 @@ export class SnapshotBuilder {
     this.prevIds = new Set();
   }
 
-  build(view: PlayerView, heroAck = 0): Snapshot {
+  build(view: PlayerView, heroAck = view.ownHero?.ack ?? 0): Snapshot {
     const fogFull = this.prevFog === null || this.prevFog.length !== view.fog.length;
     const fogDelta = encodeFogDelta(fogFull ? null : this.prevFog, view.fog);
     this.prevFog = view.fog.slice();
@@ -285,6 +328,7 @@ export class SnapshotBuilder {
             readyIn: view.abilities.loadout.map((a) => qSec(view.abilities!.readyIn[a])),
           }
         : null,
+      ownHero: view.ownHero ? snapOwnHero(view.ownHero) : null,
     };
   }
 }
@@ -497,6 +541,17 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
       w.u16(s.abilities!.readyIn[i]!);
     });
   }
+  const oh = s.ownHero;
+  if (!oh) w.u8(0);
+  else {
+    w.u8(1 | (oh.alive ? 2 : 0) | (oh.heroMode ? 4 : 0));
+    w.u32(oh.id);
+    w.u8(heroCode(oh.heroClass));
+    w.u16(oh.respawnIn);
+    w.u16(oh.exitIn);
+    w.u16(oh.toggleIn);
+    w.u8(oh.deaths);
+  }
   return w.bytes();
 }
 
@@ -579,6 +634,23 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
     }
     abilities = { loadout, readyIn };
   }
+  let ownHero: OwnHeroSnap | null = null;
+  const ohf = r.u8();
+  if (ohf & 1) {
+    const id = r.u32();
+    const heroClass = codeHero(r.u8());
+    if (!heroClass) throw new RangeError('bad hero class');
+    ownHero = {
+      id,
+      heroClass,
+      alive: (ohf & 2) !== 0,
+      heroMode: (ohf & 4) !== 0,
+      respawnIn: r.u16(),
+      exitIn: r.u16(),
+      toggleIn: r.u16(),
+      deaths: r.u8(),
+    };
+  }
   return {
     tick,
     phase,
@@ -604,5 +676,6 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
     banners,
     tunnel,
     abilities,
+    ownHero,
   };
 }

@@ -31,4 +31,6 @@ export const COMBAT = {
   /** Death event impulse (client ragdolls): magnitude per point of the killing hit, capped. */
   deathImpulsePerDamage: 0.05,
   deathImpulseMax: 8,
+  /** Radial knockback of explosions on the units and heroes they hit (m). */
+  explosionKnockback: { stone: 1.5, fireball: 2, meteor: 4 },
 } as const;

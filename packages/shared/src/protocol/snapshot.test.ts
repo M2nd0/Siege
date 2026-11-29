@@ -8,6 +8,7 @@ import {
   encodeFogDelta,
   encodeSnapshot,
   unsnapEntity,
+  unsnapOwnHero,
 } from './snapshot';
 import type { PlayerView, ViewEntity } from './view';
 
@@ -126,6 +127,42 @@ describe('snapshot codec (TECH_PLAN §8.3)', () => {
     expect(back.heroAck).toBe(4242);
     expect(back.heroPicks).toEqual({ own: 'thief', enemy: 'mage' });
     expect(back.sides).toEqual({ 0: 'DEF', 1: 'ATT' });
+  });
+
+  it('carries the own hero (HUD: id, class, alive, hero mode, respawn / exit / toggle timers)', () => {
+    const b = new SnapshotBuilder();
+    const v = view([], fogGrid(1));
+    expect(decodeSnapshot(encodeSnapshot(b.build(v))).ownHero).toBeNull();
+    v.ownHero = {
+      id: 77 as EntityId,
+      heroClass: 'mage',
+      alive: false,
+      respawnIn: 13.95,
+      heroMode: false,
+      exitIn: 0,
+      toggleIn: 1.25,
+      deaths: 2,
+      ack: 991,
+    };
+    const snap = b.build(v);
+    const back = decodeSnapshot(encodeSnapshot(snap));
+    expect(back).toEqual(snap);
+    expect(back.heroAck).toBe(991);
+    expect(unsnapOwnHero(back.ownHero!, back.heroAck)).toEqual({
+      ...v.ownHero,
+      respawnIn: 14,
+      toggleIn: 1.3,
+    });
+    v.ownHero = {
+      ...v.ownHero,
+      id: 80 as EntityId,
+      alive: true,
+      respawnIn: 0,
+      heroMode: true,
+      exitIn: 0.75,
+    };
+    const live = decodeSnapshot(encodeSnapshot(b.build(v))).ownHero!;
+    expect(live).toMatchObject({ id: 80, alive: true, heroMode: true, exitIn: 8, respawnIn: 0 });
   });
 
   it('a 200-entity snapshot with a fog delta is ≤ 10 KB', () => {

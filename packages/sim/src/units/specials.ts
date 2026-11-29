@@ -1,7 +1,7 @@
 import { CellFlag, UNIT_RULES, UNIT_STATS } from '@siege/shared';
-import { applyImpulse } from '../combat/knockback';
+import { applyImpulse, knockback } from '../combat/knockback';
 import { applyStatus } from '../combat/status';
-import type { UnitEntity } from '../world/entities';
+import type { HeroEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { secondsToTicks, TICK_DT } from '../time';
 
@@ -9,11 +9,15 @@ import { secondsToTicks, TICK_DT } from '../time';
  * On-hit rules of special melee units (TECH_PLAN §5.6, §6.3): the troll knocks back every
  * unit its AoE hit by 3 m; the ram knocks back enemy infantry within 2 m in front of it.
  */
-export function onMeleeHit(world: World, u: UnitEntity, victims: readonly UnitEntity[]): void {
+export function onMeleeHit(
+  world: World,
+  u: UnitEntity,
+  victims: readonly (UnitEntity | HeroEntity)[],
+): void {
   if (u.type === 'troll') {
     for (const v of victims) {
       if (!v.alive) continue;
-      applyImpulse(world, v, v.pos.x - u.pos.x, v.pos.z - u.pos.z, UNIT_RULES.troll.knockMeters);
+      knockback(world, v, v.pos.x - u.pos.x, v.pos.z - u.pos.z, UNIT_RULES.troll.knockMeters);
     }
   } else if (u.type === 'ram') {
     const fx = Math.sin(u.rot);
@@ -27,6 +31,14 @@ export function onMeleeHit(world: World, u: UnitEntity, victims: readonly UnitEn
       if (Math.hypot(dx, dz) > r + o.radius || dx * fx + dz * fz <= 0) return;
       applyImpulse(world, o, dx, dz, UNIT_RULES.ram.knockMeters);
     });
+    // Heroes in front are infantry-sized: knocked back too.
+    for (const h of world.heroList) {
+      if (!h.alive || h.side === u.side || h.layer !== u.layer || h.body.climb) continue;
+      const dx = h.pos.x - u.pos.x;
+      const dz = h.pos.z - u.pos.z;
+      if (Math.hypot(dx, dz) > r + h.radius || dx * fx + dz * fz <= 0) continue;
+      knockback(world, h, dx, dz, UNIT_RULES.ram.knockMeters);
+    }
   }
 }
 

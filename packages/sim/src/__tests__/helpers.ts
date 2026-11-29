@@ -85,7 +85,7 @@ export function placeHero(
   h.pos = { x, y, z };
   Object.assign(h.body, { x, y, z, layer, vy: 0, grounded: true, climb: null });
   h.layer = layer;
-  h.ai.anchor = { x, z };
+  h.ai.anchor = { x, z, layer };
   h.ai.path = null;
 }
 

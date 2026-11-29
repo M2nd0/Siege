@@ -18,7 +18,7 @@ import {
   type Slot,
 } from './abilities';
 import { heroAiThink } from './ai';
-import { stepHeroBody, type HeroEnv, type HeroStepParams } from './controller';
+import { displaceHeroBody, stepHeroBody, type HeroEnv, type HeroStepParams } from './controller';
 import { worldHeroEnv } from './env';
 import { collectHeroes, updateHeroModes, updateRespawns } from './state';
 
@@ -52,7 +52,8 @@ export function heroStepParams(world: World, h: HeroEntity, inp: HeroInput): Her
     const s = c.distance / c.seconds;
     forced = { x: dash.dirX * s, z: dash.dirZ * s };
   } else if (h.hc.knock && now < h.hc.knock.untilTick) {
-    forced = { x: h.hc.knock.vx, z: h.hc.knock.vz };
+    // Knocked: no own movement; the displacement is applied per tick by `updateHeroes`.
+    forced = { x: 0, z: 0 };
   }
   return {
     side: h.side,
@@ -62,6 +63,7 @@ export function heroStepParams(world: World, h: HeroEntity, inp: HeroInput): Her
     canSprint: !rmb,
     frozen: hasStatus(h.statuses, 'stun', now) || h.hc.channel !== null,
     forcedVel: forced,
+    passUnits: dash !== null && now < dash.untilTick,
   };
 }
 
@@ -185,6 +187,11 @@ export function updateHeroes(world: World): void {
       for (const inp of heroAiThink(world, env, h)) processHeroInput(world, env, h, inp);
     }
     if (!h.alive) continue;
+    const kn = h.hc.knock;
+    if (kn && world.tick < kn.untilTick && !h.body.climb) {
+      displaceHeroBody(env, h.body, h.side, kn.vx * TICK_DT, kn.vz * TICK_DT);
+      syncFromBody(h);
+    }
     volleyStep(world, h);
     if (h.hc.dash && world.tick >= h.hc.dash.untilTick) h.hc.dash = null;
     if (h.hc.knock && world.tick >= h.hc.knock.untilTick) h.hc.knock = null;

@@ -213,6 +213,11 @@ function tryAbilities(world: World, h: HeroEntity, t: Combatant): void {
 export function heroAiThink(world: World, _env: HeroEnv, h: HeroEntity): HeroInput[] {
   const ai = h.ai;
   const n = HERO.inputsPerTick;
+  if (h.body.climb) {
+    // On stairs / a ladder: keep going (W held) and re-plan from the far end.
+    ai.path = null;
+    return frames(h, null, null, 0, n).map((f) => ({ ...f, moveZ: 1 }));
+  }
   const frac = h.hp / h.maxHp;
   if (ai.mode !== 'retreat' && frac < HERO_AI.retreatBelow) {
     ai.mode = 'retreat';
@@ -248,7 +253,7 @@ export function heroAiThink(world: World, _env: HeroEnv, h: HeroEntity): HeroInp
     else {
       ai.order = null;
       ai.mode = 'hold';
-      ai.anchor = { x: h.pos.x, z: h.pos.z };
+      ai.anchor = { x: h.pos.x, z: h.pos.z, layer: h.layer };
     }
   }
   const engage = order?.kind !== 'move' || order.engage;
@@ -286,15 +291,15 @@ export function heroAiThink(world: World, _env: HeroEnv, h: HeroEntity): HeroInp
     if (d <= 1.5 && h.layer === order.layer) {
       ai.order = null;
       ai.mode = 'hold';
-      ai.anchor = { x: order.x, z: order.z };
+      ai.anchor = { x: order.x, z: order.z, layer: order.layer };
       return frames(h, null, null, 0, n);
     }
     return frames(h, steer(world, h, order.x, order.z, order.layer), null, 0, n);
   }
-  // HoldPosition: walk back when more than 6 m from the anchor.
+  // HoldPosition: walk back (on the anchor's layer) when more than 6 m away or off its layer.
   const da = Math.hypot(ai.anchor.x - h.pos.x, ai.anchor.z - h.pos.z);
-  if (da > HERO_AI.anchorRadius) {
-    return frames(h, steer(world, h, ai.anchor.x, ai.anchor.z, 0), null, 0, n);
+  if (da > HERO_AI.anchorRadius || h.layer !== ai.anchor.layer) {
+    return frames(h, steer(world, h, ai.anchor.x, ai.anchor.z, ai.anchor.layer), null, 0, n);
   }
   return frames(h, null, null, 0, n);
 }

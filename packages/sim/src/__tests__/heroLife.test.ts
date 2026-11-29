@@ -173,7 +173,7 @@ describe('hero AI (TECH_PLAN §7.3)', () => {
     for (let i = 0; i < secondsToTicks(10); i++) m.step();
     expect(Math.hypot(h.pos.x - 220, h.pos.z - 110)).toBeLessThan(2);
     expect(h.ai.mode).toBe('hold');
-    expect(h.ai.anchor).toEqual({ x: 220, z: 110 });
+    expect(h.ai.anchor).toEqual({ x: 220, z: 110, layer: 0 });
   });
 
   it('a DEF AI hero walks up the stairs to a wall-walk order', () => {
