@@ -53,10 +53,10 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P5 — Bot AI and headless tools
 
-- [ ] **P5-1** `BotPlayer` with the difficulty parameter table, ATT and DEF logic, layouts A/B/C (§12.1–12.3)
-- [ ] **P5-2** `pnpm sim:match` (§15.2)
-- [ ] **P5-3** `pnpm sim:balance` (§15.3) and the report file
-- [ ] **P5-4** Difficulty sanity
+- [x] **P5-1** `BotPlayer` with the difficulty parameter table, ATT and DEF logic, layouts A/B/C (§12.1–12.3)
+- [x] **P5-2** `pnpm sim:match` (§15.2)
+- [x] **P5-3** `pnpm sim:balance` (§15.3) and the report file
+- [x] **P5-4** Difficulty sanity
 
 ## P6 — Client foundation and rendering with placeholders
 
@@ -217,3 +217,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - Measured: 24 swordsmen + 20 footmen + 2 AI heroes fighting ≈ 0.32 ms/tick in Node. Tests: 293 (shared + sim), 48 new for heroes. `pnpm check` passes.
 - Known issues: none open from P4.
 - Follow-up (2026-11-29): heroes collide with enemy units and heroes (friendly units are pushed aside); `ownHero` is in the binary snapshot (version 2); the AI hold anchor keeps its layer (fixed an AI stair loop); heroes receive knockback from troll, ram, Shield Bash, Charge and explosions (troll no longer immune). 12 new tests in `heroGaps.test.ts` + 1 codec test; 306 tests pass.
+
+### P5 — Bot AI and headless tools (done, 2026-11-29)
+
+- Worked directly on `main` (pulled `9e7554a`, the P4 head).
+- `BotPlayer` (`sim/src/bot/`): `update(view: PlayerView, nowTick)` → at most one command per call within the §12.2 commands/s budget (sliding 1 s window) + hero input frames; commander reactions use a view delayed by the reaction time; 5 s back-off after 2 rejected commands (new `BotController.onResult`, called by `Match.runBots`). ATT/DEF/hero brains, layouts A/B/C and route trap/tower spots (`bot/layouts.ts`), all numbers in `shared/balance/bot.ts` (`BOT`). `createBotFactory(seed, heroClass?)` plugs into `MatchConfig.botFactory` (autopilot / bot matches).
+- Hard ATT: tunnel mass (staged digging wave at BATTLE + 2 s, units gather before the tunnel entrance and follow so the army emerges together), an R2 ladder feint, R1 pushes adapted to revealed defenses, keep-assault micro and hero focus, Fire Rain / troll timed with waves. Hard DEF: layout C with a listening post, guards to the threat, traps and towers on observed routes, repairs < 60 %, core repair, rebuilds. Medium/Hard heroes fight in hero mode (player multiplier, Hard uses R incl. Plant Charge / Knight Charge).
+- `pnpm sim:match --att=hard --def=medium --seed=42`: full log (phases, waves, destroyed structures, core HP every 10 s, round winners, final score). Hard vs Hard seed 42: 5 rounds, MATCH_END in 4.5 s wall time (0.23 ms/tick).
+- `pnpm sim:balance --rounds=200 --difficulty=hard` (parallel workers, 45 s) → `reports/balance-2026-11-29.md` (gitignored). **Result (batch seed 1): ATT win rate 0.0 % (0/200)**, average core damage 908, average round time 180.2 s, overtime 0.5 %; ATT win rate 0 % for every route (R1 52 rounds, R2 200, R3 200) and every ATT / DEF hero class. Hard DEF (listening post, guards and traps at the cellar exit) stops the Hard ATT tunnel push every time — target tuning is P16.
+- Difficulty sanity (seeds 1001–1050): Hard ATT beats Easy DEF in 44/50 rounds (88 %); Hard DEF beats Easy ATT in 50/50. Other checks (seed 7 full matches): Medium vs Medium 2:3, Medium vs Easy 3:2.
+- Sim changes: waves sent from outside the deploy zone join their route at the nearest segment; hero AI no longer re-runs a failing A* every tick (was ~2.5 ms/tick with ordered heroes).
+- Tests: 315 (shared + sim), new `bot.test.ts` (type-level `PlayerView` signature, command budget for every level in both roles, hero inputs only in hero mode, back-off, layouts/trap spots valid and within budget, starting forces, determinism, Hard vs Hard match < 20 s) and the two slow P5-4 files (~1 min each, run in parallel). `pnpm check` passes (~1 min 45 s).
+- Known issues: Hard vs Hard is 0 % ATT (balance and the Hard ATT plan need P16 tuning; Hard ATT has one main plan, the tunnel); Medium is only slightly stronger than Easy. Bot heroes in hero mode steer in straight lines (no pathfinding) and leave hero mode when stuck.
