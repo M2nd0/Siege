@@ -1,0 +1,236 @@
+/**
+ * Draws the entities of the snapshot (TECH_PLAN §11.3): one placeholder per entity from the
+ * AssetRegistry, placed at its interpolated pose, team-coloured relative to the viewer (own
+ * blue, enemy red), structures sized from the map / footprint data with their damage stage,
+ * and HP bars per `hpBarVisible`. Entities that are not in the snapshot are not drawn.
+ */
+import {
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  type Camera,
+  type Material,
+  type Object3D,
+  type Scene,
+} from 'three';
+import {
+  CLIENT,
+  STRUCTURE_STATS,
+  ViewFlag,
+  type BuiltMap,
+  type MapStructureDef,
+  type Side,
+  type StructureType,
+  type ViewEntity,
+} from '@siege/shared';
+import { AssetRegistry, assetIdFor, type AssetCtx } from '../../assets/AssetRegistry';
+import type { InterpolatedEntity } from '../../net/interp';
+import { hpBarVisible } from './hpRules';
+
+/** Height scale per structure damage stage (100–66 %, 66–33 %, 33–0 %), rubble last. */
+const STAGE_SCALE = [1, 0.86, 0.68];
+const RUBBLE_SCALE = 0.14;
+
+const barGeo = new PlaneGeometry(1, 1);
+barGeo.translate(0.5, 0, 0);
+const barBgMat = new MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.75 });
+const barMats = new Map<number, MeshBasicMaterial>();
+function barMat(color: number): MeshBasicMaterial {
+  let m = barMats.get(color);
+  if (!m) {
+    m = new MeshBasicMaterial({ color });
+    barMats.set(color, m);
+  }
+  return m;
+}
+
+interface HpBar {
+  group: Group;
+  fill: Mesh;
+}
+
+function makeBar(width: number, color: number): HpBar {
+  const group = new Group();
+  const bg = new Mesh(barGeo, barBgMat);
+  bg.scale.set(width + 0.12, 0.34, 1);
+  bg.position.x = -(width + 0.12) / 2;
+  const fill = new Mesh(barGeo, barMat(color));
+  fill.scale.set(width, 0.22, 1);
+  fill.position.set(-width / 2, 0, 0.01);
+  for (const m of [bg, fill]) {
+    m.renderOrder = 10;
+    (m.material as Material).depthTest = false;
+  }
+  group.add(bg, fill);
+  return { group, fill };
+}
+
+interface Rec {
+  obj: Object3D;
+  key: string;
+  bar: HpBar | null;
+  barWidth: number;
+  /** Bar height above the entity origin. */
+  top: number;
+  kind: ViewEntity['kind'];
+  crystal: Object3D | null;
+}
+
+export interface EntityRendererOptions {
+  /** Applied to the materials of every structure (fog-of-war shading). */
+  patchStructure?: <M extends Material>(m: M) => M;
+}
+
+export class EntityRenderer {
+  readonly root = new Group();
+  private recs = new Map<number, Rec>();
+  private mapByKey = new Map<string, MapStructureDef>();
+  selected = new Set<number>();
+
+  constructor(
+    scene: Scene,
+    map: BuiltMap,
+    private readonly opts: EntityRendererOptions = {},
+  ) {
+    this.root.name = 'entities';
+    scene.add(this.root);
+    for (const s of map.structures) this.mapByKey.set(mapKey(s.type, s.center.x, s.center.z), s);
+  }
+
+  /** Footprint (w, d, h) of a structure entity. */
+  structureSize(e: ViewEntity): { w: number; d: number; h: number } {
+    const def = this.mapByKey.get(mapKey(e.type, e.x, e.z));
+    if (def) return { w: def.rect.x1 - def.rect.x0, d: def.rect.z1 - def.rect.z0, h: def.height };
+    const st = STRUCTURE_STATS[e.type as StructureType];
+    if (!st) return { w: 2, d: 2, h: 2 };
+    const quarter = Math.round(e.yaw / (Math.PI / 2)) & 1;
+    const [fw, fd] = st.footprint;
+    return { w: quarter ? fd : fw, d: quarter ? fw : fd, h: Math.max(0.3, st.height) };
+  }
+
+  private create(e: ViewEntity, team: number): Rec {
+    const id = assetIdFor(e);
+    let ctx: AssetCtx = { team, w: 1, d: 1, h: 1 };
+    let barWidth = 1.2;
+    let top = 2.4;
+    if (e.kind === 'Structure') {
+      const s = this.structureSize(e);
+      ctx = { team, ...s };
+      barWidth = Math.min(6, Math.max(2, Math.max(s.w, s.d)));
+      top = s.h + 1.6;
+    } else if (e.kind === 'Hero') {
+      top = 2.6;
+      barWidth = 1.6;
+    } else if (e.kind === 'Unit') {
+      if (e.type === 'troll') top = 4.2;
+      else if (e.type === 'ram' || e.type === 'catapult') top = 3.6;
+      else if (e.type === 'siegeTower') top = 10.6;
+      if (top > 3) barWidth = 2.4;
+    }
+    const obj = AssetRegistry.create(id, ctx);
+    if (e.kind === 'Structure' && this.opts.patchStructure) {
+      obj.traverse((c) => {
+        if (c instanceof Mesh) this.opts.patchStructure!(c.material as Material);
+      });
+    }
+    obj.userData.entityId = e.id;
+    this.root.add(obj);
+    return {
+      obj,
+      key: `${id}|${team}`,
+      bar: null,
+      barWidth,
+      top,
+      kind: e.kind,
+      crystal: obj.getObjectByName('coreCrystal') ?? null,
+    };
+  }
+
+  /**
+   * Places every sampled entity; removes objects of entities that are no longer in view.
+   * `lastDamaged` holds the local time (ms) of each entity's last HP drop.
+   */
+  sync(
+    samples: readonly InterpolatedEntity[],
+    viewer: Side,
+    camera: Camera,
+    now: number,
+    lastDamaged: ReadonlyMap<number, number>,
+  ): void {
+    const seen = new Set<number>();
+    for (const s of samples) {
+      const e = s.e;
+      seen.add(e.id);
+      const team = e.side === viewer ? CLIENT.ownColor : CLIENT.enemyColor;
+      let rec = this.recs.get(e.id);
+      const key = `${assetIdFor(e)}|${team}`;
+      if (rec && rec.key !== key) {
+        this.drop(e.id, rec);
+        rec = undefined;
+      }
+      if (!rec) {
+        rec = this.create(e, team);
+        this.recs.set(e.id, rec);
+      }
+      const o = rec.obj;
+      let y = s.y;
+      if (e.flags & ViewFlag.UNDERGROUND) y -= 1.4;
+      o.position.set(s.x, y, s.z);
+      if (e.kind === 'Structure') {
+        const rubble = (e.flags & ViewFlag.RUBBLE) !== 0;
+        o.scale.y = rubble ? RUBBLE_SCALE : (STAGE_SCALE[e.state] ?? 1);
+        if (e.type === 'ladder') o.rotation.y = s.yaw;
+      } else {
+        o.rotation.y = s.yaw;
+      }
+      if (rec.crystal) {
+        rec.crystal.rotation.y = now * 0.0008;
+        rec.crystal.position.y = 3 + Math.sin(now * 0.002) * 0.25;
+      }
+      // HP bar.
+      const ago = (now - (lastDamaged.get(e.id) ?? -Infinity)) / 1000;
+      const show = hpBarVisible(e, this.selected.has(e.id), ago);
+      if (show) {
+        if (!rec.bar) {
+          rec.bar = makeBar(rec.barWidth, team);
+          this.root.add(rec.bar.group);
+        }
+        const frac = Math.max(0, Math.min(1, e.hp / e.maxHp));
+        rec.bar.fill.scale.x = rec.barWidth * frac;
+        const scaleY = e.kind === 'Structure' ? o.scale.y : 1;
+        rec.bar.group.position.set(s.x, y + rec.top * scaleY, s.z);
+        rec.bar.group.quaternion.copy(camera.quaternion);
+        rec.bar.group.visible = true;
+      } else if (rec.bar) {
+        rec.bar.group.visible = false;
+      }
+    }
+    for (const [id, rec] of this.recs) if (!seen.has(id)) this.drop(id, rec);
+  }
+
+  private drop(id: number, rec: Rec): void {
+    this.root.remove(rec.obj);
+    if (rec.bar) this.root.remove(rec.bar.group);
+    this.recs.delete(id);
+  }
+
+  get count(): number {
+    return this.recs.size;
+  }
+
+  /** World position of a drawn entity (camera focus). */
+  positionOf(id: number): { x: number; z: number } | null {
+    const r = this.recs.get(id);
+    return r ? { x: r.obj.position.x, z: r.obj.position.z } : null;
+  }
+
+  dispose(): void {
+    for (const [id, rec] of this.recs) this.drop(id, rec);
+    this.root.removeFromParent();
+  }
+}
+
+function mapKey(type: string, x: number, z: number): string {
+  return `${type}|${Math.round(x * 2)}|${Math.round(z * 2)}`;
+}
