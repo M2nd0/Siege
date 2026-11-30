@@ -28,6 +28,7 @@ export function attackProfileOf(type: UnitType): AttackProfile | null {
     wallWalkRangeBonus: s.wallWalkRangeBonus,
     structuresOnly: s.structuresOnly,
     prefersStructures: s.prefersStructures,
+    ignoresCore: s.ignoresCore,
     priority: s.priority,
   };
 }

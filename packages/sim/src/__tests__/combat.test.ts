@@ -9,7 +9,7 @@ import { orderAttackTarget, orderHold, orderMove } from '../units/orders';
 import { applyStatus, hasStatus, statusA } from '../combat/status';
 import { applyImpulse } from '../combat/knockback';
 import { finalDamage } from '../combat/damage';
-import { newWorld } from './helpers';
+import { mapStructure, newWorld } from './helpers';
 
 function run(w: World, ticks: number): SimEvent[] {
   const out: SimEvent[] = [];
@@ -171,19 +171,23 @@ describe('generic combat', () => {
 
   it('catapult stones are ballistic and damage an area with the units multiplier', () => {
     const w = newWorld();
-    const cat = spawnUnit(w, 'catapult', 'ATT', 220.5, 128.5);
+    const cat = spawnUnit(w, 'catapult', 'ATT', 190.5, 128.5);
     orderHold(cat);
-    const a = spawnUnit(w, 'footman', 'DEF', 190.5, 128.5);
-    const b = spawnUnit(w, 'footman', 'DEF', 191.5, 129.5);
+    const gate = mapStructure(w, 'outer_gate');
+    const a = spawnUnit(w, 'footman', 'DEF', gate.rect.x1 + 1, 127.5);
+    const b = spawnUnit(w, 'footman', 'DEF', gate.rect.x1 + 1, 128.5);
     a.attack = null;
     b.attack = null;
-    // Catapults auto-target structures only (§5.6); a commander order targets a unit.
-    orderAttackTarget(w, cat, a.id);
+    orderHold(a);
+    orderHold(b);
+    // Catapults attack structures only (DECISIONS P6); the stone splashes nearby units.
+    orderAttackTarget(w, cat, gate.id);
     const ev = run(w, secondsToTicks(COMBAT.stoneFlightTime + 1));
-    const dmg = ev.filter((e) => e.t === 'damage');
+    const dmg = ev.filter((e) => e.t === 'damage' && e.id !== gate.id);
     expect(dmg.map((e) => e.t === 'damage' && e.id).sort()).toEqual([a.id, b.id].sort());
     for (const e of dmg)
       expect(e.t === 'damage' && e.amount).toBe(UNIT_STATS.catapult.damage * 0.5);
+    expect(ev.some((e) => e.t === 'damage' && e.id === gate.id)).toBe(true);
   });
 
   it('melee units engage enemies in aggro range and chase them', () => {

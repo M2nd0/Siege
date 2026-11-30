@@ -3,6 +3,7 @@ import {
   HERO_ABILITIES,
   HeroButton,
   UNIT_RULES,
+  UNIT_STATS,
   VS_TYPE_MULT,
   type EntityId,
   type HitEffectDef,
@@ -67,6 +68,7 @@ export function hasShieldAura(world: World, t: UnitEntity): boolean {
  * `src.damage` already contains base × attackerMult × the attacker's own status mults.
  */
 export function finalDamage(world: World, target: Damageable, src: HitSource): number {
+  if (target.kind === 'Structure' && target.type === 'core' && ignoresCore(src)) return 0;
   let vsType = target.kind === 'Structure' ? src.vsStructures : src.vsUnits;
   if (src.attackerType && target.kind !== 'Hero') {
     vsType *= VS_TYPE_MULT[src.attackerType]?.[target.type] ?? 1;
@@ -156,6 +158,12 @@ export function applyDamage(
     onUnitKilled(world, target, src.side);
   }
   return dealt;
+}
+
+/** The hit comes from a unit type that can never damage the core (catapult, DECISIONS P6). */
+function ignoresCore(src: HitSource): boolean {
+  const t = src.attackerType;
+  return !!t && t in UNIT_STATS && UNIT_STATS[t as UnitType].ignoresCore;
 }
 
 /** Applies a hit with the full damage formula and its on-hit statuses. */

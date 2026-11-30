@@ -152,7 +152,7 @@ export const BOT = {
   plans: {
     gate: {
       route: 'R1',
-      first: { route: 'R1', units: { catapult: 2, shieldbearer: 2 } },
+      first: { route: 'R1', units: { ram: 2, shieldbearer: 2 } },
       prepArmy: { swordsman: 1 },
       army: { ram: 2, shieldbearer: 4, swordsman: 14, archer: 4 },
       launchFraction: 0.9,
@@ -208,10 +208,10 @@ export const BOT = {
   ballistaExtraInfantry: 6,
   /** Micro: archers within this of a visible enemy hero focus it (m). */
   archerFocusRange: 26,
-  /** Micro: catapults attack revealed towers within this (m), else the core within this (m;
-   * the catapult walks into its 45 m range from the bridge). */
+  /** Micro: catapults attack revealed towers within this (m), else the nearest intact gate
+   * within this (m; the catapult walks into its 45 m range from the bridge). */
   catapultTowerRange: 50,
-  catapultCoreRange: 90,
+  catapultGateRange: 90,
   /** DEF: guards are bought in battle once gold reaches this (beyond the repair reserve). */
   battleGuardGold: 120,
   /** DEF: rebuild needs no ATT unit within this (m) as seen by the bot. */

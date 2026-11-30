@@ -54,6 +54,8 @@ export interface AttackProfile {
   structuresOnly: boolean;
   /** Catapult: auto-targets the nearest structure in range. */
   prefersStructures: boolean;
+  /** Catapult: never targets or damages the core. */
+  ignoresCore: boolean;
   priority: readonly TargetPriority[];
 }
 

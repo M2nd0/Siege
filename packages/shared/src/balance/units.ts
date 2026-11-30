@@ -43,6 +43,8 @@ export interface UnitStats {
   structuresOnly: boolean;
   /** Auto-targets the nearest enemy structure in range (catapult, §5.6). */
   prefersStructures: boolean;
+  /** Can neither target nor damage the core, not even with splash (catapult, DECISIONS P6). */
+  ignoresCore: boolean;
   /** Preferred target types, best first (§5.4); empty = nearest. */
   priority: readonly TargetPriority[];
 }
@@ -59,6 +61,7 @@ const base = {
   wallWalkRangeBonus: 0,
   structuresOnly: false,
   prefersStructures: false,
+  ignoresCore: false,
   priority: [],
 } as const;
 
@@ -139,7 +142,9 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     projectile: 'stone',
     aoeRadius: 3,
     vsUnits: 0.5,
+    structuresOnly: true,
     prefersStructures: true,
+    ignoresCore: true,
     pop: 3,
     knockbackImmune: true,
   },

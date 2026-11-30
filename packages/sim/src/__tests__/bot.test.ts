@@ -195,9 +195,10 @@ describe('ATT plans (TECH_PLAN §12.2)', () => {
       seen.set(plan!, new Set([...(seen.get(plan!) ?? []), ...routes, ...types]));
     }
     expect([...seen.keys()].sort()).toEqual(['gate', 'ladder', 'tunnel']);
-    // Gate: catapults and rams on R1. Ladder: rams on R1 and a ladder wave on R2.
+    // Gate: rams on R1 (catapults no longer hit the core, DECISIONS P6). Ladder: rams on R1
+    // and a ladder wave on R2.
     // Tunnel: the R3 army with an R1 ram feint.
-    expect([...seen.get('gate')!]).toEqual(expect.arrayContaining(['R1', 'catapult', 'ram']));
+    expect([...seen.get('gate')!]).toEqual(expect.arrayContaining(['R1', 'ram']));
     expect([...seen.get('ladder')!]).toEqual(
       expect.arrayContaining(['R1', 'R2', 'ram', 'ladderBearer']),
     );

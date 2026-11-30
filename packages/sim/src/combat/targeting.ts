@@ -35,6 +35,7 @@ export function isValidTarget(world: World, u: UnitEntity, t: Entity | undefined
     if (hasStatus(t.statuses, 'invisible', world.tick)) return false;
   } else if (t.kind === 'Structure') {
     if (!isStructureTargetable(t)) return false;
+    if (t.type === 'core' && u.attack.ignoresCore) return false;
   } else if (t.kind === 'Hero') {
     if (!isHeroTargetable(world, t) || u.attack.structuresOnly) return false;
   } else {
@@ -42,6 +43,17 @@ export function isValidTarget(world: World, u: UnitEntity, t: Entity | undefined
   }
   if (u.attack.kind === 'melee' && t.layer !== u.layer) return false;
   return true;
+}
+
+/**
+ * The attacker's type rules allow this target at all: rams and catapults attack structures
+ * only, catapults never the core (DECISIONS P6). Visibility and range are not checked.
+ */
+export function canEverAttack(u: UnitEntity, t: Entity): boolean {
+  if (!u.attack) return false;
+  if (t.kind === 'Unit' || t.kind === 'Hero') return !u.attack.structuresOnly;
+  if (t.kind === 'Structure') return !(t.type === 'core' && u.attack.ignoresCore);
+  return false;
 }
 
 /** Attack range including the wall-walk bonus (crossbowman +5 m, TECH_PLAN §6.4). */

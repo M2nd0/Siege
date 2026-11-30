@@ -728,8 +728,9 @@ export class AttBrain implements Brain {
         return order(archers, hero);
       }
     }
-    // Catapults: a revealed tower that covers them first, else the core once within range
-    // (stones fly over the walls), else their own target choice.
+    // Catapults: a revealed tower that covers them first, else the nearest intact gate (the
+    // inner gate opens the keep for the infantry), else their own target choice. Catapults
+    // never attack the core (DECISIONS P6).
     if (ctx.tick - this.lastCatapult >= every) {
       const towers = enemyStructures(ctx.seen).filter((s) => isTower(s) && !isRubble(s));
       const lockFree = (u: ViewEntity): boolean =>
@@ -738,7 +739,15 @@ export class AttBrain implements Brain {
         const tw = towers
           .filter((s) => dist(s, c) <= BOT.catapultTowerRange)
           .sort((a, b) => dist(a, c) - dist(b, c))[0];
-        const target = tw ?? (core && dist(core, c) <= BOT.catapultCoreRange ? core : null);
+        const gate = enemyStructures(ctx.seen)
+          .filter(
+            (s) =>
+              (s.type === 'map_gate' || s.type === 'map_inner_gate' || s.type === 'gate') &&
+              !isRubble(s) &&
+              dist(s, c) <= BOT.catapultGateRange,
+          )
+          .sort((a, b) => dist(a, c) - dist(b, c))[0];
+        const target = tw ?? gate ?? null;
         // Already on it: no new order.
         if (target && this.catTarget.get(c.id) !== target.id) {
           this.catTarget.set(c.id, target.id);
