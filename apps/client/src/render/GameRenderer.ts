@@ -1,0 +1,185 @@
+/**
+ * The battle scene (TECH_PLAN §11.3): one WebGLRenderer (ACES, sRGB), a dusk directional light
+ * with a 2048 shadow map that follows the camera target, a hemisphere light, exponential fog,
+ * torches at the gates, the terrain, moat, forest and static castle, the entity layer and the
+ * fog-of-war texture.
+ */
+import {
+  ACESFilmicToneMapping,
+  Color,
+  DirectionalLight,
+  FogExp2,
+  HemisphereLight,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PointLight,
+  Scene,
+  SRGBColorSpace,
+  WebGLRenderer,
+  type Material,
+} from 'three';
+import { CAMERA, RENDER, sampleHeight, type BuiltMap } from '@siege/shared';
+import { camPose, type CamState } from '../camera/commanderCamera';
+import type { MatchState } from '../game/MatchState';
+import { EntityRenderer } from './entities/EntityRenderer';
+import { FogOfWar } from './fogOfWar';
+import { buildStaticCastle, type StaticCastle } from './world/castle';
+import { buildForest, type Forest } from './world/forest';
+import { buildMoatWater, buildTerrain, waterMaterial } from './world/terrain';
+import { disposeAssetCaches } from '../assets/AssetRegistry';
+
+export class GameRenderer {
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
+  readonly camera: PerspectiveCamera;
+  readonly fog: FogOfWar;
+  readonly entities: EntityRenderer;
+  private readonly sun: DirectionalLight;
+  private readonly forest: Forest;
+  private readonly castle: StaticCastle;
+  private readonly disposables: { dispose(): void }[] = [];
+  private fogVersion = -1;
+
+  constructor(
+    private readonly host: HTMLElement,
+    private readonly map: BuiltMap,
+  ) {
+    const r = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    r.outputColorSpace = SRGBColorSpace;
+    r.toneMapping = ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.2;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = PCFShadowMap;
+    r.domElement.className = 'scene-canvas';
+    host.appendChild(r.domElement);
+    this.renderer = r;
+
+    const sky = new Color(0x2b3a4f);
+    this.scene.background = sky;
+    this.scene.fog = new FogExp2(0x34404f, RENDER.fogDensity);
+
+    this.camera = new PerspectiveCamera(CAMERA.fovDeg, 1, 0.5, 1200);
+
+    // Lights: dusk sun, sky/ground hemisphere.
+    this.scene.add(new HemisphereLight(0xb4c6e4, 0x4a3c2c, 1.7));
+    const sun = new DirectionalLight(0xffd2a8, 3.4);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(RENDER.shadowMapSize, RENDER.shadowMapSize);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.4;
+    this.scene.add(sun, sun.target);
+    this.sun = sun;
+
+    this.fog = new FogOfWar(map.size);
+    const patch = <M extends Material>(m: M): M => this.fog.patch(m);
+
+    const terrain = buildTerrain(map);
+    patch(terrain.mesh.material as Material);
+    this.scene.add(terrain.mesh);
+    this.disposables.push(terrain.geometry, terrain.mesh.material as Material);
+    const water = waterMaterial();
+    patch(water);
+    const moat = buildMoatWater(map, water);
+    this.scene.add(moat);
+    this.disposables.push(water, moat.geometry);
+
+    this.forest = buildForest(map, patch);
+    for (const m of this.forest.meshes) this.scene.add(m);
+    this.castle = buildStaticCastle(map, patch);
+    this.scene.add(this.castle.group);
+
+    // Torches at the gates and the keep (shadowless point lights, max 8).
+    const torches = [
+      [159, 122],
+      [159, 134],
+      [150, 120],
+      [150, 136],
+      [126, 122],
+      [126, 134],
+      [112, 132],
+      [74, 128],
+    ].slice(0, RENDER.maxTorchLights);
+    for (const [x, z] of torches) {
+      const l = new PointLight(0xff9a4a, 30, 22, 2);
+      l.position.set(x!, sampleHeight(map, x!, z!) + 3.5, z!);
+      this.scene.add(l);
+    }
+
+    this.entities = new EntityRenderer(this.scene, map, { patchStructure: patch });
+    this.resize();
+  }
+
+  resize(): void {
+    const w = this.host.clientWidth || window.innerWidth;
+    const h = this.host.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** Places the camera; the sun's shadow box follows the camera target. */
+  applyCamera(cam: CamState): void {
+    const ground = sampleHeight(this.map, cam.x, cam.z);
+    const p = camPose(cam, ground);
+    this.camera.position.set(p.pos.x, p.pos.y, p.pos.z);
+    this.camera.lookAt(p.target.x, p.target.y, p.target.z);
+    const span = Math.max(40, cam.height * 1.6);
+    const s = this.sun.shadow.camera;
+    s.left = -span;
+    s.right = span;
+    s.top = span;
+    s.bottom = -span;
+    s.near = 1;
+    s.far = 400;
+    s.updateProjectionMatrix();
+    this.sun.position.set(p.target.x - 90, 140, p.target.z + 60);
+    this.sun.target.position.set(p.target.x, 0, p.target.z);
+  }
+
+  render(state: MatchState, now: number): void {
+    if (state.fogVersion !== this.fogVersion && state.fogDim > 0) {
+      this.fogVersion = state.fogVersion;
+      this.fog.update(state.fog, state.explored, state.fogDim);
+    }
+    const samples = state.interp.sample(now);
+    this.entities.sync(samples, state.side, this.camera, now, state.lastDamaged);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Renders and counts distinct colours on a pixel grid (e2e "canvas is non-blank"). */
+  sampleColors(grid = 16): number {
+    this.renderer.render(this.scene, this.camera);
+    const gl = this.renderer.getContext();
+    const w = gl.drawingBufferWidth;
+    const h = gl.drawingBufferHeight;
+    const px = new Uint8Array(4);
+    const seen = new Set<number>();
+    for (let i = 0; i < grid; i++) {
+      for (let j = 0; j < grid; j++) {
+        gl.readPixels(
+          Math.floor(((i + 0.5) * w) / grid),
+          Math.floor(((j + 0.5) * h) / grid),
+          1,
+          1,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          px,
+        );
+        seen.add((px[0]! << 16) | (px[1]! << 8) | px[2]!);
+      }
+    }
+    return seen.size;
+  }
+
+  dispose(): void {
+    this.entities.dispose();
+    this.forest.dispose();
+    this.castle.dispose();
+    this.fog.dispose();
+    for (const d of this.disposables) d.dispose();
+    disposeAssetCaches();
+    this.renderer.dispose();
+    this.renderer.domElement.remove();
+  }
+}
