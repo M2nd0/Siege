@@ -4,6 +4,7 @@
  */
 import { ABILITIES } from './abilities';
 import { BOT } from './bot';
+import { CAMERA, CLIENT, RENDER } from './client';
 import { COMBAT } from './combat';
 import { ECONOMY, STRUCTURE_BOUNTY_CLASS } from './economy';
 import { FOG } from './fog';
@@ -21,6 +22,7 @@ import { UNIT_STATS, VS_TYPE_MULT } from './units';
 
 export * from './abilities';
 export * from './bot';
+export * from './client';
 export * from './combat';
 export * from './economy';
 export * from './fog';
@@ -65,4 +67,7 @@ export const BALANCE = {
   HERO_ABILITIES,
   HERO_AI,
   BOT,
+  CLIENT,
+  CAMERA,
+  RENDER,
 } as const;

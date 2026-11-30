@@ -1,0 +1,122 @@
+/**
+ * `GameSource` backed by the simulation in a Web Worker (TECH_PLAN §11.2), with a simulated
+ * network (`latency`, `jitter`, `loss`) applied to both directions.
+ */
+import {
+  CLIENT,
+  MsgType,
+  decodeMsg,
+  decodeSnapshot,
+  encodeMsg,
+  type ClientMsg,
+  type Command,
+  type CommandResult,
+  type HeroInput,
+  type MatchEndMsg,
+  type ServerMsg,
+  type Snapshot,
+} from '@siege/shared';
+import { TICK_DT, type SimEvent } from '@siege/sim';
+import { Listeners, type GameSource, type Unsub, type Welcome } from '../net/GameSource';
+import { NetLink } from './netSim';
+import type { LocalParams } from './params';
+import type { WorkerInit } from './simWorker';
+
+export class LocalSimSource implements GameSource {
+  readonly tickMs: number;
+  private worker: Worker | null = null;
+  private up: NetLink<Uint8Array> | null = null;
+  private down: NetLink<Uint8Array> | null = null;
+  private readonly snapshots = new Listeners<Snapshot>();
+  private readonly events = new Listeners<SimEvent[]>();
+  private readonly matchEnds = new Listeners<MatchEndMsg>();
+  private readonly pending = new Map<number, (r: CommandResult) => void>();
+  private nextCid = 1;
+  private welcome: ((w: Welcome) => void) | null = null;
+
+  constructor(private readonly params: LocalParams) {
+    this.tickMs = (TICK_DT * 1000) / (params.fast ? CLIENT.fastSpeed : 1);
+  }
+
+  connect(): Promise<Welcome> {
+    const worker = new Worker(new URL('./simWorker.ts', import.meta.url), { type: 'module' });
+    this.worker = worker;
+    this.up = new NetLink(this.params.net, (bytes) => worker.postMessage(bytes));
+    this.down = new NetLink(this.params.net, (bytes) => this.onServer(bytes));
+    worker.onmessage = (ev: MessageEvent<Uint8Array>) => this.down?.send(ev.data);
+    worker.onerror = (ev) => console.error('sim worker error', ev.message);
+    const p = new Promise<Welcome>((resolve) => (this.welcome = resolve));
+    const init: WorkerInit = { type: 'init', params: this.params };
+    worker.postMessage(init);
+    return p;
+  }
+
+  private send(msg: ClientMsg): void {
+    this.up?.send(encodeMsg(msg));
+  }
+
+  private onServer(bytes: Uint8Array): void {
+    const msg = decodeMsg<ServerMsg<SimEvent>>(bytes);
+    switch (msg[0]) {
+      case MsgType.welcome:
+        this.welcome?.(msg[1]);
+        this.welcome = null;
+        break;
+      case MsgType.snapshot: {
+        const snap = decodeSnapshot(msg[1]);
+        this.snapshots.emit(snap);
+        this.send([MsgType.ack, { tick: snap.tick }]);
+        break;
+      }
+      case MsgType.events:
+        this.events.emit(msg[1]);
+        break;
+      case MsgType.cmdResult: {
+        const { cid, ...res } = msg[1];
+        this.pending.get(cid)?.(res as CommandResult);
+        this.pending.delete(cid);
+        break;
+      }
+      case MsgType.matchEnd:
+        this.matchEnds.emit(msg[1]);
+        break;
+      default:
+        break;
+    }
+  }
+
+  sendCommand(command: Command): Promise<CommandResult> {
+    const cid = this.nextCid++;
+    return new Promise((resolve) => {
+      this.pending.set(cid, resolve);
+      this.send([MsgType.cmd, { cid, command }]);
+    });
+  }
+
+  sendHeroInputs(inputs: HeroInput[]): void {
+    if (inputs.length > 0) this.send([MsgType.heroInput, inputs]);
+  }
+
+  onSnapshot(cb: (s: Snapshot) => void): Unsub {
+    return this.snapshots.add(cb);
+  }
+
+  onEvents(cb: (e: SimEvent[]) => void): Unsub {
+    return this.events.add(cb);
+  }
+
+  onMatchEnd(cb: (m: MatchEndMsg) => void): Unsub {
+    return this.matchEnds.add(cb);
+  }
+
+  close(): void {
+    this.up?.close();
+    this.down?.close();
+    this.worker?.terminate();
+    this.worker = null;
+    this.snapshots.clear();
+    this.events.clear();
+    this.matchEnds.clear();
+    this.pending.clear();
+  }
+}

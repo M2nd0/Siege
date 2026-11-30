@@ -59,6 +59,8 @@ export interface MatchConfig {
   /** Creates bots for `setControlledByBot` (autopilot, bot matches). */
   botFactory?: BotFactory;
   clock?: () => number;
+  /** Per-phase duration overrides in seconds (dev `fast=1`: PREP 5 s, TECH_PLAN §15.4). */
+  phaseSeconds?: Partial<Record<Phase, number>>;
 }
 
 export interface RoundResult {
@@ -365,7 +367,9 @@ export class Match {
   private enterPhase(phase: Phase): void {
     this.phase = phase;
     this.world.phase = phase;
-    this.phaseTicksLeft = secondsToTicks(PHASE_SECONDS[phase] ?? 0);
+    this.phaseTicksLeft = secondsToTicks(
+      this.cfg.phaseSeconds?.[phase] ?? PHASE_SECONDS[phase] ?? 0,
+    );
     if (phase === 'PREP') {
       this.ready = [false, false];
       this.overtimeUsed = false;
