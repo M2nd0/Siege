@@ -85,7 +85,9 @@ function start(p: LocalParams): void {
     seed: p.seed,
     firstAttacker: p.firstAttacker,
     botFactory: createBotFactory(p.seed),
-    phaseSeconds: p.fast ? { PREP: CLIENT.fastPrepSeconds } : undefined,
+    phaseSeconds: p.fast
+      ? { PREP: CLIENT.fastPrepSeconds, ROUND_END: CLIENT.fastRoundEndSeconds }
+      : undefined,
   });
   m.setControlledByBot(1, p.bot);
   if (p.autopilot) m.setControlledByBot(ME, p.autopilot);

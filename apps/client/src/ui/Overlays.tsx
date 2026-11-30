@@ -1,0 +1,304 @@
+import { useState } from 'react';
+import {
+  ABILITIES,
+  ABILITY_IDS,
+  GLOBAL,
+  HERO_CLASSES,
+  type AbilityId,
+  type PlayerIdx,
+} from '@siege/shared';
+import { Btn } from './Btn';
+import { useGame } from './context';
+import { fmtTime, heroTooltip, nameOf } from './names';
+
+/**
+ * PREP overlay (TECH_PLAN §11.4, P7-5): hero pick strip with tooltips (the enemy pick stays hidden
+ * until COUNTDOWN), the ATT ability loadout picker, the Ready button and the countdown.
+ */
+export function PrepOverlay() {
+  const g = useGame();
+  const c = g.commander;
+  const h = g.state.hud;
+  const [hover, setHover] = useState<string | null>(null);
+  if (!c || !h || (h.phase !== 'PREP' && h.phase !== 'COUNTDOWN')) return null;
+  const prep = h.phase === 'PREP';
+  const enemyIdx: PlayerIdx = h.me === 0 ? 1 : 0;
+  const loadout = h.abilities?.loadout ?? [...ABILITIES.defaultLoadout];
+  const toggleAbility = (a: AbilityId) => {
+    let next = loadout.includes(a) ? loadout.filter((x) => x !== a) : [...loadout, a];
+    if (next.length > ABILITIES.loadoutSize) next = next.slice(-ABILITIES.loadoutSize);
+    if (next.length === ABILITIES.loadoutSize)
+      void c.cmd({ t: 'pickAbilities', a: next[0]!, b: next[1]! });
+    else c.toast(`Pick ${ABILITIES.loadoutSize} abilities`);
+  };
+  return (
+    <div className="prep" data-testid="prep-overlay">
+      <div className="prep-head">
+        {prep ? 'Preparation' : 'Battle begins in'}{' '}
+        <span className="big" data-testid="prep-timer">
+          {prep ? fmtTime(h.phaseTimeLeft) : Math.ceil(h.phaseTimeLeft)}
+        </span>
+      </div>
+      <div className="row center">
+        {HERO_CLASSES.map((hc) => (
+          <Btn
+            key={hc}
+            data-testid={`hero-pick-${hc}`}
+            className="hero"
+            active={h.heroPicks.own === hc}
+            disabled={!prep}
+            onMouseEnter={() => setHover(hc)}
+            onMouseLeave={() => setHover(null)}
+            onClick={() => void c.cmd({ t: 'pickHero', heroClass: hc })}
+          >
+            {nameOf(hc)}
+          </Btn>
+        ))}
+      </div>
+      {hover && (
+        <div className="tooltip" data-testid="hero-tooltip">
+          {heroTooltip(hover as (typeof HERO_CLASSES)[number]).map((l) => (
+            <div key={l}>{l}</div>
+          ))}
+        </div>
+      )}
+      <div className="muted" data-testid="enemy-hero">
+        Enemy hero:{' '}
+        {h.heroPicks.enemy ? nameOf(h.heroPicks.enemy) : prep ? 'hidden until the countdown' : '—'}
+      </div>
+      {h.side === 'ATT' && (
+        <div className="row center" data-testid="loadout">
+          <span className="muted">Abilities ({ABILITIES.loadoutSize}):</span>
+          {ABILITY_IDS.map((a) => (
+            <Btn
+              key={a}
+              data-testid={`loadout-${a}`}
+              active={loadout.includes(a)}
+              disabled={!prep}
+              onClick={() => toggleAbility(a)}
+              title={`${ABILITIES[a].cost} g, cooldown ${ABILITIES[a].cooldown} s`}
+            >
+              {nameOf(a)}
+            </Btn>
+          ))}
+        </div>
+      )}
+      {prep && (
+        <div className="row center">
+          <Btn
+            data-testid="ready-btn"
+            className="primary"
+            active={h.ready[h.me]}
+            disabled={h.ready[h.me]}
+            onClick={() => void c.cmd({ t: 'ready' })}
+          >
+            {h.ready[h.me] ? 'Ready ✓' : 'Ready'}
+          </Btn>
+          <span className="muted">
+            {h.ready[enemyIdx] ? 'Opponent is ready' : 'Opponent preparing…'}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const REASON: Record<string, string> = {
+  core: 'the core was destroyed',
+  time: 'the defenders held until the time ran out',
+  surrender: 'surrender',
+  score: 'two-round lead',
+  rounds: 'after five rounds',
+  tiebreak: 'tie-break (core damage)',
+  disconnect: 'disconnect',
+  aborted: 'aborted',
+};
+
+/** ROUND_END overlay: result, score, next roles. */
+export function RoundEndOverlay() {
+  const g = useGame();
+  const h = g.state.hud;
+  const re = g.state.roundEnd;
+  if (!h || h.phase !== 'ROUND_END' || !re || g.state.matchEnd) return null;
+  const won = re.winner === h.me;
+  const enemy = h.me === 0 ? 1 : 0;
+  const next = h.side === 'ATT' ? 'defend' : 'attack';
+  return (
+    <div className="modal" data-testid="round-end">
+      <div className={`result ${won ? 'good' : 'bad'}`}>
+        Round {re.round}: {won ? 'won' : 'lost'}
+      </div>
+      <div className="muted">Reason: {REASON[re.reason] ?? re.reason}</div>
+      <div className="big" data-testid="round-end-score">
+        {h.score[h.me]} : {h.score[enemy]}
+      </div>
+      {h.round < GLOBAL.maxRounds && (
+        <div>
+          Next round in {Math.ceil(h.phaseTimeLeft)} s — you {next}.
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** MATCH_END overlay (ELO and XP are placeholders until P10 / P11). */
+export function MatchEndOverlay() {
+  const g = useGame();
+  const h = g.state.hud;
+  const m = g.state.matchEnd;
+  if (!m || !h) return null;
+  const won = m.winner === h.me;
+  const enemy = h.me === 0 ? 1 : 0;
+  return (
+    <div className="modal wide" data-testid="match-end">
+      <div className={`result ${won ? 'good' : 'bad'}`}>
+        {m.winner === null ? 'Match aborted' : won ? 'Victory' : 'Defeat'}
+      </div>
+      <div className="muted">{REASON[m.reason] ?? m.reason}</div>
+      <div className="big">
+        {m.score[h.me]} : {m.score[enemy]}
+      </div>
+      <table className="rounds">
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>You</th>
+            <th>Winner</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {g.state.roundLog.map((r) => (
+            <tr key={r.round}>
+              <td>{r.round}</td>
+              <td>{roleIn(r.round, h.side, h.round)}</td>
+              <td>{r.winner === h.me ? 'You' : 'Enemy'}</td>
+              <td>{REASON[r.reason] ?? r.reason}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="row center muted">
+        <span data-testid="elo">ELO: — (ranked play, P10)</span>
+        <span data-testid="xp">XP: +{m.xpGained} (progression, P11)</span>
+      </div>
+      <div className="row center">
+        <Btn className="primary" data-testid="play-again" onClick={() => window.location.reload()}>
+          Play again
+        </Btn>
+        <Btn data-testid="main-menu" onClick={() => (window.location.href = '/')}>
+          Main menu
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
+/** The player's role in `round`, given the current round's role (roles swap every round). */
+function roleIn(round: number, side: 'ATT' | 'DEF', current: number): string {
+  const same = (round - current) % 2 === 0;
+  const s = same ? side : side === 'ATT' ? 'DEF' : 'ATT';
+  return s === 'ATT' ? 'Attacker' : 'Defender';
+}
+
+/** Esc menu with surrender options (TECH_PLAN §5.12, P7-6). */
+export function EscMenu() {
+  const g = useGame();
+  const c = g.commander;
+  const h = g.state.hud;
+  const [confirm, setConfirm] = useState<'round' | 'match' | null>(null);
+  if (!c || !h || !c.menuOpen) return null;
+  const close = () => {
+    setConfirm(null);
+    c.setMenu(false);
+  };
+  const canRound = h.phase === 'BATTLE' || h.phase === 'OVERTIME';
+  const canMatch = h.round >= 2 && h.phase !== 'MATCH_END';
+  const go = async (what: 'round' | 'match') => {
+    const r = await c.cmd(what === 'round' ? { t: 'surrenderRound' } : { t: 'surrenderMatch' });
+    if (r.ok) close();
+    else setConfirm(null);
+  };
+  return (
+    <div className="modal-back" data-testid="esc-menu">
+      <div className="modal">
+        {confirm ? (
+          <>
+            <div className="result bad">
+              {confirm === 'round' ? 'Surrender this round?' : 'Surrender the whole match?'}
+            </div>
+            <div className="muted">
+              {confirm === 'round'
+                ? 'The opponent wins the round.'
+                : 'The opponent wins the match.'}
+            </div>
+            <div className="row center">
+              <Btn className="danger" data-testid="confirm-yes" onClick={() => void go(confirm)}>
+                Surrender
+              </Btn>
+              <Btn data-testid="confirm-no" onClick={() => setConfirm(null)}>
+                Back
+              </Btn>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="result">Menu</div>
+            <Btn data-testid="menu-resume" onClick={close}>
+              Resume
+            </Btn>
+            <Btn
+              data-testid="surrender-round"
+              disabled={!canRound}
+              title={canRound ? '' : 'Only during the battle'}
+              onClick={() => setConfirm('round')}
+            >
+              Surrender round
+            </Btn>
+            <Btn
+              data-testid="surrender-match"
+              disabled={!canMatch}
+              title={canMatch ? '' : 'Allowed from round 2'}
+              onClick={() => setConfirm('match')}
+            >
+              Surrender match
+            </Btn>
+            <Btn data-testid="menu-leave" onClick={() => (window.location.href = '/')}>
+              Leave to main menu
+            </Btn>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Tab: scoreboard / round info. */
+export function Scoreboard() {
+  const g = useGame();
+  const h = g.state.hud;
+  if (!g.commander?.scoreboard || !h) return null;
+  const enemy = h.me === 0 ? 1 : 0;
+  return (
+    <div className="modal" data-testid="scoreboard">
+      <div className="result">
+        Round {h.round} · {h.score[h.me]} : {h.score[enemy]}
+      </div>
+      <div className="muted">
+        You are the {h.side === 'ATT' ? 'attacker' : 'defender'} · first to a {GLOBAL.winLead}-point
+        lead or best of {GLOBAL.maxRounds}
+      </div>
+      <table className="rounds">
+        <tbody>
+          {g.state.roundLog.map((r) => (
+            <tr key={r.round}>
+              <td>Round {r.round}</td>
+              <td>{r.winner === h.me ? 'You' : 'Enemy'}</td>
+              <td>{REASON[r.reason] ?? r.reason}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

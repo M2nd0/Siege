@@ -17,7 +17,7 @@ test('local match starts and the canvas is not blank', async ({ page }) => {
   await expect(page.getByTestId('match-phase')).toHaveText(/PREP|COUNTDOWN|BATTLE/, {
     timeout: 30_000,
   });
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expect(page.locator('canvas.scene-canvas')).toHaveCount(1);
   await page.waitForFunction(() => (window.__siege?.state.snapshots ?? 0) > 5);
   // The sim runs: ticks advance, map structures are drawn.
   const t0 = await page.evaluate(() => window.__siege!.state.hud!.tick);
@@ -28,6 +28,21 @@ test('local match starts and the canvas is not blank', async ({ page }) => {
   // Non-blank: many distinct colours on a 16×16 pixel grid.
   const colors = await page.evaluate(() => window.__siege!.sampleColors());
   expect(colors).toBeGreaterThan(20);
+  expect(errors).toEqual([]);
+});
+
+/** P7-5: the local match is played through PREP → BATTLE → ROUND_END with the HUD. */
+test('local match reaches ROUND_END', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('/?dev=local&bot=easy&side=def&fast=1&seed=12');
+  await expect(page.getByTestId('topbar')).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => window.__siege?.state.hud?.phase === 'ROUND_END', null, {
+    timeout: 150_000,
+    polling: 250,
+  });
+  await expect(page.getByTestId('round-end')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

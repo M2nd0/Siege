@@ -2,7 +2,13 @@
  * Ties a `GameSource` to the client state, the renderer, the commander camera and its input.
  * One instance per match view.
  */
-import { CAMERA, getBuiltMap, type BuiltMap } from '@siege/shared';
+import {
+  CAMERA,
+  getBuiltMap,
+  type BuiltMap,
+  type Command,
+  type CommandResult,
+} from '@siege/shared';
 import {
   clampCam,
   initialCam,
@@ -15,12 +21,28 @@ import {
 import { CommanderInput, type CamJump } from '../input/commanderInput';
 import type { GameSource, Unsub, Welcome } from '../net/GameSource';
 import { GameRenderer } from '../render/GameRenderer';
-import { MatchState, type HudInfo } from './MatchState';
+import { Commander } from './Commander';
+import { MatchState } from './MatchState';
+import { projectToScreen } from './selection';
 
 export interface GameClientOptions {
   /** `overview`: fixed overview camera for screenshots (TECH_PLAN P6-3). */
   shot?: string | null;
-  onHud?: (h: HudInfo) => void;
+}
+
+/** Change notification for React (`useSyncExternalStore`). */
+export class UiStore {
+  private cbs = new Set<() => void>();
+  version = 0;
+  subscribe = (cb: () => void): (() => void) => {
+    this.cbs.add(cb);
+    return () => this.cbs.delete(cb);
+  };
+  get = (): number => this.version;
+  bump(): void {
+    this.version++;
+    for (const cb of this.cbs) cb();
+  }
 }
 
 export interface SiegeDebug {
@@ -28,6 +50,9 @@ export interface SiegeDebug {
   cam: () => CamState;
   setCam: (c: Partial<CamState>) => void;
   sampleColors: () => number;
+  commander: () => Commander | null;
+  /** CSS position of a world point on the canvas (e2e clicks). */
+  toScreen: (x: number, y: number, z: number) => { x: number; y: number } | null;
   setFog: (on: boolean) => void;
   entityCount: () => number;
   welcome: Welcome | null;
@@ -46,9 +71,11 @@ declare global {
 
 export class GameClient {
   state: MatchState;
+  readonly ui = new UiStore();
+  commander: Commander | null = null;
+  map: BuiltMap | null = null;
   private renderer: GameRenderer | null = null;
   private input: CommanderInput | null = null;
-  private map: BuiltMap | null = null;
   private cam: CamState = initialCam(128, 128);
   /** Eased camera jump destination. */
   private goal: { x: number; z: number } | null = null;
@@ -57,7 +84,7 @@ export class GameClient {
   private last = 0;
   private closed = false;
   private welcome: Welcome | null = null;
-  private lastHudKey = '';
+  private seen = { state: -1, cmd: -1, at: 0 };
 
   constructor(
     private readonly host: HTMLElement,
@@ -71,13 +98,25 @@ export class GameClient {
     this.unsubs.push(
       this.source.onSnapshot((s) => this.state.applySnapshot(s, performance.now())),
       this.source.onEvents((e) => this.state.applyEvents(e)),
+      this.source.onMatchEnd((m) => this.state.applyMatchEnd(m)),
     );
     const welcome = await this.source.connect();
     if (this.closed) return;
     this.welcome = welcome;
     this.map = getBuiltMap(welcome.mapId);
     this.renderer = new GameRenderer(this.host, this.map);
-    this.input = new CommanderInput(this.renderer.renderer.domElement);
+    const canvas = this.renderer.renderer.domElement;
+    this.input = new CommanderInput(canvas);
+    this.commander = new Commander(
+      canvas,
+      this.renderer,
+      this.state,
+      this.map,
+      (c) => this.send(c),
+      (x, z) => this.focus(x, z),
+    );
+    const cmdr = this.commander;
+    this.input.blockKey = (code) => cmdr.blocksKey(code);
     window.addEventListener('resize', this.onResize);
     if (this.opts.shot === 'overview') {
       const o = CAMERA.overview;
@@ -91,17 +130,39 @@ export class GameClient {
     this.raf = requestAnimationFrame(this.frame);
   }
 
-  private placedInitialCam = false;
+  /** Round whose start view was placed (roles swap every round). */
+  private placedRound = 0;
 
   private initialFor(): void {
-    if (this.placedInitialCam || !this.state.hud || this.opts.shot) return;
-    this.placedInitialCam = true;
+    const hud = this.state.hud;
+    if (!hud || this.opts.shot || this.placedRound === hud.round) return;
+    this.placedRound = hud.round;
+    this.goal = null;
     const def = this.map!.def;
     if (this.state.side === 'ATT') {
       this.cam = { ...initialCam(def.attackerSpawn.x - 20, def.attackerSpawn.z), yaw: Math.PI / 2 };
     } else {
       this.cam = { ...initialCam(def.castleCenter.x + 8, def.castleCenter.z), yaw: -Math.PI / 2 };
     }
+  }
+
+  /** Screenshot mode: no HUD. */
+  get shot(): boolean {
+    return !!this.opts.shot;
+  }
+
+  send(c: Command): Promise<CommandResult> {
+    return this.source.sendCommand(c);
+  }
+
+  /** Eases the camera to a map point (minimap click, group double-tap, wave focus). */
+  focus(x: number, z: number): void {
+    this.goal = { x, z };
+  }
+
+  /** Camera target and yaw (minimap view marker). */
+  camera(): CamState {
+    return { ...this.cam };
   }
 
   private jump(j: CamJump): void {
@@ -116,6 +177,7 @@ export class GameClient {
     this.last = t;
     this.initialFor();
     const size = this.map.size;
+    if (this.input) this.input.enabled = !this.opts.shot && !this.commander?.menuOpen;
     if (this.input?.enabled) {
       const i = this.input.intent();
       const c = this.input.consume();
@@ -142,14 +204,15 @@ export class GameClient {
       if (Math.hypot(this.goal.x - this.cam.x, this.goal.z - this.cam.z) < 0.05) this.goal = null;
     }
     this.renderer.applyCamera(this.cam);
-    this.renderer.render(this.state, performance.now());
-    const hud = this.state.hud;
-    if (hud && this.opts.onHud) {
-      const key = `${hud.phase}|${Math.ceil(hud.phaseTimeLeft)}|${hud.round}|${hud.score}|${hud.side}|${hud.gold}`;
-      if (key !== this.lastHudKey) {
-        this.lastHudKey = key;
-        this.opts.onHud(hud);
-      }
+    const now = performance.now();
+    this.commander?.update(now);
+    this.renderer.render(this.state, now);
+    // React refresh: at once for UI changes, at most 10 Hz for snapshot-driven fields.
+    const cv = this.commander?.version ?? 0;
+    const sv = this.state.version;
+    if (cv !== this.seen.cmd || (sv !== this.seen.state && now - this.seen.at >= 100)) {
+      this.seen = { state: sv, cmd: cv, at: now };
+      this.ui.bump();
     }
     if (window.__siege && !window.__siege.shotReady && this.state.snapshots > 3) {
       window.__siege.shotReady = true;
@@ -171,6 +234,11 @@ export class GameClient {
         this.cam = clampCam({ ...this.cam, ...c }, this.map!.size);
       },
       sampleColors: () => r.sampleColors(),
+      commander: () => this.commander,
+      toScreen: (x, y, z) => {
+        const { w, h } = r.viewSize();
+        return projectToScreen(r.viewProj(), x, y, z, w, h);
+      },
       setFog: (on) => r.fog.setEnabled(on),
       entityCount: () => r.entities.count,
       welcome: this.welcome,
@@ -184,6 +252,7 @@ export class GameClient {
     for (const u of this.unsubs) u();
     window.removeEventListener('resize', this.onResize);
     this.input?.dispose();
+    this.commander?.dispose();
     this.renderer?.dispose();
     this.source.close();
     if (window.__siege?.state === this.state) {
