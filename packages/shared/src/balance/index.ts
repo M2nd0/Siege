@@ -4,7 +4,7 @@
  */
 import { ABILITIES } from './abilities';
 import { BOT } from './bot';
-import { CAMERA, CLIENT, RENDER } from './client';
+import { CAMERA, CLIENT, RENDER, UI } from './client';
 import { COMBAT } from './combat';
 import { ECONOMY, STRUCTURE_BOUNTY_CLASS } from './economy';
 import { FOG } from './fog';
@@ -70,4 +70,5 @@ export const BALANCE = {
   CLIENT,
   CAMERA,
   RENDER,
+  UI,
 } as const;

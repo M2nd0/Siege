@@ -12,13 +12,24 @@ import {
   HemisphereLight,
   PCFShadowMap,
   PerspectiveCamera,
+  Matrix4,
   PointLight,
+  Raycaster,
   Scene,
+  Vector2,
   SRGBColorSpace,
   WebGLRenderer,
   type Material,
+  type Object3D,
 } from 'three';
-import { CAMERA, RENDER, sampleHeight, type BuiltMap } from '@siege/shared';
+import {
+  CAMERA,
+  RENDER,
+  WALLWALK_NONE,
+  sampleHeight,
+  type BuiltMap,
+  type ViewEntity,
+} from '@siege/shared';
 import { camPose, type CamState } from '../camera/commanderCamera';
 import type { MatchState } from '../game/MatchState';
 import { EntityRenderer } from './entities/EntityRenderer';
@@ -27,6 +38,27 @@ import { buildStaticCastle, type StaticCastle } from './world/castle';
 import { buildForest, type Forest } from './world/forest';
 import { buildMoatWater, buildTerrain, waterMaterial } from './world/terrain';
 import { disposeAssetCaches } from '../assets/AssetRegistry';
+import { Overlays } from './overlays';
+
+/** Selection ring radius per entity (m). */
+function ringRadius(e: ViewEntity, size: (e: ViewEntity) => { w: number; d: number }): number {
+  if (e.kind === 'Structure') {
+    const s = size(e);
+    return Math.max(s.w, s.d) * 0.6 + 0.4;
+  }
+  if (e.kind === 'Hero') return 1;
+  if (e.type === 'troll') return 1.6;
+  if (e.type === 'ram' || e.type === 'catapult') return 2.2;
+  if (e.type === 'siegeTower') return 3;
+  return 0.7;
+}
+
+export interface GroundPick {
+  x: number;
+  y: number;
+  z: number;
+  layer: 0 | 1;
+}
 
 export class GameRenderer {
   readonly renderer: WebGLRenderer;
@@ -34,6 +66,8 @@ export class GameRenderer {
   readonly camera: PerspectiveCamera;
   readonly fog: FogOfWar;
   readonly entities: EntityRenderer;
+  readonly overlays: Overlays;
+  private readonly raycaster = new Raycaster();
   private readonly sun: DirectionalLight;
   private readonly forest: Forest;
   private readonly castle: StaticCastle;
@@ -107,6 +141,7 @@ export class GameRenderer {
     }
 
     this.entities = new EntityRenderer(this.scene, map, { patchStructure: patch });
+    this.overlays = new Overlays(this.scene, map);
     this.resize();
   }
 
@@ -144,7 +179,87 @@ export class GameRenderer {
     }
     const samples = state.interp.sample(now);
     this.entities.sync(samples, state.side, this.camera, now, state.lastDamaged);
+    const rings = [];
+    for (const id of this.entities.selected) {
+      const p = this.entities.positionOf(id);
+      const e = state.latest.get(id);
+      if (!p || !e) continue;
+      const r = ringRadius(e, (x) => this.entities.structureSize(x));
+      rings.push({ ...p, r, own: e.side === state.side });
+    }
+    this.overlays.setRings(rings);
+    this.overlays.update(now);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Canvas size in CSS pixels. */
+  viewSize(): { w: number; h: number } {
+    const el = this.renderer.domElement;
+    return { w: el.clientWidth || 1, h: el.clientHeight || 1 };
+  }
+
+  /** Column-major view-projection matrix of the current camera. */
+  viewProj(): ArrayLike<number> {
+    this.camera.updateMatrixWorld();
+    return new Matrix4().multiplyMatrices(
+      this.camera.projectionMatrix,
+      this.camera.matrixWorldInverse,
+    ).elements;
+  }
+
+  private ray(cssX: number, cssY: number): void {
+    const { w, h } = this.viewSize();
+    this.camera.updateMatrixWorld();
+    this.raycaster.setFromCamera(new Vector2((cssX / w) * 2 - 1, 1 - (cssY / h) * 2), this.camera);
+  }
+
+  /**
+   * Ground point under the cursor: the wall-walk surface where the ray crosses it above a
+   * wall-walk cell (layer 1), otherwise the heightfield (iterated plane intersection).
+   */
+  pickGround(cssX: number, cssY: number): GroundPick | null {
+    this.ray(cssX, cssY);
+    const o = this.raycaster.ray.origin;
+    const d = this.raycaster.ray.direction;
+    if (d.y > -1e-4) return null;
+    const map = this.map;
+    const N = map.size;
+    const wh = map.wallWalkHeight;
+    const tw = (wh - o.y) / d.y;
+    if (tw > 0) {
+      const x = o.x + d.x * tw;
+      const z = o.z + d.z * tw;
+      if (x >= 0 && z >= 0 && x < N && z < N) {
+        const c = Math.floor(z) * N + Math.floor(x);
+        if (map.wallWalkOwner[c] !== WALLWALK_NONE) return { x, y: wh, z, layer: 1 };
+      }
+    }
+    let h = 0;
+    let x = o.x;
+    let z = o.z;
+    for (let i = 0; i < 5; i++) {
+      const t = (h - o.y) / d.y;
+      x = o.x + d.x * t;
+      z = o.z + d.z * t;
+      h = sampleHeight(map, Math.max(0, Math.min(N, x)), Math.max(0, Math.min(N, z)));
+    }
+    if (x < 0 || z < 0 || x > N || z > N) return null;
+    return { x, y: h, z, layer: 0 };
+  }
+
+  /** Entity whose drawn mesh is under the cursor. */
+  pickEntity(cssX: number, cssY: number): number | null {
+    this.ray(cssX, cssY);
+    const hits = this.raycaster.intersectObject(this.entities.root, true);
+    for (const h of hits) {
+      let o: Object3D | null = h.object;
+      while (o && o !== this.entities.root) {
+        const id = o.userData.entityId as number | undefined;
+        if (id !== undefined) return id;
+        o = o.parent;
+      }
+    }
+    return null;
   }
 
   /** Renders and counts distinct colours on a pixel grid (e2e "canvas is non-blank"). */
@@ -174,6 +289,7 @@ export class GameRenderer {
 
   dispose(): void {
     this.entities.dispose();
+    this.overlays.dispose();
     this.forest.dispose();
     this.castle.dispose();
     this.fog.dispose();

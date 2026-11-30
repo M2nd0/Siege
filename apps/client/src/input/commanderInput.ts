@@ -35,6 +35,8 @@ export class CommanderInput {
   private dragYaw = 0;
   private jumps: CamJump[] = [];
   enabled = true;
+  /** Keys that must not pan / jump right now (order keys, open menu). */
+  blockKey: (code: string) => boolean = () => false;
   private readonly off: (() => void)[] = [];
 
   constructor(private readonly el: HTMLElement) {
@@ -48,7 +50,7 @@ export class CommanderInput {
       this.off.push(() => target.removeEventListener(type, fn as EventListener, opts));
     };
     on(window, 'keydown', (ev) => {
-      if (isTyping(ev.target)) return;
+      if (isTyping(ev.target) || this.blockKey(ev.code)) return;
       this.held.add(ev.code);
       if (ev.repeat) return;
       if (ev.code === 'Space') this.jumps.push('hero');

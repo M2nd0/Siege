@@ -17,6 +17,8 @@ export const CLIENT = {
   /** Dev `fast=1`: simulation speed and PREP length (TECH_PLAN §15.4). */
   fastSpeed: 4,
   fastPrepSeconds: 5,
+  /** Sim seconds of ROUND_END with `fast=1` (×4 → 6 s real, the overlay stays readable). */
+  fastRoundEndSeconds: 24,
   /** Fog of war shading (§11.3): brightness of never-seen and seen-but-not-visible areas. */
   fogNeverSeenBrightness: 0.12,
   fogSeenBrightness: 0.5,
@@ -42,6 +44,28 @@ export const CAMERA = {
   fovDeg: 50,
   /** Named overview view (`?shot=overview`, parallax `sync-view`). */
   overview: { x: 130, z: 132, height: 120, yawDeg: 0 },
+} as const;
+
+/** Commander UI (TECH_PLAN §11.4, P7). */
+export const UI = {
+  /** A mouse drag longer than this (px) is a box selection, shorter is a click. */
+  boxDragPx: 6,
+  /** Two presses of a group key within this time (ms) focus the camera on the group. */
+  groupDoubleTapMs: 350,
+  /** Click-pick radius around an entity's screen position (px) when no mesh is hit. */
+  pickRadiusPx: 18,
+  /** Shift+click on a buy button buys this many. */
+  shiftBuyCount: 5,
+  /** Announcements and error toasts stay this long (s). */
+  announceSeconds: 5,
+  maxAnnouncements: 5,
+  toastSeconds: 2.5,
+  /** Minimap size (px). */
+  minimapPx: 220,
+  /** Minimap redraws per second. */
+  minimapHz: 5,
+  /** Wall drag-line: max pieces per drag. */
+  maxWallPieces: 40,
 } as const;
 
 /** Rendering (TECH_PLAN §11.3). */

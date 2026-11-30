@@ -219,10 +219,15 @@ export class EntityRenderer {
     return this.recs.size;
   }
 
-  /** World position of a drawn entity (camera focus). */
-  positionOf(id: number): { x: number; z: number } | null {
+  /** World position of a drawn entity (camera focus, selection rings). */
+  positionOf(id: number): { x: number; y: number; z: number } | null {
     const r = this.recs.get(id);
-    return r ? { x: r.obj.position.x, z: r.obj.position.z } : null;
+    return r ? { x: r.obj.position.x, y: r.obj.position.y, z: r.obj.position.z } : null;
+  }
+
+  /** Drawn entity ids (picking). */
+  ids(): IterableIterator<number> {
+    return this.recs.keys();
   }
 
   dispose(): void {

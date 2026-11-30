@@ -380,6 +380,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   "CLIENT": {
     "enemyColor": "number",
     "fastPrepSeconds": "number",
+    "fastRoundEndSeconds": "number",
     "fastSpeed": "number",
     "fogNeverSeenBrightness": "number",
     "fogSeenBrightness": "number",
@@ -1359,6 +1360,18 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "maxSappers": "number",
     "openSpeedMult": "number",
     "undergroundY": "number",
+  },
+  "UI": {
+    "announceSeconds": "number",
+    "boxDragPx": "number",
+    "groupDoubleTapMs": "number",
+    "maxAnnouncements": "number",
+    "maxWallPieces": "number",
+    "minimapHz": "number",
+    "minimapPx": "number",
+    "pickRadiusPx": "number",
+    "shiftBuyCount": "number",
+    "toastSeconds": "number",
   },
   "UNIT_RULES": {
     "ram": {
