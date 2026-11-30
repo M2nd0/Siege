@@ -11,8 +11,19 @@ interface Window {
         score: [number, number];
         gold: number;
         waves: { id: number; unitIds: number[] }[];
+        ownHero: {
+          id: number;
+          alive: boolean;
+          heroMode: boolean;
+          exitIn: number;
+          toggleIn: number;
+        } | null;
       } | null;
-      latest: Map<number, { id: number; type: string; side: string; x: number; z: number }>;
+      latest: Map<
+        number,
+        { id: number; kind: string; type: string; side: string; x: number; z: number }
+      >;
+      ownHero(): { x: number; z: number } | null;
       roundEnd: { round: number; winner: 0 | 1; reason: string } | null;
       roundLog: { round: number; winner: 0 | 1; reason: string }[];
       stagingUnits(): { id: number }[];
@@ -20,6 +31,14 @@ interface Window {
         sample(now: number): { e: { id: number; kind: string }; x: number; z: number }[];
       };
     };
+    commander(): { cmd(c: unknown): Promise<{ ok: boolean }> } | null;
+    hero(): {
+      blend: number;
+      active: boolean;
+      lastWheel: { option: string; ok: boolean; reason?: string } | null;
+      position(): { x: number; y: number; z: number } | null;
+      chooseWheel(option: string): Promise<{ ok: boolean }>;
+    } | null;
     entityCount(): number;
     sampleColors(): number;
     setCam(c: { x?: number; z?: number; height?: number; yaw?: number }): void;

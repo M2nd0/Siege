@@ -267,3 +267,12 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - `pnpm check` passes (347 unit tests); `pnpm e2e` 9/9 pass (with `workers: 2`).
 - Known issues: software WebGL in the dev container runs at ~2 frames/s (HUD on or off), so e2e clicks are slow and P7 specs use normal speed with long timeouts; real-GPU frame time is P16. Ctrl+digit group assignment may be swallowed by the browser (tab switching) in some browsers. Selection is shown as ground rings, not mesh outlines (P12). Unit-type icons are text labels until P12/P15. Wave templates are client-held (lost on reload; P9 reconnect).
 
+### P8 — Hero mode on the client (done, 2026-11-30)
+
+- P8-1: `game/HeroMode.ts`: F enters (3 s cooldown / dead reasons as toasts), camera blends 0.4 s from the commander pose to the eye, pointer lock, 1.5 s exit bar (F cancels), death or server exit blends back. The commander controller is suspended while in hero mode. e2e `P8-1/P8-4`.
+- P8-2: `hero/prediction.ts` (shared controller, replay of unacknowledged inputs, snap > 2 m else 100 ms smoothing) and `hero/clientEnv.ts`. Unit tests: replay after a correction converges to the server position; exact match without disagreement; smoothing and snapping.
+- P8-3: view-model placeholders for the 4 classes (camera children, hidden own hero model), instant local VFX (arc, muzzle, ring, burst) for attack and Q/E/R, floating damage numbers from `damage` events.
+- P8-4: `ui/HeroHud.tsx`: crosshair, HP, ability cooldowns, core bar, gold, phase timer, kill feed, announcements, toasts, no minimap; FOV 80° (archer aim 35°), far plane and fog 70 m.
+- P8-5: hold G / B wheels (`ui/heroNames.ts`, pointer offset picks), `castAbility*` send the crosshair terrain point. e2e `P8-5` (Guards to core).
+- Tests: 3 prediction + 3 hero UI unit tests; `pnpm e2e` hero specs 2/2.
+- Known issues: software WebGL (~1 fps) shortens the apparent exit bar and slows input pacing in e2e; ladders and siege-tower ramps are not predicted; archer bow charge has no draw animation (P12); enemy hero VFX are one generic burst; remappable keys are P14.

@@ -92,6 +92,7 @@ function start(p: LocalParams): void {
   m.setControlledByBot(1, p.bot);
   if (p.autopilot) m.setControlledByBot(ME, p.autopilot);
   m.start();
+  if (p.hero) m.applyCommand(ME, { t: 'pickHero', heroClass: p.hero });
   match = m;
   post([
     MsgType.welcome,

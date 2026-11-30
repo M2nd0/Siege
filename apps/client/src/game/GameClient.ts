@@ -22,6 +22,7 @@ import { CommanderInput, type CamJump } from '../input/commanderInput';
 import type { GameSource, Unsub, Welcome } from '../net/GameSource';
 import { GameRenderer } from '../render/GameRenderer';
 import { Commander } from './Commander';
+import { HeroMode } from './HeroMode';
 import { MatchState } from './MatchState';
 import { projectToScreen } from './selection';
 
@@ -51,6 +52,7 @@ export interface SiegeDebug {
   setCam: (c: Partial<CamState>) => void;
   sampleColors: () => number;
   commander: () => Commander | null;
+  hero: () => HeroMode | null;
   /** CSS position of a world point on the canvas (e2e clicks). */
   toScreen: (x: number, y: number, z: number) => { x: number; y: number } | null;
   setFog: (on: boolean) => void;
@@ -73,6 +75,7 @@ export class GameClient {
   state: MatchState;
   readonly ui = new UiStore();
   commander: Commander | null = null;
+  hero: HeroMode | null = null;
   map: BuiltMap | null = null;
   private renderer: GameRenderer | null = null;
   private input: CommanderInput | null = null;
@@ -97,7 +100,10 @@ export class GameClient {
   async start(): Promise<void> {
     this.unsubs.push(
       this.source.onSnapshot((s) => this.state.applySnapshot(s, performance.now())),
-      this.source.onEvents((e) => this.state.applyEvents(e)),
+      this.source.onEvents((e) => {
+        this.state.applyEvents(e);
+        this.hero?.onEvents(e);
+      }),
       this.source.onMatchEnd((m) => this.state.applyMatchEnd(m)),
     );
     const welcome = await this.source.connect();
@@ -114,6 +120,15 @@ export class GameClient {
       this.map,
       (c) => this.send(c),
       (x, z) => this.focus(x, z),
+    );
+    this.hero = new HeroMode(
+      this.host,
+      this.renderer,
+      this.state,
+      this.map,
+      (c) => this.send(c),
+      (i) => this.source.sendHeroInputs(i),
+      this.commander,
     );
     const cmdr = this.commander;
     this.input.blockKey = (code) => cmdr.blocksKey(code);
@@ -160,6 +175,13 @@ export class GameClient {
     this.goal = { x, z };
   }
 
+  /** CSS position of a world point on the canvas, null behind the camera. */
+  project(x: number, y: number, z: number): { x: number; y: number } | null {
+    if (!this.renderer) return null;
+    const { w, h } = this.renderer.viewSize();
+    return projectToScreen(this.renderer.viewProj(), x, y, z, w, h);
+  }
+
   /** Camera target and yaw (minimap view marker). */
   camera(): CamState {
     return { ...this.cam };
@@ -177,7 +199,8 @@ export class GameClient {
     this.last = t;
     this.initialFor();
     const size = this.map.size;
-    if (this.input) this.input.enabled = !this.opts.shot && !this.commander?.menuOpen;
+    if (this.input)
+      this.input.enabled = !this.opts.shot && !this.commander?.menuOpen && !this.hero?.cameraActive;
     if (this.input?.enabled) {
       const i = this.input.intent();
       const c = this.input.consume();
@@ -203,12 +226,13 @@ export class GameClient {
       );
       if (Math.hypot(this.goal.x - this.cam.x, this.goal.z - this.cam.z) < 0.05) this.goal = null;
     }
-    this.renderer.applyCamera(this.cam);
     const now = performance.now();
+    this.hero?.update(dt, now, this.cam);
+    if (!this.hero?.cameraActive) this.renderer.applyCamera(this.cam);
     this.commander?.update(now);
     this.renderer.render(this.state, now);
     // React refresh: at once for UI changes, at most 10 Hz for snapshot-driven fields.
-    const cv = this.commander?.version ?? 0;
+    const cv = (this.commander?.version ?? 0) + (this.hero?.version ?? 0);
     const sv = this.state.version;
     if (cv !== this.seen.cmd || (sv !== this.seen.state && now - this.seen.at >= 100)) {
       this.seen = { state: sv, cmd: cv, at: now };
@@ -235,6 +259,7 @@ export class GameClient {
       },
       sampleColors: () => r.sampleColors(),
       commander: () => this.commander,
+      hero: () => this.hero,
       toScreen: (x, y, z) => {
         const { w, h } = r.viewSize();
         return projectToScreen(r.viewProj(), x, y, z, w, h);
@@ -252,6 +277,7 @@ export class GameClient {
     for (const u of this.unsubs) u();
     window.removeEventListener('resize', this.onResize);
     this.input?.dispose();
+    this.hero?.dispose();
     this.commander?.dispose();
     this.renderer?.dispose();
     this.source.close();

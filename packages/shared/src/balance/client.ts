@@ -77,3 +77,39 @@ export const RENDER = {
   maxTorchLights: 8,
   fogDensity: 0.0035,
 } as const;
+
+/** Hero mode, first person (TECH_PLAN §8.4, §11.5, §11.6). */
+export const HERO_VIEW = {
+  /** Commander → eye camera blend (s). */
+  blendSeconds: 0.4,
+  /** Field of view (deg); the archer narrows it while aiming (RMB). */
+  fovDeg: 80,
+  archerAimFovDeg: 35,
+  /** Camera far plane and fog distance (m). */
+  viewDistance: 70,
+  /** Mouse sensitivity (rad per px), the settings default. */
+  sensitivity: 0.0022,
+  /** Input batches are sent at most this often (ms; limit 25/s) and carry at most 6 frames. */
+  sendIntervalMs: 45,
+  maxFramesPerRender: 12,
+  /** Prediction: a correction above this snaps (m), below it smooths over `smoothSeconds`. */
+  snapDistance: 2,
+  smoothSeconds: 0.1,
+  /** Wheel: mouse travel (px) from the centre before an option is picked. */
+  wheelDeadzonePx: 40,
+  /** Floating damage numbers and the kill feed (s). */
+  damageNumberSeconds: 0.9,
+  killFeedSeconds: 6,
+  killFeedMax: 5,
+  /** Local VFX lifetime (s). */
+  fxSeconds: 0.35,
+} as const;
+
+/** Hero attack intervals used for the instant local swing / muzzle effect (s). */
+export const HERO_LOCAL_FX = {
+  /** Cast lock after a local ability effect, so one press shows one effect (s). */
+  castLock: 0.3,
+  /** Aim ray: step and maximum range (m). */
+  aimStep: 1,
+  aimRange: 80,
+} as const;

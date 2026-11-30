@@ -85,6 +85,11 @@ const REASONS: Record<string, string> = {
   upgrade: 'Upgrade not available',
   not_found: 'Not found',
   rebuild_blocked: 'Enemies too close',
+  dead: 'Your hero is dead',
+  already: 'Already done',
+  no_units: 'No units to command',
+  ability: 'Ability not available',
+  option: 'Unknown option',
 };
 export const reasonText = (r: string): string => REASONS[r] ?? r.replace(/_/g, ' ');
 
@@ -103,6 +108,8 @@ export class Commander {
   );
   guardSpawn: 'core' | EntityId = 'core';
   menuOpen = false;
+  /** Hero mode owns mouse and keys (TECH_PLAN §11.5): the commander ignores them. */
+  suspended = false;
   scoreboard = false;
   toasts: Toast[] = [];
   /** Bumped on every UI-visible change. */
@@ -130,10 +137,10 @@ export class Commander {
       t.addEventListener(type, fn as EventListener);
       this.off.push(() => t.removeEventListener(type, fn as EventListener));
     };
-    on(el, 'mousedown', (ev) => this.onDown(ev));
-    on(window, 'mousemove', (ev) => this.onMove(ev));
-    on(window, 'mouseup', (ev) => this.onUp(ev));
-    on(el, 'dblclick', (ev) => this.onDouble(ev));
+    on(el, 'mousedown', (ev) => !this.suspended && this.onDown(ev));
+    on(window, 'mousemove', (ev) => !this.suspended && this.onMove(ev));
+    on(window, 'mouseup', (ev) => !this.suspended && this.onUp(ev));
+    on(el, 'dblclick', (ev) => !this.suspended && this.onDouble(ev));
     on(el, 'contextmenu', (ev) => ev.preventDefault());
     on(window, 'keydown', (ev) => this.onKey(ev));
     on(window, 'keyup', (ev) => {
@@ -361,6 +368,7 @@ export class Commander {
   private onKey(ev: KeyboardEvent): void {
     const t = ev.target;
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
+    if (this.suspended && ev.code !== 'Escape' && ev.code !== 'Tab') return;
     if (ev.code === 'Escape') {
       if (this.mode.k !== 'none') this.cancelMode();
       else this.set(() => (this.menuOpen = !this.menuOpen));

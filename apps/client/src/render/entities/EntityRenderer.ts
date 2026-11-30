@@ -87,6 +87,8 @@ export class EntityRenderer {
   private recs = new Map<number, Rec>();
   private mapByKey = new Map<string, MapStructureDef>();
   selected = new Set<number>();
+  /** Entities not drawn (the owner's own hero in first person, TECH_PLAN §11.5). */
+  hidden = new Set<number>();
 
   constructor(
     scene: Scene,
@@ -174,6 +176,7 @@ export class EntityRenderer {
         this.recs.set(e.id, rec);
       }
       const o = rec.obj;
+      o.visible = !this.hidden.has(e.id);
       let y = s.y;
       if (e.flags & ViewFlag.UNDERGROUND) y -= 1.4;
       o.position.set(s.x, y, s.z);
@@ -190,7 +193,7 @@ export class EntityRenderer {
       }
       // HP bar.
       const ago = (now - (lastDamaged.get(e.id) ?? -Infinity)) / 1000;
-      const show = hpBarVisible(e, this.selected.has(e.id), ago);
+      const show = o.visible && hpBarVisible(e, this.selected.has(e.id), ago);
       if (show) {
         if (!rec.bar) {
           rec.bar = makeBar(rec.barWidth, team);

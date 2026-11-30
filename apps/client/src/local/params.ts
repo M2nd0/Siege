@@ -1,10 +1,10 @@
 /**
  * Dev URL parameters (TECH_PLAN §11.2, §15.4):
  * `?dev=local&bot=easy|medium|hard&side=att|def&seed=n&fast=1&latency=ms&jitter=ms&loss=p`
- * `&autopilot=<level>` lets a bot drive the local player too (watch mode), `&shot=overview`
+ * `&hero=knight|archer|mage|thief` picks the local hero at the start, `&autopilot=<level>` lets a bot drive the local player too (watch mode), `&shot=overview`
  * frames the named overview view for screenshots.
  */
-import type { PlayerIdx } from '@siege/shared';
+import { HERO_CLASSES, type HeroClass, type PlayerIdx } from '@siege/shared';
 import type { BotDifficulty } from '@siege/sim';
 import type { NetParams } from './netSim';
 
@@ -17,6 +17,8 @@ export interface LocalParams {
   autopilot: BotDifficulty | null;
   net: NetParams;
   shot: string | null;
+  /** Dev: the local player's hero is picked at the start (e2e skips the short fast PREP). */
+  hero: HeroClass | null;
 }
 
 const LEVELS: readonly BotDifficulty[] = ['easy', 'medium', 'hard'];
@@ -48,5 +50,8 @@ export function parseLocalParams(search: string): LocalParams {
       loss: num(q.get('loss'), 0, 0, 0.5),
     },
     shot: q.get('shot'),
+    hero: (HERO_CLASSES as readonly string[]).includes(q.get('hero') ?? '')
+      ? (q.get('hero') as HeroClass)
+      : null,
   };
 }

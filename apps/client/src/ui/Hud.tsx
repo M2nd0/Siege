@@ -3,6 +3,7 @@ import { AttPanel } from './AttPanel';
 import { useGame } from './context';
 import { DefPanel } from './DefPanel';
 import { Minimap } from './Minimap';
+import { HeroHud } from './HeroHud';
 import { EscMenu, MatchEndOverlay, PrepOverlay, RoundEndOverlay, Scoreboard } from './Overlays';
 import { SelectionPanel } from './SelectionPanel';
 import { Announcements, TopBar } from './TopBar';
@@ -32,6 +33,18 @@ export function Hud() {
       h.phase === 'COUNTDOWN' ||
       h.phase === 'BATTLE' ||
       h.phase === 'OVERTIME');
+  const inHero = !!g.hero?.cameraActive && !g.state.matchEnd;
+  if (inHero) {
+    return (
+      <div className="hud">
+        <HeroHud />
+        <RoundEndOverlay />
+        <MatchEndOverlay />
+        <Scoreboard />
+        <EscMenu />
+      </div>
+    );
+  }
   return (
     <div className="hud">
       <TopBar />

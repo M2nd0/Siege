@@ -133,3 +133,15 @@ needed interpretation. Newest last. Format: `[phase/REQ] decision — reason`.
 - [P7-4] Announcements come from events (phase, wave incoming/sent/repelled, breach, tunnel, reinforcements, ability casts, round end) and are filtered by the viewer's side. UI presentation numbers are in `balance/client.ts` (`UI`).
 - [P7-5] Prep overlay is a compact panel under the top bar (the map stays usable for building). The ATT loadout picker sends `pickAbilities` once two are chosen. MatchEnd shows "Play again" (reloads the same match URL) and "Main menu"; ELO/XP placeholders until P10/P11. The start camera is re-placed every round (roles swap).
 - [P7] e2e runs with `workers: 2`: software WebGL in the container renders ~2 frames/s (with or without the HUD), and every real click waits for a frame; P7 specs have a 150 s timeout.
+
+## [P8 hero mode client] (2026-11-30)
+
+- **Prediction env:** `hero/clientEnv.ts` builds a `HeroEnv` from the static map (terrain, wall-walk, bastion masonry, stairs) plus the structures and enemy units of the newest snapshot. Ladder and siege-tower ramp links are dynamic sim state the client does not have, so the client does not predict them; the server correction (snap above 2 m, else 100 ms smoothing) covers those moments. `@siege/sim` now exports `hero/controller` (pure, no world) so client and server share one controller.
+- **Reconcile:** the server body's dodge timers and button edges are not in snapshots; the client keeps its own timers (rewound by the pending input count) and replays unacknowledged inputs. Statuses (slow/buff) are not predicted, only the stun flag and RMB speed.
+- **Input pacing:** one input frame per 1/60 s of rendered time, at most 12 per rendered frame (low-FPS clients move slower rather than burst); batches of ≤ 6, at most every 45 ms.
+- **Dodge vs sprint:** Shift held sets SPRINT; a release within `HERO.dodgeTapMs` queues one DODGE frame.
+- **Pointer lock:** requested from the F keydown (user gesture); if it fails (headless) the hero is still steered by mouse movement deltas. Losing the lock while in hero mode opens the Esc menu; a click re-locks.
+- **Local VFX:** swing arcs, muzzle flashes, rings and bursts (`render/heroView.ts`) play on the press when the cooldown from the newest snapshot is ready; the Archer's bow effect plays on release. Damage numbers and the kill feed come only from server events. Enemy hero abilities show a small burst from `hero_ability`.
+- **Kill feed:** `death` events carry only an id; types are remembered per round from snapshots. Text is "Your/Enemy <type> fell".
+- **Dev param:** `?hero=<class>` picks the local hero at match start (e2e cannot catch the 1.25 s `fast=1` PREP). e2e hero specs run at normal speed because heroes die within seconds at `fast=1`.
+- **Settings:** the mouse sensitivity default lives in `HERO_VIEW.sensitivity`; `localStorage['siege.sensitivity']` overrides it until the P14 settings screen exists. Key remapping (§11.7) is P14.

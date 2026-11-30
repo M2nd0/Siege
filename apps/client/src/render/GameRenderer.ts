@@ -24,10 +24,12 @@ import {
 } from 'three';
 import {
   CAMERA,
+  HERO_VIEW,
   RENDER,
   WALLWALK_NONE,
   sampleHeight,
   type BuiltMap,
+  type HeroClass,
   type ViewEntity,
 } from '@siege/shared';
 import { camPose, type CamState } from '../camera/commanderCamera';
@@ -39,6 +41,7 @@ import { buildForest, type Forest } from './world/forest';
 import { buildMoatWater, buildTerrain, waterMaterial } from './world/terrain';
 import { disposeAssetCaches } from '../assets/AssetRegistry';
 import { Overlays } from './overlays';
+import { HeroFx, ViewModel } from './heroView';
 
 /** Selection ring radius per entity (m). */
 function ringRadius(e: ViewEntity, size: (e: ViewEntity) => { w: number; d: number }): number {
@@ -73,6 +76,8 @@ export class GameRenderer {
   private readonly castle: StaticCastle;
   private readonly disposables: { dispose(): void }[] = [];
   private fogVersion = -1;
+  readonly fx: HeroFx;
+  private viewModel: ViewModel | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -142,6 +147,8 @@ export class GameRenderer {
 
     this.entities = new EntityRenderer(this.scene, map, { patchStructure: patch });
     this.overlays = new Overlays(this.scene, map);
+    this.fx = new HeroFx(this.scene);
+    this.scene.add(this.camera);
     this.resize();
   }
 
@@ -172,6 +179,79 @@ export class GameRenderer {
     this.sun.target.position.set(p.target.x, 0, p.target.z);
   }
 
+  /**
+   * First-person camera blended from the commander pose (TECH_PLAN §11.5): `blend` 0 = the
+   * commander view, 1 = the hero's eye. FOV, far plane and fog distance follow the blend.
+   */
+  applyHeroCamera(
+    eye: { x: number; y: number; z: number },
+    yaw: number,
+    pitch: number,
+    blend: number,
+    from: CamState,
+    fovDeg: number,
+  ): void {
+    const cp = Math.cos(pitch);
+    const look = {
+      x: eye.x + Math.sin(yaw) * cp * 10,
+      y: eye.y + Math.sin(pitch) * 10,
+      z: eye.z + Math.cos(yaw) * cp * 10,
+    };
+    const ground = sampleHeight(this.map, from.x, from.z);
+    const c = camPose(from, ground);
+    const k = Math.max(0, Math.min(1, blend));
+    const e = k * k * (3 - 2 * k);
+    const lerp = (a: number, b: number): number => a + (b - a) * e;
+    this.camera.position.set(lerp(c.pos.x, eye.x), lerp(c.pos.y, eye.y), lerp(c.pos.z, eye.z));
+    this.camera.lookAt(
+      lerp(c.target.x, look.x),
+      lerp(c.target.y, look.y),
+      lerp(c.target.z, look.z),
+    );
+    this.camera.fov = lerp(CAMERA.fovDeg, fovDeg);
+    this.camera.far = e >= 1 ? HERO_VIEW.viewDistance : 1200;
+    this.camera.updateProjectionMatrix();
+    // Exponential fog reaching ~5 % at the view distance.
+    const heroDensity = Math.sqrt(3) / HERO_VIEW.viewDistance;
+    (this.scene.fog as FogExp2).density = lerp(RENDER.fogDensity, heroDensity);
+    this.applyShadowTarget(this.camera.position.x, this.camera.position.z, 50);
+  }
+
+  /** Back to the commander camera settings. */
+  resetHeroCamera(): void {
+    this.camera.fov = CAMERA.fovDeg;
+    this.camera.far = 1200;
+    this.camera.updateProjectionMatrix();
+    (this.scene.fog as FogExp2).density = RENDER.fogDensity;
+  }
+
+  private applyShadowTarget(x: number, z: number, span: number): void {
+    const s = this.sun.shadow.camera;
+    s.left = -span;
+    s.right = span;
+    s.top = span;
+    s.bottom = -span;
+    s.near = 1;
+    s.far = 400;
+    s.updateProjectionMatrix();
+    this.sun.position.set(x - 90, 140, z + 60);
+    this.sun.target.position.set(x, 0, z);
+  }
+
+  /** Shows the first-person weapon of `heroClass` (null removes it). */
+  setViewModel(heroClass: HeroClass | null): ViewModel | null {
+    if (this.viewModel) {
+      this.viewModel.dispose();
+      this.viewModel = null;
+    }
+    if (heroClass) this.viewModel = new ViewModel(this.camera, heroClass);
+    return this.viewModel;
+  }
+
+  get hasViewModel(): boolean {
+    return this.viewModel !== null;
+  }
+
   render(state: MatchState, now: number): void {
     if (state.fogVersion !== this.fogVersion && state.fogDim > 0) {
       this.fogVersion = state.fogVersion;
@@ -189,6 +269,7 @@ export class GameRenderer {
     }
     this.overlays.setRings(rings);
     this.overlays.update(now);
+    this.fx.update(now);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -290,6 +371,8 @@ export class GameRenderer {
   dispose(): void {
     this.entities.dispose();
     this.overlays.dispose();
+    this.viewModel?.dispose();
+    this.fx.dispose();
     this.forest.dispose();
     this.castle.dispose();
     this.fog.dispose();

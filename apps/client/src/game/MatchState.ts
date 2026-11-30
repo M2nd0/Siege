@@ -6,6 +6,7 @@
  */
 import {
   ABILITIES,
+  HERO_VIEW,
   UI,
   applyFogDelta,
   unsnapEntity,
@@ -98,6 +99,10 @@ export class MatchState {
   /** Camera hotkey X (§11.4): position of the most recent damage to own assets. */
   lastAttacked: { x: number; z: number } | null = null;
   announcements: Announcement[] = [];
+  /** Kill feed of the hero HUD (TECH_PLAN §11.5). */
+  killFeed: Announcement[] = [];
+  /** Type and side of entities seen this round (death events arrive after removal). */
+  private seenTypes = new Map<number, { type: string; side: Side }>();
   roundEnd: RoundEndInfo | null = null;
   matchEnd: MatchEndMsg | null = null;
   /** Rounds won per player for the scoreboard (from `round_end`). */
@@ -126,6 +131,8 @@ export class MatchState {
       this.explored = new Uint8Array(0);
       this.interp.clear();
       this.lastAttacked = null;
+      this.seenTypes.clear();
+      this.killFeed = [];
     }
     if (s.fogFull || this.fog.length !== s.fogDim * s.fogDim) {
       this.fog = new Uint8Array(s.fogDim * s.fogDim);
@@ -147,6 +154,8 @@ export class MatchState {
       const prev = this.latest.get(e.id);
       if (prev && e.hp < prev.hp) this.lastDamaged.set(e.id, now);
       next.set(e.id, e);
+      if (e.kind === 'Unit' || e.kind === 'Hero')
+        this.seenTypes.set(e.id, { type: e.type, side: e.side });
       if (e.type === 'core') core = e;
     }
     for (const id of this.lastDamaged.keys()) if (!next.has(id)) this.lastDamaged.delete(id);
@@ -194,8 +203,10 @@ export class MatchState {
   /** Drops expired announcements. */
   prune(now: number): void {
     const live = this.announcements.filter((a) => now - a.at < UI.announceSeconds * 1000);
-    if (live.length !== this.announcements.length) {
+    const feed = this.killFeed.filter((a) => now - a.at < HERO_VIEW.killFeedSeconds * 1000);
+    if (live.length !== this.announcements.length || feed.length !== this.killFeed.length) {
       this.announcements = live;
+      this.killFeed = feed;
       this.version++;
     }
   }
@@ -219,6 +230,23 @@ export class MatchState {
           else if (ev.phase === 'BATTLE') this.announce('Battle!', 'info', now);
           else if (ev.phase === 'OVERTIME') this.announce('Overtime! Core below 25 %', 'bad', now);
           break;
+        case 'death': {
+          const k = this.seenTypes.get(ev.id);
+          if (!k) break;
+          const mine = k.side === side;
+          const name = k.type.replace(/([A-Z])/g, ' $1').toLowerCase();
+          this.killFeed = [
+            ...this.killFeed.filter((a) => now - a.at < HERO_VIEW.killFeedSeconds * 1000),
+            {
+              id: this.nextAnn++,
+              text: `${mine ? 'Your' : 'Enemy'} ${name} fell`,
+              at: now,
+              tone: (mine ? 'bad' : 'good') as Announcement['tone'],
+            },
+          ].slice(-HERO_VIEW.killFeedMax);
+          this.version++;
+          break;
+        }
         case 'wave_incoming':
           if (side === 'DEF') this.announce(`Wave incoming on ${routeName(ev.route)}`, 'bad', now);
           break;
