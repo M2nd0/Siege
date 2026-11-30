@@ -70,12 +70,12 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P7 — Commander UX: prep, building, waves, HUD
 
-- [ ] **P7-1** Selection (click, box, shift, groups, double-click type) and orders (move, attack, attack-move, stop, hold)
-- [ ] **P7-2** DEF build panel: ghost preview, validity colors, rotate, wall drag-line, place/sell/move in PREP, repair/up…
-- [ ] **P7-3** ATT panel: staging, templates 1–6, route picker with map highlight, target picker, send with cooldown ring,…
-- [ ] **P7-4** Top bar, minimap (click to move), enemy-spent indicator, announcements area, phase timer, score/round/roles
-- [ ] **P7-5** Prep overlay: hero pick strip with tooltips (hidden from the opponent until COUNTDOWN), Ready button, count…
-- [ ] **P7-6** Esc menu with surrender round/match (rules from §5.12, confirm dialogs)
+- [x] **P7-1** Selection (click, box, shift, groups, double-click type) and orders (move, attack, attack-move, stop, hold)
+- [x] **P7-2** DEF build panel: ghost preview, validity colors, rotate, wall drag-line, place/sell/move in PREP, repair/up…
+- [x] **P7-3** ATT panel: staging, templates 1–6, route picker with map highlight, target picker, send with cooldown ring,…
+- [x] **P7-4** Top bar, minimap (click to move), enemy-spent indicator, announcements area, phase timer, score/round/roles
+- [x] **P7-5** Prep overlay: hero pick strip with tooltips (hidden from the opponent until COUNTDOWN), Ready button, count…
+- [x] **P7-6** Esc menu with surrender round/match (rules from §5.12, confirm dialogs)
 
 ## P8 — Hero mode on the client
 
@@ -255,3 +255,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - P6-7: `e2e/local-match.spec.ts` (match starts, ticks advance, canvas non-blank, no console errors; overview screenshot; smoothness under latency). `pnpm e2e` 5/5 pass.
 - Plugins: `parallax-threejs:init` scaffold copied (Deno not installed, copied with `cp -n`); overview view saved in code as `CAMERA.overview` (`?shot=overview`: camera (130, 120, 216.03) → target (130, 0, 132)). CLAUDE.md got the token-budget rules.
 - Known issues: the threejs-devtools-mcp bridge did not connect from the headless container (2 attempts), so `sync-view` could not apply the view at runtime; the persistent named view is the code constant above. Deno-based Parallax tasks (`deno task visual:run` etc.) need Deno installed locally. Fog-of-war edges follow the 2 m visibility cells (slightly stepped). Placeholder stairs are steep blocks. Events reaching the local player are filtered by entity visibility only; P9 defines the authoritative event filter.
+
+### P7 — Commander UX: prep, building, waves, HUD (done, 2026-11-30)
+
+- P7-1: `Commander` controller: LMB click / box (projection in `game/selection.ts`, unit-tested against Three.js) / Shift add-toggle / Ctrl+1..9 groups, 1..9 select, double-tap focus / double-click selects visible own units of a type; RMB move or attack-target, A+LMB attack-move, S stop, H hold. Selection rings, order markers. Manual checklist (headless Chromium + debug handle, real mouse events): box ✓, click ✓, click empty clears ✓, Shift ✓, group set/recall ✓, double-click type ✓, RMB move ✓ (units moved 6 m), H hold ✓ (state HOLD), A attack-move ✓, S stop ✓ (state IDLE).
+- P7-2: DEF panel with all 12 structures (cost, OVERTIME traps only), ghost preview snapped to 1 m with green/red validity (shared `staticPlacement` + overlap with visible entities), R rotate, Shift repeat, RMB cancel, wall drag-line with total cost; selected structure: Repair/Cancel, Upgrade, Sell/Move (PREP), Rebuild (rubble), reinforcement call; guard purchase (Shift ×5) at core or a reinforcement gate. e2e `P7-2` places an arrow tower in PREP.
+- P7-3: ATT panel: unit buttons with staged counts, templates 1–6 (send/save), route picker with a glowing route highlight on the map, target picker (core / nearest / click structure), Send wave with cooldown ring, loadout abilities with target ring (Freeze Wall picks a wall), wave list (select/focus, Redirect, Cancel). Snapshot v3 carries the own wave list. e2e `P7-3` buys and sends a wave.
+- P7-4: top bar (gold, income, core HP with 25 % mark, phase + timer, score, round, role, enemy-spent quarter), minimap 220 px (fog, units, structures, routes, banners, camera box; click/drag moves the camera), announcements from events, error toasts with readable reasons, DEF wave banners with route arrows and tunnel head / exit warning in the world.
+- P7-5: prep panel (hero pick strip with tooltips from the balance numbers, enemy pick hidden until COUNTDOWN, ATT loadout picker, Ready, countdown), RoundEnd and MatchEnd overlays (ELO/XP placeholders), Tab scoreboard. A full local bot match was played to MATCH_END (Defeat 0:2 overlay with the round table). e2e `local match reaches ROUND_END`.
+- P7-6: Esc menu (Resume, Surrender round in BATTLE/OVERTIME, Surrender match from round 2, Leave) with confirm dialogs. e2e `P7-6` surrender → ROUND_END with the opponent's point.
+- `pnpm check` passes (347 unit tests); `pnpm e2e` 9/9 pass (with `workers: 2`).
+- Known issues: software WebGL in the dev container runs at ~2 frames/s (HUD on or off), so e2e clicks are slow and P7 specs use normal speed with long timeouts; real-GPU frame time is P16. Ctrl+digit group assignment may be swallowed by the browser (tab switching) in some browsers. Selection is shown as ground rings, not mesh outlines (P12). Unit-type icons are text labels until P12/P15. Wave templates are client-held (lost on reload; P9 reconnect).
+
