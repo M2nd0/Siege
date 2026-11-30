@@ -14,6 +14,10 @@ export default tseslint.config(
       'test-results/**',
       'playwright-report/**',
       'assets-src/**',
+      // parallax-threejs scaffold (Deno scripts, own toolchain)
+      'lib/**',
+      'scripts/**',
+      'test/visual/**',
     ],
   },
   js.configs.recommended,
