@@ -20,6 +20,8 @@ export interface BotContext {
   /** View from `reactionDelay` ago: what the commander has "noticed" about the enemy. */
   seen: PlayerView;
   tick: number;
+  /** ATT plan rally point for the own hero (null = default objective). */
+  rally: { x: number; z: number } | null;
 }
 
 /** One brain proposes at most one commander command per call. */

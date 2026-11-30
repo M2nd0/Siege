@@ -105,26 +105,20 @@ export class HeroBrain {
         break;
       }
       case 'mostAllies': {
-        const mine = ownUnits(ctx.cur);
-        let best: { e: ViewEntity; n: number } | null = null;
-        for (const e of foes) {
-          const n = mine.filter((u) => dist(u, e) <= 10).length;
-          if (!best || n > best.n || (n === best.n && dist(e, hero) < dist(best.e, hero)))
-            best = { e, n };
-        }
-        if (best) return { kind: 'point', at: { x: best.e.x, z: best.e.z } };
+        const f = this.fightWithMostAllies(ctx, hero, foes);
+        if (f) return f;
         break;
       }
       case 'objective': {
         if (att) {
           const own = ctx.cur.ownHero?.heroClass;
-          // A lured enemy hero outside the walls is the best target.
-          const lured = foes.find((e) => e.kind === 'Hero' && !insideOuterWall(e));
-          if (lured) return { kind: 'target', id: lured.id, at: lured };
           const g = nextGate(v);
+          // A Thief plants its charge once the core is reachable.
           if (own === 'thief' && g?.type === 'core') return { kind: 'target', id: g.id, at: g };
-          if (own !== 'knight' && g?.type === 'map_gate')
-            return { kind: 'point', at: BOT.lurePoint };
+          // Fight beside the army; with nothing to fight, wait at the plan's rally point.
+          const f = this.fightWithMostAllies(ctx, hero, foes);
+          if (f) return f;
+          if (ctx.rally && g?.type === 'map_gate') return { kind: 'point', at: ctx.rally };
           if (g) return { kind: 'target', id: g.id, at: g };
         } else {
           const siege = foes.filter(isSiege).sort((a, b) => dist(a, hero) - dist(b, hero))[0];
@@ -144,6 +138,22 @@ export class HeroBrain {
       return g ? { kind: 'target', id: g.id, at: g } : null;
     }
     return { kind: 'point', at: MAP.defenderSpawn };
+  }
+
+  /** The enemy fighter with the most own units within 10 m (ties: the nearest). */
+  private fightWithMostAllies(
+    ctx: BotContext,
+    hero: ViewEntity,
+    foes: readonly ViewEntity[],
+  ): HeroGoal | null {
+    const mine = ownUnits(ctx.cur);
+    let best: { e: ViewEntity; n: number } | null = null;
+    for (const e of foes) {
+      const n = mine.filter((u) => dist(u, e) <= 10).length;
+      if (!best || n > best.n || (n === best.n && dist(e, hero) < dist(best.e, hero)))
+        best = { e, n };
+    }
+    return best ? { kind: 'point', at: { x: best.e.x, z: best.e.z } } : null;
   }
 
   /** A commander `order` for the AI-controlled hero, when its goal changed or is stale. */

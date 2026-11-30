@@ -32,15 +32,24 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   },
   "BOT": {
     "abilityWaveRadius": "number",
+    "archerFocusRange": "number",
+    "ballistaExtraInfantry": "number",
     "battleGuardGold": "number",
+    "breachDistWeight": "number",
+    "breachUnitWeight": "number",
+    "breachWallPenalty": "number",
+    "catapultCoreRange": "number",
     "catapultTowerCount": "number",
+    "catapultTowerRange": "number",
+    "courtAssaultRange": "number",
+    "feintBuyLead": "number",
     "fightCommitRadius": "number",
     "fireRainRadius": "number",
     "firstWaveDelay": "number",
+    "freezeMinHp": "number",
+    "freezeMinUnits": "number",
+    "gateAssaultRange": "number",
     "guardOrderEvery": "number",
-    "hardPlan": [
-      "number",
-    ],
     "heroLowHp": "number",
     "heroOrderEvery": "number",
     "heroRandomChance": "number",
@@ -48,6 +57,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "idleSendBelowX": "number",
     "invalidBackoff": "number",
     "invalidInARow": "number",
+    "launchMin": "number",
     "levels": {
       "easy": {
         "abilities": "string",
@@ -67,11 +77,9 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         ],
         "battleGuards": "boolean",
         "coreRepairQuiet": "null",
+        "feints": "boolean",
         "fireRainMinEnemies": "number",
-        "guards": {
-          "crossbowman": "number",
-          "footman": "number",
-        },
+        "guards": {},
         "heroPilot": "boolean",
         "heroPrefs": "null",
         "heroTarget": "string",
@@ -80,9 +88,9 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         "loadout": [
           "string",
         ],
-        "mass": "boolean",
         "maxCommandsPerSecond": "number",
         "micro": "boolean",
+        "plans": {},
         "reactionDelay": "number",
         "readyWhenDone": "boolean",
         "repairReserve": "number",
@@ -108,6 +116,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         ],
         "battleGuards": "boolean",
         "coreRepairQuiet": "number",
+        "feints": "boolean",
         "fireRainMinEnemies": "number",
         "guards": {
           "crossbowman": "number",
@@ -128,9 +137,13 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         "loadout": [
           "string",
         ],
-        "mass": "boolean",
         "maxCommandsPerSecond": "number",
         "micro": "boolean",
+        "plans": {
+          "gate": "number",
+          "ladder": "number",
+          "tunnel": "number",
+        },
         "reactionDelay": "number",
         "readyWhenDone": "boolean",
         "repairReserve": "number",
@@ -155,6 +168,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         ],
         "battleGuards": "boolean",
         "coreRepairQuiet": "null",
+        "feints": "boolean",
         "fireRainMinEnemies": "number",
         "guards": {
           "crossbowman": "number",
@@ -175,9 +189,12 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         "loadout": [
           "string",
         ],
-        "mass": "boolean",
         "maxCommandsPerSecond": "number",
         "micro": "boolean",
+        "plans": {
+          "gate": "number",
+          "ladder": "number",
+        },
         "reactionDelay": "number",
         "readyWhenDone": "boolean",
         "repairReserve": "number",
@@ -190,23 +207,16 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "z": "number",
     },
     "mass": {
-      "buyBatch": "number",
-      "feintSlot": "number",
       "lastLaunch": "number",
-      "launchAt": [
-        "number",
-      ],
-      "staging": {
-        "x": "number",
-        "z": "number",
-      },
-      "stagingRadius": "number",
+      "launchGrace": "number",
       "waveUnits": "number",
+      "waves": "number",
     },
     "microEvery": "number",
     "microMaxUnits": "number",
     "microMinUnits": "number",
     "microRadius": "number",
+    "orderMemory": "number",
     "pilot": {
       "bowHold": "number",
       "chargeRange": "number",
@@ -218,12 +228,135 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "stuckSeconds": "number",
       "ultMinEnemies": "number",
     },
+    "plans": {
+      "gate": {
+        "army": {
+          "archer": "number",
+          "ram": "number",
+          "shieldbearer": "number",
+          "swordsman": "number",
+        },
+        "buyUntilBeforeLaunch": "number",
+        "feint": "null",
+        "first": {
+          "route": "string",
+          "units": {
+            "catapult": "number",
+            "shieldbearer": "number",
+          },
+        },
+        "launchAt": "number",
+        "launchFraction": "number",
+        "loadout": [
+          "string",
+        ],
+        "prepArmy": {
+          "swordsman": "number",
+        },
+        "reinforce": {
+          "shieldbearer": "number",
+          "swordsman": "number",
+        },
+        "reinforceRoute": "string",
+        "route": "string",
+        "staging": {
+          "x": "number",
+          "z": "number",
+        },
+      },
+      "ladder": {
+        "army": {
+          "archer": "number",
+          "shieldbearer": "number",
+          "swordsman": "number",
+        },
+        "buyUntilBeforeLaunch": "number",
+        "feint": {
+          "at": "number",
+          "route": "string",
+          "units": {
+            "ladderBearer": "number",
+            "swordsman": "number",
+          },
+        },
+        "first": {
+          "route": "string",
+          "units": {
+            "ram": "number",
+            "shieldbearer": "number",
+          },
+        },
+        "launchAt": "number",
+        "launchFraction": "number",
+        "launchWithFirst": "number",
+        "loadout": [
+          "string",
+        ],
+        "prepArmy": {
+          "swordsman": "number",
+        },
+        "reinforce": {
+          "shieldbearer": "number",
+          "swordsman": "number",
+        },
+        "reinforceRoute": "string",
+        "route": "string",
+        "staging": {
+          "x": "number",
+          "z": "number",
+        },
+      },
+      "tunnel": {
+        "army": {
+          "sapper": "number",
+          "shieldbearer": "number",
+          "swordsman": "number",
+        },
+        "buyUntilBeforeLaunch": "number",
+        "feint": {
+          "at": "number",
+          "route": "string",
+          "units": {
+            "ram": "number",
+            "shieldbearer": "number",
+          },
+        },
+        "first": {
+          "route": "string",
+          "units": {
+            "sapper": "number",
+            "shieldbearer": "number",
+            "swordsman": "number",
+          },
+        },
+        "launchAt": "number",
+        "launchFraction": "number",
+        "loadout": [
+          "string",
+        ],
+        "prepArmy": {},
+        "reinforce": {
+          "shieldbearer": "number",
+          "swordsman": "number",
+        },
+        "reinforceRoute": "string",
+        "route": "string",
+        "staging": {
+          "x": "number",
+          "z": "number",
+        },
+      },
+    },
     "prepSpendFraction": "number",
     "readyBeforeEnd": "number",
     "rebuildClearRadius": "number",
+    "reinforceLastSeconds": "number",
+    "reinforceMin": "number",
+    "stagingRadius": "number",
     "thinkEveryTicks": "number",
     "trollAfterWave": "number",
-    "tunnelMinTimeLeft": "number",
+    "trollSpareGold": "number",
+    "tunnelFeintLead": "number",
   },
   "COMBAT": {
     "bodyCenterHeight": "number",

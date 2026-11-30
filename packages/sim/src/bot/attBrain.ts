@@ -3,21 +3,24 @@ import {
   BOT,
   GLOBAL,
   UNIT_STATS,
+  UnitState,
+  ViewFlag,
   type AttUnitType,
+  type BotPlan,
+  type BotPlanId,
   type BotWavePreset,
   type Command,
   type CommandResult,
   type EntityId,
   type HeroClass,
-  type PlayerView,
+  type RouteId,
   type ViewEntity,
-  UnitState,
-  ViewFlag,
   type WaveTemplate,
 } from '@siege/shared';
 import { secondsToTicks, TICK_DT } from '../time';
 import type { BotContext, Brain } from './context';
 import { chooseHeroClass, enemyCore } from './heroBrain';
+import { MAP } from './perception';
 import {
   bestCluster,
   dist,
@@ -25,32 +28,73 @@ import {
   enemyStructures,
   hasFlag,
   insideKeep,
+  insideOuterWall,
   isRubble,
   isTower,
+  isWallLike,
   outsideMoat,
 } from './perception';
 
-/** The core if reachable through rubble/open gates near `u`, else the next intact gate. */
-function nearestGoal(v: PlayerView, u: ViewEntity): ViewEntity | null {
-  const core = enemyCore(v);
-  if (core && dist(core, u) <= 20) return core;
-  for (const t of ['map_gate', 'map_inner_gate'] as const) {
-    const g = v.entities.find(
-      (e) => e.kind === 'Structure' && e.side === 'DEF' && e.type === t && !isRubble(e),
+type Units = Partial<Record<AttUnitType, number>>;
+type Purpose = 'first' | 'army' | 'feint' | 'reinforce';
+
+/** Tunnel length still to dig from the head (m): along the tunnel polyline to the exit. */
+function remainingTunnel(head: { x: number; z: number }): number {
+  const pts = MAP.tunnelPath;
+  let after = 0;
+  let out = 0;
+  let best = Infinity;
+  for (let i = pts.length - 1; i > 0; i--) {
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    const k = Math.max(
+      0,
+      Math.min(1, ((head.x - a.x) * (b.x - a.x) + (head.z - a.z) * (b.z - a.z)) / (len * len)),
     );
-    if (g) return g;
+    const d = Math.hypot(head.x - (a.x + k * (b.x - a.x)), head.z - (a.z + k * (b.z - a.z)));
+    if (d < best) {
+      best = d;
+      out = after + (1 - k) * len;
+    }
+    after += len;
   }
-  return core;
+  return out;
 }
 
-const presetCost = (p: BotWavePreset): number =>
-  Object.entries(p.units).reduce(
-    (g, [t, n]) => g + UNIT_STATS[t as AttUnitType].cost * (n ?? 0),
-    0,
-  );
+/** Route (R1/R2; R3 needs a sapper) whose polyline passes nearest to `p`. */
+function nearestRoute(p: { x: number; z: number }): RouteId {
+  let best: RouteId = 'R1';
+  let bd = Infinity;
+  for (const r of ['R1', 'R2'] as const) {
+    const pts = MAP.routes[r];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const k = Math.max(
+        0,
+        Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / (len * len)),
+      );
+      const d = Math.hypot(p.x - (a.x + k * (b.x - a.x)), p.z - (a.z + k * (b.z - a.z)));
+      if (d < bd) {
+        bd = d;
+        best = r;
+      }
+    }
+  }
+  return best;
+}
 
-const presetPop = (p: BotWavePreset): number =>
-  Object.entries(p.units).reduce((g, [t, n]) => g + UNIT_STATS[t as AttUnitType].pop * (n ?? 0), 0);
+/** Breach target score: HP, distance, and a penalty for walls (gates are what rams hit). */
+function breachScore(s: ViewEntity, cx: number, cz: number): number {
+  const wall =
+    s.type === 'map_inner_wall' || s.type === 'map_wall_weak' ? BOT.breachWallPenalty : 0;
+  return s.hp + wall + BOT.breachDistWeight * dist(s, { x: cx, z: cz });
+}
+
+const unitsCost = (u: Units): number =>
+  Object.entries(u).reduce((g, [t, n]) => g + UNIT_STATS[t as AttUnitType].cost * (n ?? 0), 0);
 
 const templateOf = (p: BotWavePreset): WaveTemplate => ({
   units: { ...p.units },
@@ -61,47 +105,65 @@ const templateOf = (p: BotWavePreset): WaveTemplate => ({
 const sameTemplate = (a: WaveTemplate | null | undefined, b: WaveTemplate): boolean =>
   !!a && a.route === b.route && JSON.stringify(a.units) === JSON.stringify(b.units);
 
+/** Slow / key units first: they decide when a wave arrives. */
+const BUY_ORDER: readonly AttUnitType[] = [
+  'sapper',
+  'ram',
+  'ladderBearer',
+  'catapult',
+  'siegeTower',
+  'shieldbearer',
+  'archer',
+  'sniper',
+  'swordsman',
+];
+const isKey = (t: AttUnitType): boolean => BUY_ORDER.indexOf(t) <= BUY_ORDER.indexOf('siegeTower');
+
 /**
- * Starting forces for ≈ `prepSpendFraction` of the budget (TECH_PLAN §12.2): the first preset's
- * units, taken round-robin until the next one no longer fits (or the wave is full).
+ * Starting forces for ≈ `prepSpendFraction` of the budget (TECH_PLAN §12.2): the preset's
+ * units, sappers / siege first, then round-robin by the remaining count, until the next one no
+ * longer fits (or the wave is full). Without `fill` the preset is bought at most once.
  */
-export function startingForces(
-  preset: BotWavePreset,
-  budget: number,
-): Partial<Record<AttUnitType, number>> {
-  const seq: AttUnitType[] = [];
+export function startingForces(preset: BotWavePreset, budget: number, fill = true): Units {
   const pool = Object.entries(preset.units).map(([t, n]) => ({ t: t as AttUnitType, n: n ?? 0 }));
+  const seq: AttUnitType[] = [];
   const total = pool.reduce((s, p) => s + p.n, 0);
   for (let i = 0; i < total; i++) {
-    // Sappers first (a tunnel wave needs them), then interleave by the remaining count.
-    pool.sort(
-      (a, b) =>
-        Number(b.t === 'sapper' && b.n > 0) - Number(a.t === 'sapper' && a.n > 0) || b.n - a.n,
-    );
+    pool.sort((a, b) => {
+      const ka = a.n > 0 && isKey(a.t) ? 0 : 1;
+      const kb = b.n > 0 && isKey(b.t) ? 0 : 1;
+      return ka - kb || BUY_ORDER.indexOf(a.t) - BUY_ORDER.indexOf(b.t) || b.n - a.n;
+    });
     const p = pool.find((q) => q.n > 0)!;
     seq.push(p.t);
     p.n--;
   }
-  const out: Partial<Record<AttUnitType, number>> = {};
+  const out: Units = {};
   let spent = 0;
-  let count = 0;
-  for (let i = 0; count < GLOBAL.maxWaveSize; i++) {
+  for (let i = 0, count = 0; count < GLOBAL.maxWaveSize && seq.length > 0; i++) {
+    if (!fill && i >= seq.length) break;
     const t = seq[i % seq.length]!;
-    const c = UNIT_STATS[t].cost;
-    if (spent + c > budget) break;
-    spent += c;
+    if (spent + UNIT_STATS[t].cost > budget) break;
+    spent += UNIT_STATS[t].cost;
     count++;
     out[t] = (out[t] ?? 0) + 1;
   }
   return out;
 }
 
-/** Attacker logic (TECH_PLAN §12.2, §12.3). */
+/**
+ * Attacker logic (TECH_PLAN §12.2, §12.3). Easy sends preset waves. Medium and Hard follow a
+ * plan per round (`BOT.plans`): the first wave (PREP units) goes out at BATTLE + 2 s, the main
+ * army gathers at a staging point and launches to arrive with it (siege and screen first, then
+ * infantry, then archers), Hard adds a feint on another route; reinforcements follow. Micro:
+ * archers and melee groups focus the enemy hero, catapults shoot revealed towers, units inside
+ * the keep stay on the core.
+ */
 export class AttBrain implements Brain {
   private round = -1;
   private hero: HeroClass | null = null;
   private templatesDone = new Set<number>();
-  private buyPlan: { type: AttUnitType; count: number }[] | null = null;
+  private buyPlan: { type: AttUnitType; count: number; p: Purpose }[] | null = null;
   private loadoutDone = false;
   private readySent = false;
   private battleStart = -1;
@@ -109,19 +171,74 @@ export class AttBrain implements Brain {
   private lastWaveTick = -1e9;
   private trollOrdered = new Set<number>();
   private lastFocus = -1e9;
+  private lastArcherFocus = -1e9;
+  private lastCatapult = -1e9;
   private lastIdleSend = -1e9;
-  private launched = 0;
-  private massWaves = 0;
-  private feintSent = false;
   private lastGather = -1e9;
+  private lastGateOrder = -1e9;
+  private orderedAt = new Map<number, number>();
+  private catTarget = new Map<number, number>();
+  private unitTarget = new Map<number, number>();
+  // Plan state (per round).
+  private planId: BotPlanId | null = null;
+  private purpose = new Map<number, Purpose>();
+  private pendingBuy: Purpose | null = null;
+  private firstSent = false;
+  private launched = false;
+  private launchWaves = 0;
+  private feintBought = false;
+  private feintSent = false;
+  private saving = false;
+  private catapultBought = false;
+  private headSample: { rem: number; tick: number; speed: number } | null = null;
+  /** Plans used in attack rounds of this match and whether they won (adaptation). */
+  private history: { plan: BotPlanId; won: boolean }[] = [];
+  private scoreAtStart = 0;
   private heroClassOverride: HeroClass | undefined;
 
   constructor(heroClass?: HeroClass) {
     this.heroClassOverride = heroClass;
   }
 
+  /** Plan of the current round (logs, tests). */
+  currentPlan(): BotPlanId | null {
+    return this.planId;
+  }
+
+  private plan(): BotPlan | null {
+    return this.planId ? BOT.plans[this.planId] : null;
+  }
+
+  /** Rally point for the own hero (Hard objective), or null for the default objective. */
+  rally(ctx: BotContext): { x: number; z: number } | null {
+    // Tunnel plan: the hero waits at the main gate to draw the defence away from the exit.
+    return this.plan()?.route === 'R3' && ctx.cur.side === 'ATT' ? BOT.lurePoint : null;
+  }
+
+  private choosePlan(ctx: BotContext): BotPlanId | null {
+    const weights = Object.entries(ctx.P.plans) as [BotPlanId, number][];
+    if (weights.length === 0) return null;
+    // Adaptive (Hard): plans that already failed in this match are avoided while others remain.
+    const failed = new Set(
+      ctx.P.adaptive ? this.history.filter((h) => !h.won).map((h) => h.plan) : [],
+    );
+    let pool = weights.filter(([id]) => !failed.has(id));
+    if (pool.length === 0) pool = weights;
+    const total = pool.reduce((s, [, w]) => s + w, 0);
+    let r = ctx.rng.next() * total;
+    for (const [id, w] of pool) {
+      r -= w;
+      if (r < 0) return id;
+    }
+    return pool[pool.length - 1]![0];
+  }
+
   private resetRound(ctx: BotContext): void {
-    this.round = ctx.cur.round;
+    const v = ctx.cur;
+    const last = this.history[this.history.length - 1];
+    if (last && this.planId && v.score[v.you] > this.scoreAtStart) last.won = true;
+    this.round = v.round;
+    this.scoreAtStart = v.score[v.you];
     this.hero = this.heroClassOverride ?? chooseHeroClass(ctx, 'ATT');
     this.templatesDone.clear();
     this.buyPlan = null;
@@ -132,16 +249,26 @@ export class AttBrain implements Brain {
     this.lastWaveTick = -1e9;
     this.trollOrdered.clear();
     this.lastFocus = -1e9;
+    this.lastArcherFocus = -1e9;
+    this.lastCatapult = -1e9;
     this.lastIdleSend = -1e9;
-    this.launched = 0;
-    this.massWaves = 0;
-    this.feintSent = false;
     this.lastGather = -1e9;
-  }
-
-  /** Preset slots the bot may use (routes allowed by the difficulty). */
-  private presets(ctx: BotContext): readonly BotWavePreset[] {
-    return ctx.P.attPresets;
+    this.lastGateOrder = -1e9;
+    this.orderedAt.clear();
+    this.catTarget.clear();
+    this.unitTarget.clear();
+    this.purpose.clear();
+    this.pendingBuy = null;
+    this.firstSent = false;
+    this.launched = false;
+    this.launchWaves = 0;
+    this.feintBought = false;
+    this.feintSent = false;
+    this.saving = false;
+    this.catapultBought = false;
+    this.headSample = null;
+    this.planId = v.side === 'ATT' ? this.choosePlan(ctx) : null;
+    if (this.planId) this.history.push({ plan: this.planId, won: false });
   }
 
   next(ctx: BotContext): Command | null {
@@ -153,10 +280,13 @@ export class AttBrain implements Brain {
   }
 
   onResult(cmd: Command, res: CommandResult): void {
-    if (cmd.t !== 'sendWave' || !res.ok) return;
-    // In mass mode the first wave (the staged PREP units on R3) is the digging wave.
-    if (this.wavesSent === 0 && cmd.route === 'R3') this.massWaves = 1;
-    this.wavesSent++;
+    if (cmd.t === 'buyUnits') {
+      if (res.ok && res.ids && this.pendingBuy) {
+        for (const id of res.ids) this.purpose.set(id, this.pendingBuy);
+      }
+      this.pendingBuy = null;
+    }
+    if (cmd.t === 'sendWave' && res.ok) this.wavesSent++;
   }
 
   // ------------------------------------------------------------ PREP
@@ -166,27 +296,45 @@ export class AttBrain implements Brain {
     if (this.hero && v.heroPicks.own !== this.hero) return { t: 'pickHero', heroClass: this.hero };
     if (!this.loadoutDone && ctx.P.abilities !== 'none') {
       this.loadoutDone = true;
-      return { t: 'pickAbilities', a: ctx.P.loadout[0], b: ctx.P.loadout[1] };
+      const lo = ctx.P.abilities === 'both' && this.plan() ? this.plan()!.loadout : ctx.P.loadout;
+      return { t: 'pickAbilities', a: lo[0], b: lo[1] };
     }
-    const presets = this.presets(ctx);
-    for (let i = 0; i < presets.length; i++) {
-      if (this.templatesDone.has(i)) continue;
-      this.templatesDone.add(i);
-      const tpl = templateOf(presets[i]!);
-      if (sameTemplate(v.templates[i], tpl)) continue;
-      return { t: 'saveTemplate', slot: i, template: tpl };
+    const plan = this.plan();
+    if (!plan) {
+      const presets = ctx.P.attPresets;
+      for (let i = 0; i < presets.length; i++) {
+        if (this.templatesDone.has(i)) continue;
+        this.templatesDone.add(i);
+        const tpl = templateOf(presets[i]!);
+        if (sameTemplate(v.templates[i], tpl)) continue;
+        return { t: 'saveTemplate', slot: i, template: tpl };
+      }
     }
     if (!this.buyPlan) {
-      const forces = startingForces(presets[0]!, v.gold * BOT.prepSpendFraction);
-      this.buyPlan = Object.entries(forces).map(([type, count]) => ({
-        type: type as AttUnitType,
-        count: count ?? 0,
-      }));
-      // Diggers first: they are the slowest to reach the staging point.
-      this.buyPlan.sort((a, b) => Number(b.type === 'sapper') - Number(a.type === 'sapper'));
+      // Starting forces: the first wave, then the army core with the rest of the budget.
+      const budget = v.gold * BOT.prepSpendFraction;
+      const first: BotWavePreset = plan
+        ? { units: plan.first.units, route: plan.first.route }
+        : ctx.P.attPresets[0]!;
+      const forces = startingForces(first, budget, !plan);
+      const toList = (u: Units, p: Purpose): { type: AttUnitType; count: number; p: Purpose }[] =>
+        Object.entries(u)
+          .map(([type, count]) => ({ type: type as AttUnitType, count: count ?? 0, p }))
+          .sort((a, b) => BUY_ORDER.indexOf(a.type) - BUY_ORDER.indexOf(b.type));
+      this.buyPlan = toList(forces, 'first');
+      if (plan) {
+        const core = startingForces(
+          { units: plan.prepArmy, route: plan.route },
+          budget - unitsCost(forces),
+        );
+        this.buyPlan.push(...toList(core, 'army'));
+      }
     }
     const buy = this.buyPlan.shift();
-    if (buy) return { t: 'buyUnits', unitType: buy.type, count: buy.count };
+    if (buy) {
+      this.pendingBuy = buy.p;
+      return { t: 'buyUnits', unitType: buy.type, count: buy.count };
+    }
     if (this.readySent || v.ready[v.you]) return null;
     if (ctx.P.readyWhenDone || v.phaseTimeLeft <= BOT.readyBeforeEnd) {
       this.readySent = true;
@@ -197,136 +345,271 @@ export class AttBrain implements Brain {
 
   // ------------------------------------------------------------ BATTLE
 
+  /** Own ATT units not in a wave (trolls and underground units excluded). */
   private idleUnits(ctx: BotContext): ViewEntity[] {
     const v = ctx.cur;
     const inWave = new Set<number>();
     for (const w of v.waves) for (const id of w.unitIds) inWave.add(id);
     return v.entities.filter(
-      (e) => e.side === 'ATT' && e.kind === 'Unit' && !inWave.has(e.id) && e.type !== 'troll',
+      (e) =>
+        e.side === 'ATT' &&
+        e.kind === 'Unit' &&
+        !inWave.has(e.id) &&
+        e.type !== 'troll' &&
+        !hasFlag(e, ViewFlag.UNDERGROUND),
     );
   }
 
+  private elapsed(ctx: BotContext): number {
+    return (ctx.tick - this.battleStart) * TICK_DT;
+  }
+
   private battle(ctx: BotContext): Command | null {
-    const v = ctx.cur;
     if (this.battleStart < 0) this.battleStart = ctx.tick;
-    const ability = this.abilityCommand(ctx);
-    if (ability) return ability;
-    const troll = this.trollCommand(ctx);
-    if (troll) return troll;
-    const micro = ctx.P.micro ? this.microCommand(ctx) : null;
-    if (micro) return micro;
-    const presets = this.presets(ctx);
-    if (ctx.P.mass && this.launched === 0 && this.wavesSent > 0) {
-      const m = this.massCommand(ctx);
-      if (m !== undefined) return m;
-    }
+    return (
+      this.abilityCommand(ctx) ??
+      this.trollCommand(ctx) ??
+      (ctx.P.micro ? this.microCommand(ctx) : null) ??
+      (this.plan() ? this.planCommand(ctx) : this.presetCommand(ctx))
+    );
+  }
+
+  private send(ctx: BotContext, units: readonly ViewEntity[], route: RouteId): Command {
+    this.lastWaveTick = ctx.tick;
+    return {
+      t: 'sendWave',
+      unitIds: units.slice(0, GLOBAL.maxWaveSize).map((u) => u.id),
+      route,
+      target: 'core',
+    };
+  }
+
+  /** Easy: the first wave at BATTLE + 2 s, then preset waves whenever affordable. */
+  private presetCommand(ctx: BotContext): Command | null {
+    const v = ctx.cur;
     if (v.waveCooldown > 0) return null;
+    const presets = ctx.P.attPresets;
     if (this.wavesSent === 0) {
-      if (ctx.tick - this.battleStart < secondsToTicks(BOT.firstWaveDelay)) return null;
-      const idle = this.idleUnits(ctx).slice(0, GLOBAL.maxWaveSize);
+      if (this.elapsed(ctx) < BOT.firstWaveDelay) return null;
+      const idle = this.idleUnits(ctx);
       if (idle.length === 0) {
         this.wavesSent = 1;
         return null;
       }
-      return {
-        t: 'sendWave',
-        unitIds: idle.map((u) => u.id),
-        route: presets[0]!.route,
-        target: 'core',
-      };
+      return this.send(ctx, idle, presets[0]!.route);
     }
-    const slot = this.choosePreset(ctx);
+    const slot = presets.length === 1 ? 0 : this.wavesSent % presets.length;
     const p = presets[slot]!;
-    if (v.gold < presetCost(p)) return null;
-    if (presetPop(p) > GLOBAL.maxAttackerPop) return null;
+    if (v.gold < unitsCost(p.units)) return null;
     this.lastWaveTick = ctx.tick;
     return { t: 'sendWave', templateSlot: slot, route: p.route, target: 'core' };
   }
 
-  /**
-   * Hard tunnel mass (TECH_PLAN §12.2 "combined"): units gather at a staging point before the
-   * tunnel entrance and go in as R3 waves with one sapper each. A single digger keeps the dig
-   * slow, and units entering before the tunnel opens catch up with the head, so every wave
-   * emerges together beside the core. Returns undefined once done (normal wave logic).
-   */
-  private massCommand(ctx: BotContext): Command | null | undefined {
-    const v = ctx.cur;
-    const M = BOT.mass;
-    const own = this.idleUnits(ctx);
-    const staged = own.filter((u) => dist(u, M.staging) <= M.stagingRadius);
-    const elapsed = (ctx.tick - this.battleStart) * TICK_DT;
-    // Wave k of the mass (k = 1 after the staged digging wave).
-    const k = this.massWaves;
-    if (k > M.launchAt.length || elapsed > M.lastLaunch) {
-      this.launched = 1;
-      return undefined;
-    }
-    const sapper = staged.find((u) => u.type === 'sapper');
-    if (
-      sapper &&
-      v.waveCooldown === 0 &&
-      (staged.length >= M.waveUnits || elapsed >= M.launchAt[k - 1]!)
-    ) {
-      const others = staged.filter((u) => u.type !== 'sapper');
-      const group = [sapper, ...others].slice(0, GLOBAL.maxWaveSize);
-      this.massWaves++;
-      return { t: 'sendWave', unitIds: group.map((u) => u.id), route: 'R3', target: 'core' };
-    }
-    // One cheap R2 ladder feint once the tunnel is being dug (template slot 3).
-    const feint = this.presets(ctx)[M.feintSlot];
-    if (!this.feintSent && k >= 1 && feint && v.waveCooldown === 0 && v.gold >= presetCost(feint)) {
-      this.feintSent = true;
-      return { t: 'sendWave', templateSlot: M.feintSlot, route: feint.route, target: 'core' };
-    }
-    // Gather: idle units elsewhere walk to the staging point.
-    const loose = own.filter(
-      (u) => dist(u, M.staging) > M.stagingRadius && u.state === UnitState.IDLE,
-    );
-    if (loose.length > 0 && ctx.tick - this.lastGather >= secondsToTicks(2)) {
-      this.lastGather = ctx.tick;
-      return {
-        t: 'order',
-        unitIds: loose.map((u) => u.id),
-        kind: 'move',
-        point: { x: M.staging.x, z: M.staging.z },
-      };
-    }
-    // Buy the next wave: the type furthest below its share (a sapper first).
-    const have: Partial<Record<AttUnitType, number>> = {};
-    for (const u of own) have[u.type as AttUnitType] = (have[u.type as AttUnitType] ?? 0) + 1;
+  /** Buys the next short unit type of `want` (key units first); 'done' when complete. */
+  private buyToward(
+    ctx: BotContext,
+    want: Units,
+    have: readonly ViewEntity[],
+    purpose: Purpose,
+    batch: number,
+  ): Command | null | 'done' {
+    const count: Partial<Record<string, number>> = {};
+    for (const u of have) count[u.type] = (count[u.type] ?? 0) + 1;
     let pick: AttUnitType | null = null;
     let worst = Infinity;
-    for (const [t, n] of Object.entries(this.presets(ctx)[0]!.units) as [AttUnitType, number][]) {
-      const share = (have[t] ?? 0) / n;
-      if ((have[t] ?? 0) < n && share < worst) {
+    for (const [t, n] of Object.entries(want) as [AttUnitType, number][]) {
+      const c = count[t] ?? 0;
+      if (c >= n) continue;
+      const share = c / n - (isKey(t) ? 1 : 0);
+      if (share < worst) {
         worst = share;
         pick = t;
       }
     }
-    if (!pick) return null;
-    const cost = UNIT_STATS[pick].cost;
-    const count = Math.min(M.buyBatch, Math.floor(v.gold / cost));
-    return count >= 1 ? { t: 'buyUnits', unitType: pick, count } : null;
+    if (!pick) return 'done';
+    const n = Math.min(
+      batch,
+      (want[pick] ?? 0) - (count[pick] ?? 0),
+      Math.floor(ctx.cur.gold / UNIT_STATS[pick].cost),
+    );
+    if (n < 1) return null;
+    this.pendingBuy = purpose;
+    return { t: 'buyUnits', unitType: pick, count: n };
   }
 
-  /** Wave composition (TECH_PLAN §12.2 "ATT wave composition"). */
-  private choosePreset(ctx: BotContext): number {
-    const n = this.presets(ctx).length;
-    if (!ctx.P.adaptive) return n === 1 ? 0 : this.wavesSent % n;
-    // Hard: after the tunnel mass, waves follow `BOT.hardPlan`. Adaptive: tunnel waves only
-    // while they still arrive in time, a ballista → infantry instead of rams, many revealed
-    // towers → a catapult push every third wave.
-    const waveNo = this.wavesSent + 1;
-    const plan = BOT.hardPlan;
-    let slot: number = plan[Math.max(0, this.wavesSent - this.massWaves) % plan.length]!;
-    const presets = this.presets(ctx);
-    if (presets[slot]!.route === 'R3' && ctx.cur.phaseTimeLeft < BOT.tunnelMinTimeLeft) slot = 1;
-    if (slot === 2) {
-      const towers = enemyStructures(ctx.seen).filter((s) => isTower(s) && !isRubble(s));
-      if (towers.length >= BOT.catapultTowerCount && waveNo % 3 === 0) slot = 4;
-      else if (towers.some((t) => t.type === 'ballista')) slot = 1;
+  private planCommand(ctx: BotContext): Command | null {
+    const v = ctx.cur;
+    const plan = this.plan()!;
+    const t = this.elapsed(ctx);
+    const idle = this.idleUnits(ctx);
+    const of = (p: Purpose): ViewEntity[] =>
+      idle.filter((u) => (this.purpose.get(u.id) ?? 'army') === p);
+
+    // 1. First wave: the PREP units on the main route at BATTLE + 2 s.
+    if (!this.firstSent) {
+      if (t < BOT.firstWaveDelay || v.waveCooldown > 0) return null;
+      this.firstSent = true;
+      const first = of('first');
+      if (first.length > 0) return this.send(ctx, first, plan.first.route);
     }
-    return slot;
+    // 2. Feint (Hard): bought ahead, sent at its time on another route.
+    if (ctx.P.feints && plan.feint && !this.feintSent) {
+      const f = plan.feint;
+      const mine = of('feint');
+      this.saving = false;
+      if (!this.feintBought) {
+        if (t >= f.at - BOT.feintBuyLead) {
+          const b = this.buyToward(ctx, f.units, mine, 'feint', 8);
+          if (b === 'done') this.feintBought = true;
+          else if (b) return b;
+          // Not affordable yet: the army waits so the feint goes out on time.
+          else this.saving = true;
+        }
+      } else if (this.feintDue(ctx, t, f.at) && v.waveCooldown === 0 && mine.length > 0) {
+        if (f.route !== 'R3' || mine.some((u) => u.type === 'sapper')) {
+          this.feintSent = true;
+          return this.send(ctx, mine, f.route);
+        }
+      }
+    }
+    // 3. Main army: gather at the staging point, launch with the first wave.
+    if (!this.launched) return this.armyCommand(ctx, plan, of('army'), t);
+    // 4. Reinforcements: leftover army units and reinforcement groups from the deploy zone.
+    const reinf = of('reinforce')
+      .concat(of('army'))
+      .filter((u) => u.x >= BOT.idleSendBelowX);
+    if (reinf.length >= BOT.reinforceMin && v.waveCooldown === 0)
+      return this.send(ctx, reinf, plan.reinforceRoute);
+    if (t < GLOBAL.battleSeconds - BOT.reinforceLastSeconds) {
+      const want: Units = { ...plan.reinforce };
+      // Adaptive (Hard): many revealed towers → a catapult joins the reinforcements.
+      if (ctx.P.adaptive && plan.route !== 'R3') {
+        const towers = enemyStructures(ctx.seen).filter((s) => isTower(s) && !isRubble(s));
+        if (towers.length >= BOT.catapultTowerCount && !this.catapultBought) want.catapult = 1;
+      }
+      const b = this.buyToward(ctx, want, of('reinforce'), 'reinforce', 6);
+      if (b && b !== 'done' && b.t === 'buyUnits' && b.unitType === 'catapult')
+        this.catapultBought = true;
+      if (b && b !== 'done') return b;
+    }
+    return null;
+  }
+
+  /**
+   * Feint timing. Tunnel plan: the feint (a ram on R1) should hit the gate when the tunnel
+   * opens, so it leaves once the observed dig head is `tunnelFeintLead` s from the exit; `at`
+   * is the fallback. Other plans: at `at`.
+   */
+  private feintDue(ctx: BotContext, t: number, at: number): boolean {
+    const tun = ctx.cur.tunnel;
+    if (this.plan()?.route !== 'R3' || !tun || tun.open) return t >= at;
+    const rem = remainingTunnel(tun.head);
+    if (this.headSample && ctx.tick - this.headSample.tick >= secondsToTicks(2)) {
+      const speed = (this.headSample.rem - rem) / ((ctx.tick - this.headSample.tick) * TICK_DT);
+      this.headSample = { rem, tick: ctx.tick, speed };
+    } else if (!this.headSample) this.headSample = { rem, tick: ctx.tick, speed: 0 };
+    const sp = this.headSample.speed;
+    if (sp > 0.1 && rem / sp <= BOT.tunnelFeintLead) return true;
+    return t >= at;
+  }
+
+  private armyCommand(
+    ctx: BotContext,
+    plan: BotPlan,
+    army: ViewEntity[],
+    t: number,
+  ): Command | null {
+    const v = ctx.cur;
+    const staged = army.filter((u) => dist(u, plan.staging) <= BOT.stagingRadius);
+    const tunnel = plan.route === 'R3';
+    const lastCall = tunnel ? BOT.mass.lastLaunch : plan.launchAt + BOT.mass.launchGrace;
+    if (t > lastCall) {
+      this.launched = true;
+      return null;
+    }
+    const wanted = Object.values(plan.army).reduce((a, b) => a + (b ?? 0), 0);
+    const complete = staged.length >= wanted * plan.launchFraction;
+    const lead = plan.launchWithFirst ?? 0;
+    const firstPast =
+      lead > 0 &&
+      v.entities.some((e) => this.purpose.get(e.id) === 'first' && e.x <= plan.staging.x - lead);
+    const enough =
+      tunnel || staged.length >= (this.launchWaves > 0 ? BOT.reinforceMin : BOT.launchMin);
+    const go =
+      (tunnel && this.launchWaves > 0) ||
+      complete ||
+      firstPast ||
+      (t >= plan.launchAt && (enough || t >= plan.launchAt + BOT.mass.launchGrace)) ||
+      (tunnel && staged.length >= BOT.mass.waveUnits);
+    if (go && staged.length > 0 && v.waveCooldown === 0) {
+      if (tunnel) {
+        // Every R3 wave needs a sapper; one digger keeps the dig slow so the army catches up.
+        const sapper = staged.find((u) => u.type === 'sapper');
+        if (sapper) {
+          this.launchWaves++;
+          if (this.launchWaves >= BOT.mass.waves) this.launched = true;
+          const rest = staged.filter((u) => u.type !== 'sapper');
+          return this.send(ctx, [sapper, ...rest], 'R3');
+        }
+      } else {
+        // Siege and screen first, then infantry, then archers.
+        const rank: Partial<Record<string, number>> = {
+          ram: 0,
+          catapult: 0,
+          ladderBearer: 0,
+          shieldbearer: 1,
+          swordsman: 2,
+          archer: 3,
+        };
+        // Ladder bearers go as their own ladder wave: a wave with bearers waits for its ladders,
+        // the main wave breaks the weak wall meanwhile.
+        const bearers = staged.filter((u) => u.type === 'ladderBearer');
+        const group =
+          bearers.length > 0 && bearers.length < staged.length
+            ? bearers
+            : staged
+                .filter((u) => u.type !== 'ladderBearer' || bearers.length === staged.length)
+                .sort((a, b) => (rank[a.type] ?? 2) - (rank[b.type] ?? 2));
+        this.launchWaves++;
+        return this.send(ctx, group, plan.route);
+      }
+    }
+    if (go && staged.length > 0) return null;
+    return this.gather(ctx, plan, army) ?? this.buyArmy(ctx, plan, army);
+  }
+
+  private gather(ctx: BotContext, plan: BotPlan, army: ViewEntity[]): Command | null {
+    const loose = army.filter(
+      (u) => dist(u, plan.staging) > BOT.stagingRadius && u.state === UnitState.IDLE,
+    );
+    if (loose.length === 0 || ctx.tick - this.lastGather < secondsToTicks(2)) return null;
+    this.lastGather = ctx.tick;
+    return {
+      t: 'order',
+      unitIds: loose.map((u) => u.id),
+      kind: 'move',
+      point: { x: plan.staging.x, z: plan.staging.z },
+    };
+  }
+
+  /** Buys the army; adaptive: a catapult once towers are revealed, more infantry vs a ballista. */
+  private buyArmy(ctx: BotContext, plan: BotPlan, army: ViewEntity[]): Command | null {
+    // Units bought later would not reach the staging point in time; a feint is being saved for.
+    if (this.saving || this.elapsed(ctx) > plan.launchAt - plan.buyUntilBeforeLaunch) return null;
+    const want: Units = { ...plan.army };
+    if (ctx.P.adaptive && plan.route !== 'R3') {
+      const towers = enemyStructures(ctx.seen).filter((s) => isTower(s) && !isRubble(s));
+      if (towers.some((s) => s.type === 'ballista'))
+        want.swordsman = (want.swordsman ?? 0) + BOT.ballistaExtraInfantry;
+    }
+    const b = this.buyToward(ctx, want, army, 'army', 4);
+    if (b !== 'done') return b;
+    // Complete: more infantry while staging (two full waves at most).
+    if (army.length >= 2 * GLOBAL.maxWaveSize - 4) return null;
+    const n = Math.min(4, Math.floor(ctx.cur.gold / UNIT_STATS.swordsman.cost));
+    if (n < 1) return null;
+    this.pendingBuy = 'army';
+    return { t: 'buyUnits', unitType: 'swordsman', count: n };
   }
 
   private abilityCommand(ctx: BotContext): Command | null {
@@ -346,11 +629,33 @@ export class AttBrain implements Brain {
           return { t: 'castAbility', ability: 'fireRain', point: { x: c.at.x, z: c.at.z } };
       }
     }
+    // Freeze Wall (Hard): the gate / wall segment the attack is breaking.
     if (
       ctx.P.abilities === 'both' &&
+      ab.loadout.includes('freezeWall') &&
+      ab.readyIn.freezeWall === 0 &&
+      v.gold >= ABILITIES.freezeWall.cost
+    ) {
+      const mine = v.entities.filter((e) => e.side === 'ATT' && e.kind === 'Unit');
+      for (const s of enemyStructures(v)) {
+        if (!isWallLike(s) || isRubble(s) || s.hp < s.maxHp * BOT.freezeMinHp) continue;
+        const near = mine.filter((u) => dist(u, s) <= 6);
+        if (near.length >= BOT.freezeMinUnits || near.some((u) => u.type === 'ram')) {
+          return {
+            t: 'castAbility',
+            ability: 'freezeWall',
+            point: { x: s.x, z: s.z },
+            structureId: s.id as EntityId,
+          };
+        }
+      }
+    }
+    if (
+      ctx.P.abilities === 'both' &&
+      (!this.plan() || this.launched) &&
       ab.loadout.includes('summonTroll') &&
       ab.readyIn.summonTroll === 0 &&
-      v.gold >= ABILITIES.summonTroll.cost &&
+      v.gold >= ABILITIES.summonTroll.cost + BOT.trollSpareGold &&
       ctx.tick - this.lastWaveTick <= secondsToTicks(BOT.trollAfterWave)
     ) {
       const last = v.waves[v.waves.length - 1];
@@ -362,8 +667,9 @@ export class AttBrain implements Brain {
   }
 
   /**
-   * Hard micro: own units near an enemy hero focus it; units left idle outside the deploy
-   * zone (an attack-target order finished) go back at the next gate or the core.
+   * Micro: inside the keep units fight only defenders inside it, else the core; archers and
+   * melee groups focus the enemy hero (then the weakest fighter); catapults shoot revealed
+   * towers; idle units outside the deploy zone go at the next gate once the army launched.
    */
   private microCommand(ctx: BotContext): Command | null {
     const v = ctx.cur;
@@ -372,67 +678,166 @@ export class AttBrain implements Brain {
       (e) =>
         e.side === 'ATT' && e.kind === 'Unit' && e.layer === 0 && !hasFlag(e, ViewFlag.UNDERGROUND),
     );
-    // Core assault (own units inside the keep): fight only defenders inside the keep (heroes
-    // first, then the weakest), otherwise everyone hits the core — never chase out of it.
-    const core = enemyCore(v);
-    const inKeep = mine.filter((u) => insideKeep(u));
-    if (core && inKeep.length >= BOT.microMinUnits) {
-      if (ctx.tick - this.lastFocus < every) return null;
-      this.lastFocus = ctx.tick;
-      const visible = new Set(v.entities.map((e) => e.id));
-      const foes = enemyCombatants(ctx.seen).filter(
-        (e) => visible.has(e.id) && e.layer === 0 && insideKeep(e),
-      );
-      const score = (e: ViewEntity): number => (e.kind === 'Hero' ? -1e6 : 0) + e.hp;
-      const target = foes.sort((a, b) => score(a) - score(b))[0] ?? core;
-      const ids = inKeep
-        .filter((u) => u.type !== 'ram' && u.type !== 'catapult')
-        .sort((a, b) => dist(a, target) - dist(b, target))
-        .slice(0, target === core ? GLOBAL.maxWaveSize : BOT.microMaxUnits)
-        .map((u) => u.id);
-      return { t: 'order', unitIds: ids, kind: 'attackTarget', targetId: target.id as EntityId };
-    }
-    // Focus fire: the weakest enemy fighter near a group of own units.
-    const visibleNow = new Set(v.entities.map((e) => e.id));
-    let best: { e: ViewEntity; near: ViewEntity[] } | null = null;
-    const focusDue = ctx.tick - this.lastFocus >= every;
-    for (const h of focusDue ? enemyCombatants(ctx.seen) : []) {
-      if (!visibleNow.has(h.id) || h.layer !== 0) continue;
-      const near = mine
-        .filter((u) => dist(u, h) <= BOT.microRadius && u.type !== 'ram' && u.type !== 'catapult')
-        .sort((a, b) => dist(a, h) - dist(b, h))
-        .slice(0, BOT.microMaxUnits);
-      if (near.length < BOT.microMinUnits) continue;
-      // Heroes first (they do most of the killing), then the weakest fighter.
-      const score = (e: ViewEntity): number => (e.kind === 'Hero' ? -1e6 : 0) + e.hp;
-      if (!best || score(h) < score(best.e)) best = { e: h, near };
-    }
-    if (best) {
-      this.lastFocus = ctx.tick;
+    const visible = new Set(v.entities.map((e) => e.id));
+    const foes = enemyCombatants(ctx.seen).filter((e) => visible.has(e.id) && e.layer === 0);
+    const score = (e: ViewEntity): number => (e.kind === 'Hero' ? -1e6 : 0) + e.hp;
+    const order = (units: readonly ViewEntity[], target: ViewEntity): Command => {
+      for (const u of units) {
+        this.orderedAt.set(u.id, ctx.tick);
+        this.unitTarget.set(u.id, target.id);
+      }
       return {
         t: 'order',
-        unitIds: best.near.map((u) => u.id),
+        unitIds: units.map((u) => u.id),
         kind: 'attackTarget',
-        targetId: best.e.id as EntityId,
+        targetId: target.id as EntityId,
       };
-    }
-    // Idle units at the tunnel staging point belong to the mass until it has launched.
-    if (ctx.P.mass && this.launched === 0) return null;
-    if (ctx.tick - this.lastIdleSend < every) return null;
-    const idle = mine.filter((u) => u.state === UnitState.IDLE && u.x < BOT.idleSendBelowX);
-    const inWave = new Set<number>();
-    for (const w of v.waves) for (const id of w.unitIds) inWave.add(id);
-    const loose = idle.filter((u) => !inWave.has(u.id)).slice(0, GLOBAL.maxWaveSize);
-    if (loose.length === 0) return null;
-    const goal = nearestGoal(v, loose[0]!);
-    if (!goal) return null;
-    this.lastIdleSend = ctx.tick;
-    return {
-      t: 'order',
-      unitIds: loose.map((u) => u.id),
-      kind: 'attackTarget',
-      targetId: goal.id as EntityId,
     };
+    const plan = this.plan();
+    // Units gathering at the staging point are not touched before the launch; a unit gets at
+    // most one micro order per `microEvery` (rules must not fight over it).
+    const free = (u: ViewEntity): boolean =>
+      (!plan || this.launched || dist(u, plan.staging) > BOT.stagingRadius * 2) &&
+      ctx.tick - (this.orderedAt.get(u.id) ?? -1e9) >= every;
+
+    // Core assault inside the keep: defenders inside it (heroes first), else the core.
+    const core = enemyCore(v);
+    const inKeep = mine.filter((u) => insideKeep(u));
+    const assault = !!core && inKeep.length >= BOT.microMinUnits;
+    if (core && assault && ctx.tick - this.lastFocus >= every) {
+      this.lastFocus = ctx.tick;
+      const target = foes.filter((e) => insideKeep(e)).sort((a, b) => score(a) - score(b))[0];
+      const units = inKeep
+        .filter((u) => u.type !== 'ram' && u.type !== 'catapult')
+        .sort((a, b) => dist(a, target ?? core) - dist(b, target ?? core))
+        .slice(0, target ? BOT.microMaxUnits : GLOBAL.maxWaveSize);
+      return order(units, target ?? core);
+    }
+    // Archers focus the enemy hero.
+    const hero = foes.find((e) => e.kind === 'Hero');
+    if (hero && ctx.tick - this.lastArcherFocus >= every) {
+      const archers = mine.filter(
+        (u) =>
+          u.type === 'archer' &&
+          dist(u, hero) <= BOT.archerFocusRange &&
+          insideKeep(u) === insideKeep(hero) &&
+          free(u),
+      );
+      if (archers.length >= 2) {
+        this.lastArcherFocus = ctx.tick;
+        return order(archers, hero);
+      }
+    }
+    // Catapults: a revealed tower that covers them first, else the core once within range
+    // (stones fly over the walls), else their own target choice.
+    if (ctx.tick - this.lastCatapult >= every) {
+      const towers = enemyStructures(ctx.seen).filter((s) => isTower(s) && !isRubble(s));
+      const lockFree = (u: ViewEntity): boolean =>
+        ctx.tick - (this.orderedAt.get(u.id) ?? -1e9) >= every;
+      for (const c of mine.filter((u) => u.type === 'catapult' && lockFree(u))) {
+        const tw = towers
+          .filter((s) => dist(s, c) <= BOT.catapultTowerRange)
+          .sort((a, b) => dist(a, c) - dist(b, c))[0];
+        const target = tw ?? (core && dist(core, c) <= BOT.catapultCoreRange ? core : null);
+        // Already on it: no new order.
+        if (target && this.catTarget.get(c.id) !== target.id) {
+          this.catTarget.set(c.id, target.id);
+          this.lastCatapult = ctx.tick;
+          return order([c], target);
+        }
+      }
+    }
+    // Breach assault: melee units outside the outer wall near the intact main gate, or inside
+    // the outer wall near the keep, attack the nearest gate / keep wall together (every hit
+    // pauses a repair).
+    if (!assault && ctx.tick - this.lastGateOrder >= every) {
+      const melee = mine.filter(
+        (u) => free(u) && (u.type === 'swordsman' || u.type === 'shieldbearer' || u.type === 'ram'),
+      );
+      const outside = melee.filter((u) => !insideOuterWall(u));
+      const court = melee.filter((u) => insideOuterWall(u) && !insideKeep(u));
+      // Rams only break gates (walls take ×0.4 from them).
+      for (const [group, types] of [
+        [outside.filter((u) => u.type === 'ram'), ['map_gate']],
+        [outside.filter((u) => u.type !== 'ram'), ['map_gate', 'map_wall_weak']],
+        [court.filter((u) => u.type === 'ram'), ['map_inner_gate']],
+      ] as const) {
+        if (group.length === 0) continue;
+        const min = group[0]!.type === 'ram' ? 1 : BOT.microMinUnits;
+        if (group.length < min) continue;
+        const candidates = enemyStructures(v).filter(
+          (s) => (types as readonly string[]).includes(s.type) && !isRubble(s),
+        );
+        const range =
+          group[0]!.type === 'ram' || insideOuterWall(group[0]!)
+            ? BOT.courtAssaultRange
+            : BOT.gateAssaultRange;
+        // Units already ordered at a target are left alone for a while.
+        const fresh = (u: ViewEntity, t: ViewEntity): boolean =>
+          !(
+            this.unitTarget.get(u.id) === t.id &&
+            ctx.tick - (this.orderedAt.get(u.id) ?? -1e9) < secondsToTicks(BOT.orderMemory)
+          );
+        // The structure with the most own units in reach (gates preferred, then lower score).
+        let target: ViewEntity | null = null;
+        let near: ViewEntity[] = [];
+        let bestScore = Infinity;
+        for (const c of candidates) {
+          const inReach = group.filter((u) => dist(u, c) <= range);
+          if (inReach.length < min) continue;
+          const cx = inReach.reduce((a, u) => a + u.x, 0) / inReach.length;
+          const cz = inReach.reduce((a, u) => a + u.z, 0) / inReach.length;
+          const score = breachScore(c, cx, cz) - inReach.length * BOT.breachUnitWeight;
+          if (score < bestScore) {
+            bestScore = score;
+            target = c;
+            near = inReach.filter((u) => fresh(u, c));
+          }
+        }
+        if (!target) continue;
+        if (near.length >= min) {
+          this.lastGateOrder = ctx.tick;
+          return order(near.slice(0, GLOBAL.maxWaveSize), target);
+        }
+      }
+    }
+    // Melee focus: the enemy hero, then the weakest fighter, near a group of own units.
+    if (!assault && ctx.tick - this.lastFocus >= every) {
+      let best: { e: ViewEntity; near: ViewEntity[] } | null = null;
+      for (const h of foes) {
+        // Never chase into (or out of) the keep: its walls are in the way.
+        const near = mine
+          .filter(
+            (u) =>
+              insideKeep(u) === insideKeep(h) &&
+              dist(u, h) <= BOT.microRadius &&
+              free(u) &&
+              (u.type === 'swordsman' || u.type === 'shieldbearer' || u.type === 'sapper'),
+          )
+          .sort((a, b) => dist(a, h) - dist(b, h))
+          .slice(0, BOT.microMaxUnits);
+        if (near.length < BOT.microMinUnits) continue;
+        if (!best || score(h) < score(best.e)) best = { e: h, near };
+      }
+      if (best) {
+        this.lastFocus = ctx.tick;
+        return order(best.near, best.e);
+      }
+    }
+    // Idle units outside the deploy zone (an order finished) go at the next gate.
+    if (ctx.tick - this.lastIdleSend < every) return null;
+    const loose = this.idleUnits(ctx)
+      .filter((u) => u.state === UnitState.IDLE && u.x < BOT.idleSendBelowX && free(u))
+      .filter((u) => !plan || this.launched || this.purpose.get(u.id) !== 'army')
+      .slice(0, GLOBAL.maxWaveSize);
+    if (loose.length === 0) return null;
+    this.lastIdleSend = ctx.tick;
+    // As a wave on the nearest route: it joins there and follows FF_ATT_CORE, which leads
+    // through the cheapest wall or gate (attack orders on far structures steer straight).
+    if (v.waveCooldown > 0) return null;
+    const first = loose[0]!;
+    const near = loose.filter((u) => dist(u, first) <= BOT.stagingRadius * 2);
+    return this.send(ctx, near, nearestRoute(first));
   }
 
   /** Summoned trolls join as idle units: send them at the next gate (or the core). */

@@ -163,6 +163,48 @@ describe('BotPlayer (TECH_PLAN §12.1–12.3, P5-1)', () => {
   }, 60_000);
 });
 
+describe('ATT plans (TECH_PLAN §12.2)', () => {
+  it('Hard mixes gate, ladder and tunnel plans with their routes and feints', () => {
+    const seen = new Map<string, Set<string>>();
+    for (let seed = 1; seed <= 16; seed++) {
+      let bot: BotPlayer | null = null;
+      const routes = new Set<string>();
+      const types = new Set<string>();
+      const match = createMatch({
+        seed,
+        firstAttacker: 0,
+        botFactory: (p, d) => {
+          const b = new BotPlayer(p, d, { seed });
+          if (p === 0) bot = b;
+          return b;
+        },
+      });
+      match.setControlledByBot(0, 'hard');
+      match.setControlledByBot(1, 'easy');
+      match.start();
+      // The first 100 s of battle show the plan's waves and units.
+      while (match.phase !== 'BATTLE') match.step();
+      for (let i = 0; i < 2000 && match.phase === 'BATTLE'; i++) {
+        match.step();
+        for (const ev of match.drainEvents()) if (ev.t === 'wave_sent') routes.add(ev.route);
+        for (const e of match.world.entities.values())
+          if (e.kind === 'Unit' && e.side === 'ATT') types.add(e.type);
+      }
+      const plan = (bot as BotPlayer | null)?.plan();
+      expect(plan).not.toBeNull();
+      seen.set(plan!, new Set([...(seen.get(plan!) ?? []), ...routes, ...types]));
+    }
+    expect([...seen.keys()].sort()).toEqual(['gate', 'ladder', 'tunnel']);
+    // Gate: catapults and rams on R1. Ladder: rams on R1 and a ladder wave on R2.
+    // Tunnel: the R3 army with an R1 ram feint.
+    expect([...seen.get('gate')!]).toEqual(expect.arrayContaining(['R1', 'catapult', 'ram']));
+    expect([...seen.get('ladder')!]).toEqual(
+      expect.arrayContaining(['R1', 'R2', 'ram', 'ladderBearer']),
+    );
+    expect([...seen.get('tunnel')!]).toEqual(expect.arrayContaining(['R3', 'R1', 'sapper', 'ram']));
+  }, 180_000);
+});
+
 describe('headless match runner (TECH_PLAN §15.2, P5-2)', () => {
   it('Hard vs Hard runs to MATCH_END in < 20 s of wall time', () => {
     const t0 = performance.now();

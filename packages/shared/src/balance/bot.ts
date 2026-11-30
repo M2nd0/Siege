@@ -12,6 +12,36 @@ export interface BotWavePreset {
   route: RouteId;
 }
 
+/** An ATT plan (TECH_PLAN §12.2): a first wave (PREP units, sent at BATTLE + 2 s), the main
+ * army gathered at a staging point and launched to arrive with the first wave, a feint on
+ * another route and reinforcements on the main route. */
+export type BotPlanId = 'gate' | 'ladder' | 'tunnel';
+export interface BotPlan {
+  /** Main route of the army. */
+  route: RouteId;
+  /** First wave: bought in PREP, sent at BATTLE + 2 s on its route (main push or diversion). */
+  first: { route: RouteId; units: Partial<Record<AttUnitType, number>> };
+  /** Army core bought in PREP with the rest of the starting budget; it gathers at staging. */
+  prepArmy: Partial<Record<AttUnitType, number>>;
+  /** Army composition (including `prepArmy`) gathered at the staging point. */
+  /** No army units are bought later than this many seconds before `launchAt` (walk time). */
+  buyUntilBeforeLaunch: number;
+  army: Partial<Record<AttUnitType, number>>;
+  /** Launch once this fraction of the army is staged (or at `launchAt`). */
+  launchFraction: number;
+  staging: { x: number; z: number };
+  /** Launch the army at this many seconds into the battle (earlier once it is complete)… */
+  launchAt: number;
+  /** …or (if > 0) once a first-wave unit is this far past the staging point along R1 (m). */
+  launchWithFirst?: number;
+  feint: { route: RouteId; units: Partial<Record<AttUnitType, number>>; at: number } | null;
+  /** Hard loadout for this plan (two of the three abilities, §18.1). */
+  loadout: readonly [AbilityId, AbilityId];
+  /** Reinforcement group sent on `reinforceRoute` after the launch. */
+  reinforce: Partial<Record<AttUnitType, number>>;
+  reinforceRoute: RouteId;
+}
+
 export interface BotLevelParams {
   /** Commander decisions use the view from this many seconds ago (§12.2). */
   reactionDelay: number;
@@ -22,8 +52,10 @@ export interface BotLevelParams {
   attPresets: readonly BotWavePreset[];
   /** ATT: presets picked by observed defenses (Hard). */
   adaptive: boolean;
-  /** ATT: stage a mass army in battle and launch it at once (Hard, `BOT.mass`). */
-  mass: boolean;
+  /** ATT plans and their weights (empty = preset waves only, Easy). */
+  plans: Partial<Record<BotPlanId, number>>;
+  /** ATT: send the plan's feint. */
+  feints: boolean;
   /** ATT commander micro: focus enemy heroes near own units, re-send idle units (Hard). */
   micro: boolean;
   /** ATT abilities: never / fireRain only / both loadout abilities timed with waves. */
@@ -77,6 +109,22 @@ export const BOT = {
   fireRainRadius: 8,
   /** Hard: own units within this of the cluster count as "timed with a wave" (m). */
   abilityWaveRadius: 30,
+  /** Hard: Freeze Wall on a wall / gate with this many own units (or a ram) within 6 m and
+   * more than this HP fraction left. */
+  freezeMinUnits: 4,
+  freezeMinHp: 0.3,
+  /** Hard: Summon Troll only with this much gold to spare beyond its cost. */
+  trollSpareGold: 200,
+  /** Micro: melee units within this of an intact gate on their way attack it (m). */
+  gateAssaultRange: 14,
+  /** …inside the outer wall (keep walls / inner gate) and for rams (m). */
+  courtAssaultRange: 32,
+  /** Breach target score: HP + this × distance from the group (m). */
+  breachDistWeight: 40,
+  /** …plus this for wall segments (gates are preferred). */
+  breachWallPenalty: 1000,
+  /** …minus this per own unit in reach. */
+  breachUnitWeight: 100,
   /** Hard: summon the troll within this many seconds after a wave was sent. */
   trollAfterWave: 6,
   /** Hard adaptive: this many revealed towers → catapult waves. */
@@ -87,28 +135,83 @@ export const BOT = {
   /** Micro: at most this many units per focus order; one order per target every n s. */
   microMaxUnits: 24,
   microEvery: 3,
+  /** Micro: a unit ordered at a structure is not re-ordered at it for this long (s). */
+  orderMemory: 10,
   /** Units idle beyond this x (outside the deploy zone) are sent back at the castle. */
   idleSendBelowX: 220,
-  /**
-   * Hard tunnel mass (composition: preset 0; a single sapper keeps the dig slow so that
-   * later waves catch up). The staged PREP units are the digging wave (sent at BATTLE + 2 s);
-   * the next waves gather at the staging point before the tunnel entrance and leave once
-   * `waveUnits` are staged or at `launchAt[i]` seconds into the battle; none after `lastLaunch`.
-   */
+  /** Tunnel plan: an R3 wave leaves the staging point once this many are staged (or at the
+   * plan's launch time), at most `waves` of them, none after `lastLaunch` s; R1/R2 armies may
+   * still launch `launchGrace` s after their launch time. */
   mass: {
-    staging: { x: 158, z: 225 },
-    stagingRadius: 16,
     waveUnits: 22,
-    launchAt: [95, 110],
+    waves: 2,
     lastLaunch: 115,
-    /** Template slot of the cheap R2 ladder feint sent while the tunnel is dug. */
-    feintSlot: 3,
-    buyBatch: 4,
+    launchGrace: 15,
   },
-  /** Hard: tunnel follow-ups only while at least this much battle time is left (s). */
-  tunnelMinTimeLeft: 75,
-  /** Hard: preset slots of the waves after the tunnel mass (repeating). */
-  hardPlan: [1, 2, 1, 2],
+  /** ATT plans (§12.2): army staging, launch timing, feints, reinforcements. */
+  plans: {
+    gate: {
+      route: 'R1',
+      first: { route: 'R1', units: { catapult: 2, shieldbearer: 2 } },
+      prepArmy: { swordsman: 1 },
+      army: { ram: 2, shieldbearer: 4, swordsman: 14, archer: 4 },
+      launchFraction: 0.9,
+      buyUntilBeforeLaunch: 0,
+      staging: { x: 186, z: 128 },
+      launchAt: 70,
+      feint: null,
+      reinforce: { swordsman: 6, shieldbearer: 2 },
+      reinforceRoute: 'R1',
+      loadout: ['freezeWall', 'summonTroll'],
+    },
+    ladder: {
+      route: 'R1',
+      first: { route: 'R1', units: { ram: 2, shieldbearer: 2 } },
+      prepArmy: { swordsman: 4 },
+      army: { shieldbearer: 4, swordsman: 16, archer: 4 },
+      launchFraction: 0.9,
+      buyUntilBeforeLaunch: 0,
+      staging: { x: 186, z: 128 },
+      launchWithFirst: 14,
+      launchAt: 45,
+      feint: { route: 'R2', units: { ladderBearer: 1, swordsman: 2 }, at: 60 },
+      reinforce: { swordsman: 6, shieldbearer: 2 },
+      reinforceRoute: 'R1',
+      loadout: ['freezeWall', 'fireRain'],
+    },
+    tunnel: {
+      route: 'R3',
+      first: { route: 'R3', units: { sapper: 1, swordsman: 18, shieldbearer: 4 } },
+      prepArmy: {},
+      army: { sapper: 2, shieldbearer: 6, swordsman: 30 },
+      launchFraction: 0.8,
+      buyUntilBeforeLaunch: 25,
+      staging: { x: 158, z: 225 },
+      launchAt: 95,
+      feint: { route: 'R1', units: { ram: 1, shieldbearer: 3 }, at: 75 },
+      reinforce: { swordsman: 6, shieldbearer: 2 },
+      reinforceRoute: 'R1',
+      loadout: ['fireRain', 'summonTroll'],
+    },
+  } satisfies Record<BotPlanId, BotPlan>,
+  /** Plans: units gather while within this of the staging point (m); reinforcement group size;
+   * no reinforcements are bought in the last n seconds; extra swordsmen when a ballista is seen. */
+  stagingRadius: 16,
+  reinforceMin: 6,
+  /** Plans: the army launches with at least this many staged (or after `mass.launchGrace`). */
+  launchMin: 14,
+  reinforceLastSeconds: 40,
+  /** Tunnel plan: the R1 feint leaves when the dig head is this many seconds from the exit. */
+  tunnelFeintLead: 65,
+  /** Feint units are bought this many seconds before the feint goes out. */
+  feintBuyLead: 30,
+  ballistaExtraInfantry: 6,
+  /** Micro: archers within this of a visible enemy hero focus it (m). */
+  archerFocusRange: 26,
+  /** Micro: catapults attack revealed towers within this (m), else the core within this (m;
+   * the catapult walks into its 45 m range from the bridge). */
+  catapultTowerRange: 50,
+  catapultCoreRange: 90,
   /** DEF: guards are bought in battle once gold reaches this (beyond the repair reserve). */
   battleGuardGold: 120,
   /** DEF: rebuild needs no ATT unit within this (m) as seen by the bot. */
@@ -150,15 +253,16 @@ export const BOT = {
       attRoutes: ['R1'],
       attPresets: [STANDARD],
       adaptive: false,
+      plans: {},
+      feints: false,
       micro: false,
-      mass: false,
       abilities: 'none',
       loadout: ['fireRain', 'summonTroll'],
       fireRainMinEnemies: 8,
       layout: 'A',
       trapReaction: false,
       adaptRoutes: false,
-      guards: { footman: 4, crossbowman: 2 },
+      guards: {},
       battleGuards: false,
       repairReserve: 0,
       wallRepairBelow: null,
@@ -179,8 +283,9 @@ export const BOT = {
         { units: { ladderBearer: 3, swordsman: 6, archer: 2 }, route: 'R2' },
       ],
       adaptive: false,
-      micro: false,
-      mass: false,
+      plans: { gate: 2, ladder: 1 },
+      feints: true,
+      micro: true,
       abilities: 'fireRain',
       loadout: ['fireRain', 'summonTroll'],
       fireRainMinEnemies: 8,
@@ -212,16 +317,17 @@ export const BOT = {
         { units: { catapult: 1, shieldbearer: 3, swordsman: 6 }, route: 'R1' },
       ],
       adaptive: true,
+      plans: { gate: 1, ladder: 1, tunnel: 2 },
+      feints: true,
       micro: true,
-      mass: true,
       abilities: 'both',
       loadout: ['fireRain', 'summonTroll'],
       fireRainMinEnemies: 5,
       layout: 'C',
       trapReaction: true,
       adaptRoutes: true,
-      guards: { footman: 4, crossbowman: 2 },
-      battleGuards: true,
+      guards: { footman: 2, crossbowman: 2 },
+      battleGuards: false,
       repairReserve: 150,
       wallRepairBelow: 0.6,
       coreRepairQuiet: 3,

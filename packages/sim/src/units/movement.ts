@@ -130,6 +130,15 @@ function steerPath(world: World, u: UnitEntity, speed: number): V {
       break;
     }
   }
+  // Large units cannot enter cells hugging a wall: a node also counts as reached within the
+  // unit's radius of its centre (same layer).
+  while (m.pathIdx < path.length) {
+    const n = path[m.pathIdx]!;
+    if (nav.layerOf(n) !== u.layer) break;
+    const d = Math.hypot(nav.centerX(n) - u.pos.x, nav.centerZ(n) - u.pos.z);
+    if (d > Math.max(0.5, u.radius)) break;
+    m.pathIdx++;
+  }
   if (m.pathIdx >= path.length) {
     m.mode = 'idle';
     m.path = null;

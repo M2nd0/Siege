@@ -4,6 +4,7 @@ import {
   createRng,
   type BotLevel,
   type BotLevelParams,
+  type BotPlanId,
   type Command,
   type CommandResult,
   type HeroClass,
@@ -104,7 +105,9 @@ export class BotPlayer implements BotController {
       cur: view,
       seen,
       tick: nowTick,
+      rally: null,
     };
+    if (view.side === 'ATT') ctx.rally = this.att.rally(ctx);
     this.ctx = ctx;
     const out: BotOutput = { commands: [], heroInputs: [] };
     const inHero = view.ownHero?.heroMode === true;
@@ -137,6 +140,11 @@ export class BotPlayer implements BotController {
     if (!ctx) return;
     this.hero.onResult(cmd, res);
     (ctx.cur.side === 'ATT' ? this.att : this.def).onResult(cmd, res);
+  }
+
+  /** ATT plan of the current round (null when defending or on Easy). */
+  plan(): BotPlanId | null {
+    return this.att.currentPlan();
   }
 
   /** True while backing off after rejected commands (tests, logs). */
