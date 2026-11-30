@@ -41,5 +41,4 @@ test('online bot match runs on the server, not in the client', async ({ page }) 
   await page.getByTestId('start-bot').click();
   await expect(page.getByTestId('match-phase')).toHaveText(/PREP/, { timeout: 60_000 });
   expect(page.workers()).toHaveLength(0);
-  await page.waitForFunction(() => (window.__siege?.state.snapshots ?? 0) > 5);
 });

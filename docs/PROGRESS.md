@@ -93,7 +93,7 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - [x] **P9-4** Private rooms API + UI (create → code, join by code, first-attacker option), room expiry (§9.3)
 - [x] **P9-5** Online bot matches via `/api/bot-match` (BotSetup screen)
 - [x] **P9-6** Reconnect within 30 s with a full snapshot, autopilot during the grace period, loss after 30 s, both-discon…
-- [ ] **P9-7** Deploy to Cloudflare (`pnpm deploy`) with a `README` section on required secrets
+- [x] **P9-7** Deploy to Cloudflare (`pnpm deploy`) with a `README` section on required secrets
 
 ## P10 — Accounts, matchmaking, ELO, stats, leaderboards
 
@@ -288,3 +288,4 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - Overrides recorded in DECISIONS (`[P9 overrides from the user]`): Free plan, low send rates, 10 s / 60 s shutdown, templates persisted on the server and restored on reconnect.
 - Tests: 365 unit tests (new: messages, rate limiter, event filter), e2e `private-room.spec.ts` (2). `pnpm check` passes.
 - Known issues: in-DO tick timing uses `performance.now()`, which is frozen during synchronous CPU in Workers (lower bound; real CPU numbers in P16-2). Guests only (JWT is P10); results are not persisted. Ladders and siege-tower ramps are still not predicted in hero mode.
+- P9-7 (live check, 2026-11-30, `siege.mendo-univesal.workers.dev`, auto-deployed from `main`): `GET /api/health` → `{ok:true,build:"dev"}`; Playwright against the live URL (`E2E_BASE_URL=… npx playwright test e2e/private-room.spec.ts`, two guest browser contexts, headless Chromium through the session proxy): private room created, joined by code, both reached PREP; online bot match reached PREP with no Web Worker in the page. Not done: a check between two physical machines (both clients ran in this container) and `net:smoke` against the live URL (Node's WebSocket cannot use the session proxy). README documents secrets (none needed for P9) and deploy.
