@@ -12,6 +12,7 @@ import {
   type Layer,
   type Rect,
   type UpgradeId,
+  footprintRect,
 } from '@siege/shared';
 import { refund, spend } from '../economy/economy';
 import type { StructureEntity } from '../world/entities';
@@ -25,14 +26,7 @@ const TRAPS: readonly string[] = TRAP_TYPES;
 export const isBuiltType = (t: string): t is BuiltStructureType => BUILT.includes(t);
 export const isTrapType = (t: string): boolean => TRAPS.includes(t);
 
-/** Quarter turns 0..3; the anchor cell is the footprint's min-x / min-z corner. */
-export function footprintRect(type: BuiltStructureType, cx: number, cz: number, rot: number): Rect {
-  const [w, d] = STRUCTURE_STATS[type].footprint;
-  const odd = ((rot % 4) + 4) % 2 === 1;
-  const W = odd ? d : w;
-  const D = odd ? w : d;
-  return { x0: cx, z0: cz, x1: cx + W, z1: cz + D };
-}
+export { footprintRect };
 
 export type PlacementCheck =
   { ok: true; layer: Layer; cells: number[]; rect: Rect } | { ok: false; reason: string };

@@ -4,6 +4,7 @@ import type { BuiltMap, MapDef } from './types';
 
 export * from './types';
 export * from './build';
+export * from './placement';
 export { BLACKFOREST } from './blackforest';
 
 export const MAPS: Record<string, MapDef> = { [BLACKFOREST.id]: BLACKFOREST };
