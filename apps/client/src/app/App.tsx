@@ -1,5 +1,7 @@
 import { GATE_MESSAGE, useDesktopGate } from './desktopGate';
 import { SceneView } from '../render/SceneView';
+import { GameView } from '../render/GameView';
+import { isLocalDev } from '../local/params';
 
 export function App() {
   const desktopOk = useDesktopGate();
@@ -11,6 +13,8 @@ export function App() {
       </div>
     );
   }
+
+  if (isLocalDev(window.location.search)) return <GameView />;
 
   return (
     <>

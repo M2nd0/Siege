@@ -52,3 +52,20 @@ body,
   text-align: center;
   font-size: 22px;
 }
+
+.statusbar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 18px;
+  padding: 6px 16px;
+  background: rgba(10, 12, 16, 0.72);
+  border: 1px solid rgba(232, 228, 218, 0.18);
+  border-radius: 4px;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  user-select: none;
+}

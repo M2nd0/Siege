@@ -12,3 +12,6 @@ assets-src/*
 !assets-src/README.md
 .env
 .env.*
+e2e/artifacts/*
+!e2e/artifacts/overview.png
+.playwright-mcp
