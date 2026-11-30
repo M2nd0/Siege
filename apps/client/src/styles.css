@@ -53,19 +53,418 @@ body,
   font-size: 22px;
 }
 
-.statusbar {
+/* ---------------------------------------------------------------- commander HUD (P7) */
+
+.hud {
   position: absolute;
-  top: 10px;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 13px;
+}
+
+.hud .panel,
+.hud .topbar,
+.hud .minimap,
+.hud .prep,
+.hud .modal,
+.hud .modal-back {
+  pointer-events: auto;
+}
+
+.panel,
+.topbar,
+.prep,
+.modal {
+  background: rgba(12, 14, 18, 0.82);
+  border: 1px solid rgba(232, 228, 218, 0.18);
+  border-radius: 6px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+.topbar {
+  position: absolute;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 18px;
-  padding: 6px 16px;
-  background: rgba(10, 12, 16, 0.72);
-  border: 1px solid rgba(232, 228, 218, 0.18);
+  gap: 16px;
+  align-items: center;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+
+.topbar .gold {
+  color: #ffd36b;
+  font-weight: 600;
+}
+
+.muted {
+  opacity: 0.7;
+}
+
+.core {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.corebar {
+  position: relative;
+  display: inline-block;
+  width: 120px;
+  height: 10px;
+  background: #301818;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.corefill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(#d2584a, #9a2c22);
+}
+
+.coremark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffe08a;
+}
+
+.phase {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.role {
+  padding: 1px 8px;
+  border-radius: 3px;
+}
+
+.role.att {
+  background: rgba(226, 59, 59, 0.35);
+}
+
+.role.def {
+  background: rgba(61, 123, 255, 0.35);
+}
+
+.announce {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.ann {
+  padding: 4px 14px;
   border-radius: 4px;
+  background: rgba(12, 14, 18, 0.75);
   font-size: 15px;
-  letter-spacing: 0.04em;
-  pointer-events: none;
-  user-select: none;
+}
+
+.ann.good {
+  color: #8ef0a4;
+}
+
+.ann.bad {
+  color: #ff9a8a;
+}
+
+.toasts {
+  position: absolute;
+  bottom: 260px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.toast {
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: rgba(120, 30, 24, 0.9);
+}
+
+.minimap {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  border: 1px solid rgba(232, 228, 218, 0.3);
+  border-radius: 4px;
+  background: #111;
+  cursor: crosshair;
+}
+
+.cmdpanel {
+  position: absolute;
+  bottom: 10px;
+  left: 244px;
+  max-width: calc(100vw - 600px);
+  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: flex-start;
+}
+
+.selpanel {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 320px;
+  padding: 8px 10px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 3px;
+}
+
+.grid.units {
+  grid-template-columns: repeat(5, auto);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.row.center {
+  justify-content: center;
+}
+
+.btn {
+  font: inherit;
+  color: #e8e4da;
+  background: rgba(60, 64, 74, 0.9);
+  border: 1px solid rgba(232, 228, 218, 0.25);
+  border-radius: 4px;
+  padding: 3px 7px;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.btn small {
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(90, 96, 110, 0.95);
+}
+
+.btn.active {
+  background: rgba(61, 123, 255, 0.55);
+  border-color: #8fb1ff;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn.poor small {
+  color: #ff9a8a;
+}
+
+.btn.primary {
+  background: rgba(46, 140, 80, 0.9);
+  font-size: 15px;
+  padding: 6px 18px;
+}
+
+.btn.danger {
+  background: rgba(170, 40, 30, 0.9);
+}
+
+.btn.send {
+  flex-direction: row;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sendbox {
+  flex-direction: row;
+  align-items: center;
+}
+
+.ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.15);
+  stroke-width: 3;
+}
+
+.ring-fg {
+  fill: none;
+  stroke: #ffd36b;
+  stroke-width: 3;
+}
+
+.tpl {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.waves {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+.wave {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.wname {
+  cursor: pointer;
+  min-width: 120px;
+}
+
+.hint {
+  flex-basis: 100%;
+  color: #ffd36b;
+}
+
+.ptitle {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.selbox {
+  position: absolute;
+  border: 1px solid #8fb1ff;
+  background: rgba(61, 123, 255, 0.15);
+}
+
+.prep {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.prep-head {
+  font-size: 16px;
+}
+
+.big {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.btn.hero {
+  min-width: 80px;
+  font-size: 14px;
+  padding: 6px 10px;
+}
+
+.tooltip {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+}
+
+.modal-back {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 18px 26px;
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+  text-align: center;
+}
+
+.modal-back .modal {
+  position: static;
+  transform: none;
+}
+
+.modal.wide {
+  min-width: 480px;
+}
+
+.result {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.result.good {
+  color: #8ef0a4;
+}
+
+.result.bad {
+  color: #ff9a8a;
+}
+
+.rounds {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.rounds td,
+.rounds th {
+  padding: 2px 8px;
+  border-bottom: 1px solid rgba(232, 228, 218, 0.15);
+}
+
+select {
+  font: inherit;
+  color: #e8e4da;
+  background: #2a2e36;
+  border: 1px solid rgba(232, 228, 218, 0.25);
+  border-radius: 3px;
 }

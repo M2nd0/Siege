@@ -1,13 +1,22 @@
 /**
  * Client-side copy of the player's view, rebuilt from snapshots (TECH_PLAN §8.3): the
  * interpolation buffer, the fog grid (delta-applied), the explored mask (cells ever seen this
- * round, for the "seen but not visible" shade of §11.3) and the HUD fields.
+ * round, for the "seen but not visible" shade of §11.3), the HUD fields, announcements and the
+ * round / match results.
  */
 import {
+  ABILITIES,
+  UI,
   applyFogDelta,
   unsnapEntity,
+  unsnapOwnHero,
+  type AbilityId,
+  type HeroClass,
+  type MatchEndMsg,
+  type OwnHeroView,
   type Phase,
   type PlayerIdx,
+  type RouteId,
   type Side,
   type Snapshot,
   type ViewEntity,
@@ -20,10 +29,57 @@ export interface HudInfo {
   phaseTimeLeft: number;
   round: number;
   score: [number, number];
+  me: PlayerIdx;
   side: Side;
+  sides: Record<PlayerIdx, Side>;
   gold: number;
+  income: number;
+  /** Own spent fraction 0..1. */
+  spentFraction: number;
+  enemySpentQuarter: 0 | 1 | 2 | 3;
+  ready: [boolean, boolean];
+  heroPicks: { own: HeroClass | null; enemy: HeroClass | null };
+  overtimeUsed: boolean;
+  /** Seconds until the next wave may be sent (ATT). */
+  waveCooldown: number;
+  banners: { waveId: number; route: RouteId; x: number; z: number }[];
+  tunnel: { x: number; z: number; open: boolean; exitWarning: boolean } | null;
+  /** ATT loadout with seconds until each ability is ready. */
+  abilities: { loadout: AbilityId[]; readyIn: number[] } | null;
+  ownHero: OwnHeroView | null;
+  waves: { id: number; route: RouteId; paused: boolean; unitIds: number[] }[];
+  coreHp: number;
+  coreMaxHp: number;
   tick: number;
 }
+
+export interface Announcement {
+  id: number;
+  text: string;
+  /** Local time (ms) it was posted. */
+  at: number;
+  tone: 'info' | 'good' | 'bad';
+}
+
+export interface RoundEndInfo {
+  round: number;
+  winner: PlayerIdx;
+  reason: string;
+}
+
+const ROUTE_NAMES: Record<RouteId, string> = {
+  R1: 'R1 Main Gate',
+  R2: 'R2 West Wall',
+  R3: 'R3 Tunnel',
+};
+export const routeName = (r: RouteId): string => ROUTE_NAMES[r];
+
+const ABILITY_NAMES: Record<AbilityId, string> = {
+  fireRain: 'Fire Rain',
+  freezeWall: 'Freeze Wall',
+  summonTroll: 'Summon Troll',
+};
+export const abilityName = (a: AbilityId): string => ABILITY_NAMES[a];
 
 export class MatchState {
   readonly interp: InterpolationBuffer;
@@ -41,8 +97,16 @@ export class MatchState {
   lastDamaged = new Map<number, number>();
   /** Camera hotkey X (§11.4): position of the most recent damage to own assets. */
   lastAttacked: { x: number; z: number } | null = null;
+  announcements: Announcement[] = [];
+  roundEnd: RoundEndInfo | null = null;
+  matchEnd: MatchEndMsg | null = null;
+  /** Rounds won per player for the scoreboard (from `round_end`). */
+  roundLog: RoundEndInfo[] = [];
   snapshots = 0;
+  /** Bumped on every snapshot, event batch or match end (UI refresh). */
+  version = 0;
   private round = 0;
+  private nextAnn = 1;
 
   constructor(tickMs: number) {
     this.interp = new InterpolationBuffer(tickMs);
@@ -54,6 +118,7 @@ export class MatchState {
 
   applySnapshot(s: Snapshot, now: number): void {
     this.snapshots++;
+    this.version++;
     this.me = s.you;
     if (s.round !== this.round) {
       // New round = new world (DECISIONS P3-1): forget the explored area and interpolation.
@@ -77,34 +142,139 @@ export class MatchState {
     for (let i = 0; i < this.fog.length; i++) if (this.fog[i]) this.explored[i] = 1;
     const ents = s.entities.map(unsnapEntity);
     const next = new Map<number, ViewEntity>();
+    let core: ViewEntity | null = null;
     for (const e of ents) {
       const prev = this.latest.get(e.id);
       if (prev && e.hp < prev.hp) this.lastDamaged.set(e.id, now);
       next.set(e.id, e);
+      if (e.type === 'core') core = e;
     }
     for (const id of this.lastDamaged.keys()) if (!next.has(id)) this.lastDamaged.delete(id);
     this.latest = next;
     this.interp.push(s.tick, ents, now);
+    if (s.phase === 'PREP') this.roundEnd = null;
     this.hud = {
       phase: s.phase,
       phaseTimeLeft: s.phaseTimeLeft / 10,
       round: s.round,
       score: s.score,
+      me: s.you,
       side: s.sides[s.you],
+      sides: s.sides,
       gold: s.gold,
+      income: s.income,
+      spentFraction: s.spentFraction / 255,
+      enemySpentQuarter: s.enemySpentQuarter,
+      ready: s.ready,
+      heroPicks: s.heroPicks,
+      overtimeUsed: s.overtimeUsed,
+      waveCooldown: s.waveCooldown / 10,
+      banners: s.banners.map((b) => ({ ...b, x: b.x / 100, z: b.z / 100 })),
+      tunnel: s.tunnel ? { ...s.tunnel, x: s.tunnel.x / 100, z: s.tunnel.z / 100 } : null,
+      abilities: s.abilities
+        ? { loadout: s.abilities.loadout, readyIn: s.abilities.readyIn.map((d) => d / 10) }
+        : null,
+      ownHero: s.ownHero ? unsnapOwnHero(s.ownHero, s.heroAck) : null,
+      waves: s.waves,
+      coreHp: core?.hp ?? 0,
+      coreMaxHp: core?.maxHp ?? 1,
       tick: s.tick,
     };
   }
 
-  /** Records damage to own structures/core (DEF) or own units (ATT) for the X hotkey. */
-  applyEvents(events: readonly SimEvent[]): void {
-    for (const ev of events) {
-      if (ev.t !== 'damage') continue;
-      const e = this.latest.get(ev.id);
-      if (!e || e.side !== this.side) continue;
-      const own = this.side === 'DEF' ? e.kind === 'Structure' : e.kind === 'Unit';
-      if (own) this.lastAttacked = { x: ev.x, z: ev.z };
+  /** Posts a line to the announcements area (TECH_PLAN §11.4). */
+  announce(text: string, tone: Announcement['tone'] = 'info', now = performance.now()): void {
+    this.announcements = [
+      ...this.announcements.filter((a) => now - a.at < UI.announceSeconds * 1000),
+      { id: this.nextAnn++, text, at: now, tone },
+    ].slice(-UI.maxAnnouncements);
+    this.version++;
+  }
+
+  /** Drops expired announcements. */
+  prune(now: number): void {
+    const live = this.announcements.filter((a) => now - a.at < UI.announceSeconds * 1000);
+    if (live.length !== this.announcements.length) {
+      this.announcements = live;
+      this.version++;
     }
+  }
+
+  /**
+   * Events: damage to own assets for the X hotkey (§11.4), announcements, round results.
+   */
+  applyEvents(events: readonly SimEvent[], now = performance.now()): void {
+    const side = this.side;
+    for (const ev of events) {
+      switch (ev.t) {
+        case 'damage': {
+          const e = this.latest.get(ev.id);
+          if (!e || e.side !== side) break;
+          const own = side === 'DEF' ? e.kind === 'Structure' : e.kind === 'Unit';
+          if (own) this.lastAttacked = { x: ev.x, z: ev.z };
+          break;
+        }
+        case 'phase':
+          if (ev.phase === 'PREP') this.announce(`Round ${ev.round} — prepare`, 'info', now);
+          else if (ev.phase === 'BATTLE') this.announce('Battle!', 'info', now);
+          else if (ev.phase === 'OVERTIME') this.announce('Overtime! Core below 25 %', 'bad', now);
+          break;
+        case 'wave_incoming':
+          if (side === 'DEF') this.announce(`Wave incoming on ${routeName(ev.route)}`, 'bad', now);
+          break;
+        case 'wave_sent':
+          if (side === 'ATT')
+            this.announce(`Wave sent (${ev.size}) on ${routeName(ev.route)}`, 'info', now);
+          break;
+        case 'wave_repelled':
+          this.announce(
+            side === 'DEF' ? 'Wave repelled' : 'Wave lost',
+            side === 'DEF' ? 'good' : 'bad',
+            now,
+          );
+          break;
+        case 'breach':
+          this.announce(
+            side === 'ATT' ? 'Wall breached!' : 'Our wall is breached!',
+            side === 'ATT' ? 'good' : 'bad',
+            now,
+          );
+          break;
+        case 'tunnel_detected':
+          if (side === 'DEF') this.announce('Tunnel detected!', 'bad', now);
+          break;
+        case 'tunnel_open':
+          if (side === 'ATT') this.announce('Tunnel open', 'good', now);
+          else if (this.hud?.tunnel) this.announce('The tunnel broke through!', 'bad', now);
+          break;
+        case 'reinforcements':
+          if (side === 'DEF') this.announce(`Reinforcements: ${ev.count} footmen`, 'good', now);
+          break;
+        case 'ability':
+          this.announce(
+            side === 'ATT'
+              ? `${abilityName(ev.ability)} cast`
+              : `Enemy casts ${abilityName(ev.ability)}!`,
+            side === 'ATT' ? 'info' : 'bad',
+            now,
+          );
+          break;
+        case 'round_end': {
+          const info = { round: ev.round, winner: ev.winner, reason: ev.reason };
+          this.roundEnd = info;
+          this.roundLog = [...this.roundLog.filter((r) => r.round !== ev.round), info];
+          this.version++;
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  }
+
+  applyMatchEnd(m: MatchEndMsg): void {
+    this.matchEnd = m;
+    this.version++;
   }
 
   /** Own hero position, if alive and in view. */
@@ -117,4 +287,19 @@ export class MatchState {
     for (const e of this.latest.values()) if (e.type === 'core') return e;
     return null;
   }
+
+  /** ATT staging group: own idle units that are not in a wave (TECH_PLAN §5.7). */
+  stagingUnits(): ViewEntity[] {
+    if (this.side !== 'ATT' || !this.hud) return [];
+    const inWave = new Set<number>();
+    for (const w of this.hud.waves) for (const id of w.unitIds) inWave.add(id);
+    const out: ViewEntity[] = [];
+    for (const e of this.latest.values()) {
+      if (e.kind === 'Unit' && e.side === 'ATT' && !inWave.has(e.id) && e.type !== 'troll')
+        out.push(e);
+    }
+    return out;
+  }
 }
+
+export const ABILITY_COST = (a: AbilityId): number => ABILITIES[a].cost;
