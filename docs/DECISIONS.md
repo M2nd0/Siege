@@ -145,3 +145,7 @@ needed interpretation. Newest last. Format: `[phase/REQ] decision — reason`.
 - **Kill feed:** `death` events carry only an id; types are remembered per round from snapshots. Text is "Your/Enemy <type> fell".
 - **Dev param:** `?hero=<class>` picks the local hero at match start (e2e cannot catch the 1.25 s `fast=1` PREP). e2e hero specs run at normal speed because heroes die within seconds at `fast=1`.
 - **Settings:** the mouse sensitivity default lives in `HERO_VIEW.sensitivity`; `localStorage['siege.sensitivity']` overrides it until the P14 settings screen exists. Key remapping (§11.7) is P14.
+
+## [Deploy: no [limits] section] (2026-11-30)
+
+- Removed the `[limits] cpu_ms = 300000` section from `apps/server/wrangler.toml`: the Cloudflare account is on the Workers Free plan and deploy failed with error 100328 ("CPU limits are not supported for the Free plan"). The MatchDO tick budget (TECH_PLAN §9.2, ≤ 15 ms average) is unaffected; re-add the section if the account moves to the Workers Paid plan.

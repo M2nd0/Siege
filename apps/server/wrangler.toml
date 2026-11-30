@@ -3,10 +3,6 @@ main = "src/index.ts"
 compatibility_date = "2026-11-27"
 compatibility_flags = ["nodejs_compat"]
 
-# Workers Paid plan: long CPU budget for the authoritative MatchDO tick loop (TECH_PLAN §1).
-[limits]
-cpu_ms = 300000
-
 # Client static assets (Workers Static Assets), SPA fallback to index.html (TECH_PLAN §9.1).
 [assets]
 directory = "../client/dist"
