@@ -149,3 +149,24 @@ needed interpretation. Newest last. Format: `[phase/REQ] decision — reason`.
 ## [Deploy: no [limits] section] (2026-11-30)
 
 - Removed the `[limits] cpu_ms = 300000` section from `apps/server/wrangler.toml`: the Cloudflare account is on the Workers Free plan and deploy failed with error 100328 ("CPU limits are not supported for the Free plan"). The MatchDO tick budget (TECH_PLAN §9.2, ≤ 15 ms average) is unaffected; re-add the section if the account moves to the Workers Paid plan.
+
+## [P9 overrides from the user] (2026-11-30)
+
+- **Workers Free plan:** no `[limits]` section (see above). Deployment is the existing Cloudflare project "siege" (connected to GitHub, auto-deploys `main`, root `apps/server`, build `cd ../.. && pnpm run build`); nothing else is deployed from here. **P9-7 means verifying the live URL** (`siege.mendo-univesal.workers.dev`: `/api/health`, a private room), not deploying.
+- **Low usage:** the client sends `heroInput` and `ack` as **one message** every 50 ms in hero mode and an `ack` every 200 ms in commander mode (`NET.heroSendMs`, `NET.commanderAckMs`). The `heroInput` payload became `{inputs, ack}` (protocol version 3); an empty `inputs` is the commander-mode ack, the separate `ack` message stays valid. Pings every 2 s.
+- **MatchDO shutdown:** sockets are closed and the tick interval cleared within 10 s after MATCH_END, or 60 s after the last human left (`NET.closeAfterMatchEndSeconds`, `NET.closeAfterEmptySeconds`). A room / bot match nobody joins expires through a Durable Object alarm (15 min / 60 s), so a waiting object keeps no timer.
+- **Wave templates persist on the server for the match:** they live in the sim world (`world.waves.templates`) and are sent in a new message `templates` (type 17) on welcome, on every reconnect and after every successful `saveTemplate`. The autopilot bot (disconnect grace period) saves templates of its own; the human's templates are backed up when the autopilot takes over and put back on reconnect.
+
+## [P9 online play] (2026-11-30)
+
+- **Auth:** only guests (`token=guest:<uuid>`, uuid kept in `localStorage['siege.guestId']`). A Supabase JWT is rejected with `AUTH` until P10. Nothing is persisted for guests, so `matchEnd` has `xpGained: 0`, no ELO.
+- **Slots:** the room creator is player 0, the joiner player 1 (`firstAttacker` choice maps to a player index). A bot match has one human (player 0); the bot is player 1 at the chosen difficulty. The guest id identifies the slot: a second socket with the same id takes it over (old socket closed with 4001).
+- **Waiting state:** the match is created on the first connect but starts (PREP) only when all humans are connected. The client shows a waiting overlay with the code and link while no snapshot has arrived. A room can be re-entered by its creator while waiting.
+- **Command queue:** commands are queued per player (max 64) and applied at the start of the next tick, results are returned right after; `heroInput` is forwarded to the sim queue directly (the sim caps it per batch, the server sanitizes numbers and takes at most 6 frames per message).
+- **Event filter:** `filterEventsFor` (sim) is the authoritative per-player filter: entity events only for entities in view this or the previous tick; bounty / hero_mode / wave events only to their side. `LocalSimSource` uses the same function.
+- **Disconnect (§5.12):** the slot is handed to an Easy bot, 30 s grace, then `forfeit` (loss). In a room, when both humans are away at the same time the match is aborted (no winner). A bot match behaves like a room with one human (reconnect works). Reconnect sends welcome, templates and a full snapshot (new `SnapshotBuilder` → full fog, no `removed` list; the client replaces its entity map on every snapshot).
+- **Tick timing:** measured with `performance.now()` around each tick, summary logged at match end / shutdown (`tick avg … ms, max …`), warning when the average over 100 ticks exceeds 15 ms. Workers freeze the clock during synchronous CPU, so the in-DO number is a lower bound; the real number comes from CPU profiling (P16-2) and `wrangler tail`.
+- **Ping:** `NetworkSource.pingMs` from `ping`/`pong`, shown on the Tab scoreboard. `LocalSimSource` reports twice the simulated latency.
+- **Menu:** P9 adds only the entry points to the main menu (Play vs bot, Create private room, Join with code); URLs `/?room=<CODE>` and `/?match=<uuid>` open an online match. The complete menus are P15.
+- **Dev:** the client dev server proxies `/api` and `/ws` to `wrangler dev` (:8787). Playwright starts both. `pnpm net:smoke` is the WebSocket integration test (also used against the live URL).
+- **Binary type:** workerd delivers WebSocket messages as `Blob` by default; the DO sets `binaryType = 'arraybuffer'`.

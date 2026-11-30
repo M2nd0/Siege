@@ -4,7 +4,14 @@ import { useGame } from './context';
 import { DefPanel } from './DefPanel';
 import { Minimap } from './Minimap';
 import { HeroHud } from './HeroHud';
-import { EscMenu, MatchEndOverlay, PrepOverlay, RoundEndOverlay, Scoreboard } from './Overlays';
+import {
+  EscMenu,
+  MatchEndOverlay,
+  NetOverlay,
+  PrepOverlay,
+  RoundEndOverlay,
+  Scoreboard,
+} from './Overlays';
 import { SelectionPanel } from './SelectionPanel';
 import { Announcements, TopBar } from './TopBar';
 
@@ -42,6 +49,7 @@ export function Hud() {
         <MatchEndOverlay />
         <Scoreboard />
         <EscMenu />
+        <NetOverlay />
       </div>
     );
   }
@@ -58,6 +66,7 @@ export function Hud() {
       <MatchEndOverlay />
       <Scoreboard />
       <EscMenu />
+      <NetOverlay />
     </div>
   );
 }

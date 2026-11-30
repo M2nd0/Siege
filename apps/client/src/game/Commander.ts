@@ -637,6 +637,13 @@ export class Commander {
   }
 
   /** Saves the staging composition with the picked route and target into a slot. */
+  /** Server copy of the saved templates (welcome, reconnect, after each save). */
+  setTemplates(t: (WaveTemplate | null)[]): void {
+    this.set(() => {
+      this.templates = this.templates.map((_, i) => t[i] ?? null);
+    });
+  }
+
   saveTemplate(slot: number): void {
     const units: Partial<Record<AttUnitType, number>> = {};
     for (const id of this.waveUnits()) {

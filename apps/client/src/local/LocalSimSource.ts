@@ -15,9 +15,16 @@ import {
   type MatchEndMsg,
   type ServerMsg,
   type Snapshot,
+  type WaveTemplate,
 } from '@siege/shared';
 import { TICK_DT, type SimEvent } from '@siege/sim';
-import { Listeners, type GameSource, type Unsub, type Welcome } from '../net/GameSource';
+import {
+  Listeners,
+  type GameSource,
+  type NetStatus,
+  type Unsub,
+  type Welcome,
+} from '../net/GameSource';
 import { NetLink } from './netSim';
 import type { LocalParams } from './params';
 import type { WorkerInit } from './simWorker';
@@ -30,8 +37,10 @@ export class LocalSimSource implements GameSource {
   private readonly snapshots = new Listeners<Snapshot>();
   private readonly events = new Listeners<SimEvent[]>();
   private readonly matchEnds = new Listeners<MatchEndMsg>();
+  private readonly templates = new Listeners<(WaveTemplate | null)[]>();
   private readonly pending = new Map<number, (r: CommandResult) => void>();
   private nextCid = 1;
+  private lastTick = 0;
   private welcome: ((w: Welcome) => void) | null = null;
 
   constructor(private readonly params: LocalParams) {
@@ -64,8 +73,8 @@ export class LocalSimSource implements GameSource {
         break;
       case MsgType.snapshot: {
         const snap = decodeSnapshot(msg[1]);
+        this.lastTick = snap.tick;
         this.snapshots.emit(snap);
-        this.send([MsgType.ack, { tick: snap.tick }]);
         break;
       }
       case MsgType.events:
@@ -79,6 +88,9 @@ export class LocalSimSource implements GameSource {
       }
       case MsgType.matchEnd:
         this.matchEnds.emit(msg[1]);
+        break;
+      case MsgType.templates:
+        this.templates.emit(msg[1]);
         break;
       default:
         break;
@@ -94,7 +106,7 @@ export class LocalSimSource implements GameSource {
   }
 
   sendHeroInputs(inputs: HeroInput[]): void {
-    if (inputs.length > 0) this.send([MsgType.heroInput, inputs]);
+    if (inputs.length > 0) this.send([MsgType.heroInput, { inputs, ack: this.lastTick }]);
   }
 
   onSnapshot(cb: (s: Snapshot) => void): Unsub {
@@ -109,6 +121,19 @@ export class LocalSimSource implements GameSource {
     return this.matchEnds.add(cb);
   }
 
+  onTemplates(cb: (t: (WaveTemplate | null)[]) => void): Unsub {
+    return this.templates.add(cb);
+  }
+
+  onStatus(_cb: (s: NetStatus) => void): Unsub {
+    return () => undefined;
+  }
+
+  /** Simulated round trip. */
+  get pingMs(): number {
+    return this.params.net.latency * 2;
+  }
+
   close(): void {
     this.up?.close();
     this.down?.close();
@@ -117,6 +142,7 @@ export class LocalSimSource implements GameSource {
     this.snapshots.clear();
     this.events.clear();
     this.matchEnds.clear();
+    this.templates.clear();
     this.pending.clear();
   }
 }

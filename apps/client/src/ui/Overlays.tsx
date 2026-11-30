@@ -288,6 +288,9 @@ export function Scoreboard() {
         You are the {h.side === 'ATT' ? 'attacker' : 'defender'} · first to a {GLOBAL.winLead}-point
         lead or best of {GLOBAL.maxRounds}
       </div>
+      <div className="muted" data-testid="ping">
+        Ping {Math.round(g.pingMs)} ms
+      </div>
       <table className="rounds">
         <tbody>
           {g.state.roundLog.map((r) => (
@@ -301,4 +304,60 @@ export function Scoreboard() {
       </table>
     </div>
   );
+}
+
+/** Online state: waiting for the opponent, reconnecting, connection errors (TECH_PLAN §5.12, §9). */
+export function NetOverlay() {
+  const g = useGame();
+  const err = g.netError();
+  if (err) {
+    return (
+      <div className="modal-back" data-testid="net-error">
+        <div className="modal">
+          <div className="result bad">
+            {err.code === 'VERSION' ? 'New version available — reload' : err.message}
+          </div>
+          {err.code === 'VERSION' ? (
+            <Btn className="primary" onClick={() => window.location.reload()}>
+              Reload
+            </Btn>
+          ) : (
+            <Btn className="primary" onClick={() => (window.location.href = '/')}>
+              Main menu
+            </Btn>
+          )}
+        </div>
+      </div>
+    );
+  }
+  if (g.netStatus === 'reconnecting') {
+    return (
+      <div className="net-banner" data-testid="reconnecting">
+        Connection lost — reconnecting…
+      </div>
+    );
+  }
+  if (!g.state.hud && g.netStatus === 'open' && g.roomCode) {
+    return (
+      <div className="modal-back" data-testid="waiting-room">
+        <div className="modal">
+          <div className="muted">Waiting for your opponent. Room code</div>
+          <div className="room-code" data-testid="room-code">
+            {g.roomCode}
+          </div>
+          <div className="muted">Share the code, or this link:</div>
+          <input
+            className="room-link"
+            readOnly
+            value={`${window.location.origin}/?room=${g.roomCode}`}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+          <Btn data-testid="menu-leave" onClick={() => (window.location.href = '/')}>
+            Cancel
+          </Btn>
+        </div>
+      </div>
+    );
+  }
+  return null;
 }

@@ -1,7 +1,10 @@
 import { GATE_MESSAGE, useDesktopGate } from './desktopGate';
 import { SceneView } from '../render/SceneView';
 import { GameView } from '../render/GameView';
+import { OnlineGameView } from '../render/OnlineGameView';
+import { MainMenu } from '../ui/MainMenu';
 import { isLocalDev } from '../local/params';
+import { normalizeRoomCode } from '@siege/shared';
 
 export function App() {
   const desktopOk = useDesktopGate();
@@ -14,7 +17,13 @@ export function App() {
     );
   }
 
-  if (isLocalDev(window.location.search)) return <GameView />;
+  const search = window.location.search;
+  if (isLocalDev(search)) return <GameView />;
+  const q = new URLSearchParams(search);
+  const room = normalizeRoomCode(q.get('room') ?? '');
+  const match = q.get('match');
+  if (room) return <OnlineGameView matchId={room} roomCode={room} />;
+  if (match) return <OnlineGameView matchId={match} roomCode={null} />;
 
   return (
     <>
@@ -22,6 +31,7 @@ export function App() {
       <div className="overlay" data-testid="main-menu">
         <h1 className="title">SIEGE</h1>
         <div className="subtitle">Castle siege · 1v1</div>
+        <MainMenu />
       </div>
     </>
   );

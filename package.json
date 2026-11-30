@@ -19,7 +19,8 @@
     "sim:match": "tsx tools/sim-match.ts",
     "sim:balance": "tsx tools/sim-balance.ts",
     "deploy": "pnpm build && pnpm --filter @siege/server run deploy",
-    "db:push": "node tools/db-push.mjs"
+    "db:push": "node tools/db-push.mjs",
+    "net:smoke": "tsx tools/net-smoke.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

@@ -8,6 +8,7 @@ import {
   type BuiltMap,
   type Command,
   type CommandResult,
+  type WaveTemplate,
 } from '@siege/shared';
 import {
   clampCam,
@@ -19,7 +20,7 @@ import {
   type CamState,
 } from '../camera/commanderCamera';
 import { CommanderInput, type CamJump } from '../input/commanderInput';
-import type { GameSource, Unsub, Welcome } from '../net/GameSource';
+import type { GameSource, NetStatus, Unsub, Welcome } from '../net/GameSource';
 import { GameRenderer } from '../render/GameRenderer';
 import { Commander } from './Commander';
 import { HeroMode } from './HeroMode';
@@ -29,6 +30,8 @@ import { projectToScreen } from './selection';
 export interface GameClientOptions {
   /** `overview`: fixed overview camera for screenshots (TECH_PLAN P6-3). */
   shot?: string | null;
+  /** Private room code shown while waiting for the opponent. */
+  roomCode?: string | null;
 }
 
 /** Change notification for React (`useSyncExternalStore`). */
@@ -88,6 +91,9 @@ export class GameClient {
   private closed = false;
   private welcome: Welcome | null = null;
   private seen = { state: -1, cmd: -1, at: 0 };
+  netStatus: NetStatus = 'open';
+  /** Newest saved wave templates from the server (applied once the commander exists). */
+  private savedTemplates: (WaveTemplate | null)[] | null = null;
 
   constructor(
     private readonly host: HTMLElement,
@@ -105,6 +111,14 @@ export class GameClient {
         this.hero?.onEvents(e);
       }),
       this.source.onMatchEnd((m) => this.state.applyMatchEnd(m)),
+      this.source.onTemplates((t) => {
+        this.savedTemplates = t;
+        this.commander?.setTemplates(t);
+      }),
+      this.source.onStatus((st) => {
+        this.netStatus = st;
+        this.ui.bump();
+      }),
     );
     const welcome = await this.source.connect();
     if (this.closed) return;
@@ -130,6 +144,7 @@ export class GameClient {
       (i) => this.source.sendHeroInputs(i),
       this.commander,
     );
+    if (this.savedTemplates) this.commander.setTemplates(this.savedTemplates);
     const cmdr = this.commander;
     this.input.blockKey = (code) => cmdr.blocksKey(code);
     window.addEventListener('resize', this.onResize);
@@ -159,6 +174,19 @@ export class GameClient {
     } else {
       this.cam = { ...initialCam(def.castleCenter.x + 8, def.castleCenter.z), yaw: -Math.PI / 2 };
     }
+  }
+
+  /** Fatal connection error, if any (online only). */
+  netError(): { code: string; message: string } | null {
+    return this.netStatus === 'error' ? (this.source.errorInfo ?? null) : null;
+  }
+
+  get roomCode(): string | null {
+    return this.opts.roomCode ?? null;
+  }
+
+  get pingMs(): number {
+    return this.source.pingMs;
   }
 
   /** Screenshot mode: no HUD. */

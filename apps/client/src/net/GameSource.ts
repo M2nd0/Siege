@@ -8,12 +8,14 @@ import type {
   HeroInput,
   MatchEndMsg,
   Snapshot,
+  WaveTemplate,
   WelcomeMsg,
 } from '@siege/shared';
 import type { SimEvent } from '@siege/sim';
 
 export type Unsub = () => void;
 export type Welcome = WelcomeMsg;
+export type NetStatus = 'connecting' | 'open' | 'reconnecting' | 'error';
 
 export interface GameSource {
   connect(): Promise<Welcome>;
@@ -22,6 +24,14 @@ export interface GameSource {
   onSnapshot(cb: (s: Snapshot) => void): Unsub;
   onEvents(cb: (e: SimEvent[]) => void): Unsub;
   onMatchEnd(cb: (m: MatchEndMsg) => void): Unsub;
+  /** Saved wave templates (welcome, reconnect, after each save). */
+  onTemplates(cb: (t: (WaveTemplate | null)[]) => void): Unsub;
+  /** Link state; `LocalSimSource` is always open. */
+  onStatus(cb: (s: NetStatus) => void): Unsub;
+  /** Round-trip time in ms (Tab scoreboard). */
+  readonly pingMs: number;
+  /** Fatal connection error (online only). */
+  readonly errorInfo?: { code: string; message: string } | null;
   close(): void;
   /** Milliseconds per simulation tick as delivered (50, or less with `fast=1`). */
   readonly tickMs: number;

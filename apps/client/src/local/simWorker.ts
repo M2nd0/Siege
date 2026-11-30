@@ -12,10 +12,18 @@ import {
   encodeMsg,
   encodeSnapshot,
   type ClientMsg,
+  type EntityId,
   type PlayerIdx,
   type ServerMsg,
 } from '@siege/shared';
-import { TICK_DT, createBotFactory, createMatch, type Match, type SimEvent } from '@siege/sim';
+import {
+  TICK_DT,
+  createBotFactory,
+  createMatch,
+  filterEventsFor,
+  type Match,
+  type SimEvent,
+} from '@siege/sim';
 import type { LocalParams } from './params';
 
 export interface WorkerInit {
@@ -32,25 +40,13 @@ const scope = self as unknown as WorkerScope;
 const ME: PlayerIdx = 0;
 let match: Match | null = null;
 const builder = new SnapshotBuilder();
-let visibleIds = new Set<number>();
+let visibleIds = new Set<EntityId>();
 let ended = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 
 function post(msg: ServerMsg<SimEvent>): void {
   const bytes = encodeMsg(msg);
   scope.postMessage(bytes, [bytes.buffer as ArrayBuffer]);
-}
-
-/**
- * Events reach the player only when they concern an entity in the player's view (this tick or
- * the previous one) or carry no entity. P9 replaces this with the server's event filter.
- */
-function filterEvents(events: SimEvent[], prevIds: Set<number>): SimEvent[] {
-  return events.filter((e) => {
-    if (!('id' in e)) return true;
-    const id = e.id as number;
-    return visibleIds.has(id) || prevIds.has(id);
-  });
 }
 
 function tick(m: Match): void {
@@ -60,7 +56,7 @@ function tick(m: Match): void {
   const prevIds = visibleIds;
   visibleIds = new Set(view.entities.map((e) => e.id));
   post([MsgType.snapshot, encodeSnapshot(builder.build(view))]);
-  const events = filterEvents(m.drainEvents(), prevIds);
+  const events = filterEventsFor(m.drainEvents(), ME, view.side, visibleIds, prevIds);
   if (events.length > 0) post([MsgType.events, events]);
   if (m.phase === 'MATCH_END' && m.result) {
     ended = true;
@@ -131,10 +127,13 @@ function onClientMsg(bytes: Uint8Array): void {
     case MsgType.cmd: {
       const res = m.applyCommand(ME, msg[1].command);
       post([MsgType.cmdResult, { cid: msg[1].cid, ...res }]);
+      if (res.ok && msg[1].command.t === 'saveTemplate') {
+        post([MsgType.templates, m.viewFor(ME).templates]);
+      }
       break;
     }
     case MsgType.heroInput:
-      m.applyHeroInputs(ME, msg[1]);
+      m.applyHeroInputs(ME, msg[1].inputs);
       break;
     case MsgType.ping:
       post([MsgType.pong, { t: msg[1].t, serverTime: performance.now() }]);

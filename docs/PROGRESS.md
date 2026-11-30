@@ -87,12 +87,12 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P9 — Online play: server, protocol, private rooms, bot matches online
 
-- [ ] **P9-1** Protocol messages (§8) with msgpackr codecs and version check
-- [ ] **P9-2** `MatchDO` running the sim at 20 Hz, per-player snapshots, command and input queues, rate limits, tick-time…
-- [ ] **P9-3** `NetworkSource` client implementation with interpolation, prediction, ping display (Tab scoreboard)
-- [ ] **P9-4** Private rooms API + UI (create → code, join by code, first-attacker option), room expiry (§9.3)
-- [ ] **P9-5** Online bot matches via `/api/bot-match` (BotSetup screen)
-- [ ] **P9-6** Reconnect within 30 s with a full snapshot, autopilot during the grace period, loss after 30 s, both-discon…
+- [x] **P9-1** Protocol messages (§8) with msgpackr codecs and version check
+- [x] **P9-2** `MatchDO` running the sim at 20 Hz, per-player snapshots, command and input queues, rate limits, tick-time…
+- [x] **P9-3** `NetworkSource` client implementation with interpolation, prediction, ping display (Tab scoreboard)
+- [x] **P9-4** Private rooms API + UI (create → code, join by code, first-attacker option), room expiry (§9.3)
+- [x] **P9-5** Online bot matches via `/api/bot-match` (BotSetup screen)
+- [x] **P9-6** Reconnect within 30 s with a full snapshot, autopilot during the grace period, loss after 30 s, both-discon…
 - [ ] **P9-7** Deploy to Cloudflare (`pnpm deploy`) with a `README` section on required secrets
 
 ## P10 — Accounts, matchmaking, ELO, stats, leaderboards
@@ -276,3 +276,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - P8-5: hold G / B wheels (`ui/heroNames.ts`, pointer offset picks), `castAbility*` send the crosshair terrain point. e2e `P8-5` (Guards to core).
 - Tests: 3 prediction + 3 hero UI unit tests; `pnpm e2e` hero specs 2/2.
 - Known issues: software WebGL (~1 fps) shortens the apparent exit bar and slows input pacing in e2e; ladders and siege-tower ramps are not predicted; archer bow charge has no draw animation (P12); enemy hero VFX are one generic burst; remappable keys are P14.
+
+### P9 — Online play: server, protocol, private rooms, bot matches online (2026-11-30)
+
+- P9-1: `MsgType.templates` and `heroInput = {inputs, ack}` (protocol version 3), `checkHello`, room code and guest token helpers (`protocol/rooms.ts`), `NET` balance table; round-trip tests for every message.
+- P9-2: `MatchDO` (20 Hz interval, per-player `viewFor` snapshots, command queue, hero input forwarding, per-type rate limits with drop and kick, tick-time summary log, authoritative event filter `filterEventsFor`). Routes: `POST /api/room`, `GET /api/room/:code`, `POST /api/bot-match`, `GET /ws/match/:id`. `pnpm net:smoke` plays against `wrangler dev`: room with two guests, bot match, snapshots ≈ 19–20 Hz.
+- P9-3: `NetworkSource` (hello, welcome, snapshots, events, cmdResult, templates, ping every 2 s shown on the Tab scoreboard, input+ack as one message every 50 ms in hero mode, ack every 200 ms in commander mode). The client code is shared with `LocalSimSource` (same `GameSource` interface; interpolation, prediction and HUD unchanged).
+- P9-4: main-menu entry points (create room with first-attacker choice, join with code), waiting overlay with code and link, e2e `private-room.spec.ts` (two guest contexts reach PREP). Rooms expire through a DO alarm 15 min after creation if nobody joins.
+- P9-5: "Play vs bot" (difficulty) → `/api/bot-match`; the sim runs in the DO (e2e asserts that the page has no Web Worker).
+- P9-6: reconnect (same guest id takes the slot) with welcome + templates + full snapshot; Easy autopilot during the 30 s grace; loss after 30 s; both away in a room → abort. `net:smoke` closes the socket, reconnects after 10 s (195 ticks kept running, templates restored) and checks the loss at 30.0 s. Sockets close 10.0 s after MATCH_END.
+- Overrides recorded in DECISIONS (`[P9 overrides from the user]`): Free plan, low send rates, 10 s / 60 s shutdown, templates persisted on the server and restored on reconnect.
+- Tests: 365 unit tests (new: messages, rate limiter, event filter), e2e `private-room.spec.ts` (2). `pnpm check` passes.
+- Known issues: in-DO tick timing uses `performance.now()`, which is frozen during synchronous CPU in Workers (lower bound; real CPU numbers in P16-2). Guests only (JWT is P10); results are not persisted. Ladders and siege-tower ramps are still not predicted in hero mode.

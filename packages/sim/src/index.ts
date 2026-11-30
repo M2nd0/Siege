@@ -47,3 +47,4 @@ export * from './match/commands';
 export * from './match/match';
 export * from './bot/index';
 export * from './hero/controller';
+export * from './match/eventFilter';

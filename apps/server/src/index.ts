@@ -1,3 +1,11 @@
+import {
+  makeRoomCode,
+  normalizeRoomCode,
+  type BotMatchRequest,
+  type CreateRoomRequest,
+  BOT_LEVELS,
+} from '@siege/shared';
+import type { MatchConfigStored } from './matchDO';
 import type { Env } from './env';
 
 export { MatchDO } from './matchDO';
@@ -9,16 +17,104 @@ const json = (body: unknown, status = 200): Response =>
     headers: { 'content-type': 'application/json; charset=utf-8' },
   });
 
+const randInt = (n: number): number => {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0]! % n;
+};
+
+async function body<T>(request: Request): Promise<Partial<T>> {
+  try {
+    return (await request.json()) as Partial<T>;
+  } catch {
+    return {};
+  }
+}
+
+type InitBody = Omit<MatchConfigStored, 'createdAt' | 'state'>;
+
+async function initMatch(env: Env, name: string, cfg: InitBody): Promise<boolean> {
+  const stub = env.MATCH.get(env.MATCH.idFromName(name));
+  const res = await stub.fetch('https://match/init', {
+    method: 'POST',
+    body: JSON.stringify(cfg),
+  });
+  return res.ok;
+}
+
+async function createRoom(request: Request, env: Env): Promise<Response> {
+  const b = await body<CreateRoomRequest>(request);
+  const choice = b.firstAttacker ?? 'random';
+  if (choice !== 'creator' && choice !== 'joiner' && choice !== 'random') {
+    return json({ error: 'BAD_REQUEST' }, 400);
+  }
+  // The creator is always player 0.
+  const firstAttacker = choice === 'creator' ? 0 : choice === 'joiner' ? 1 : undefined;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = makeRoomCode(randInt);
+    const ok = await initMatch(env, code, {
+      kind: 'room',
+      code,
+      seed: randInt(2 ** 31),
+      firstAttacker,
+    });
+    if (ok) return json({ code });
+  }
+  return json({ error: 'BUSY' }, 503);
+}
+
+async function createBotMatch(request: Request, env: Env): Promise<Response> {
+  const b = await body<BotMatchRequest>(request);
+  const difficulty = b.difficulty ?? 'medium';
+  if (!BOT_LEVELS.includes(difficulty)) return json({ error: 'BAD_REQUEST' }, 400);
+  const matchId = crypto.randomUUID();
+  const ok = await initMatch(env, matchId, {
+    kind: 'bot',
+    code: matchId,
+    seed: randInt(2 ** 31),
+    difficulty,
+    tutorial: b.tutorial === true,
+  });
+  return ok ? json({ matchId }) : json({ error: 'BUSY' }, 503);
+}
+
+/** Room codes are case-insensitive; match ids (uuids) are used as given. */
+function matchName(id: string): string | null {
+  const code = normalizeRoomCode(id);
+  if (code) return code;
+  return /^[0-9a-f-]{36}$/.test(id) ? id : null;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const path = url.pathname;
 
-    if (url.pathname === '/api/health') {
-      return json({ ok: true, build: env.BUILD });
+    if (path === '/api/health') return json({ ok: true, build: env.BUILD });
+
+    if (path === '/api/room' && request.method === 'POST') return createRoom(request, env);
+    if (path === '/api/bot-match' && request.method === 'POST') return createBotMatch(request, env);
+
+    const room = /^\/api\/room\/([^/]+)$/.exec(path);
+    if (room && request.method === 'GET') {
+      const code = normalizeRoomCode(decodeURIComponent(room[1]!));
+      if (!code) return json({ error: 'NOT_FOUND' }, 404);
+      return env.MATCH.get(env.MATCH.idFromName(code)).fetch('https://match/status');
     }
-    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws/')) {
+
+    const ws = /^\/ws\/match\/([^/]+)$/.exec(path);
+    if (ws) {
+      if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
+        return json({ error: 'UPGRADE_REQUIRED' }, 426);
+      }
+      const name = matchName(decodeURIComponent(ws[1]!));
+      if (!name) return json({ error: 'NOT_FOUND' }, 404);
+      return env.MATCH.get(env.MATCH.idFromName(name)).fetch(request);
+    }
+
+    if (path.startsWith('/ws/mm')) return json({ error: 'NOT_IMPLEMENTED' }, 501);
+    if (path.startsWith('/api/') || path.startsWith('/ws/'))
       return json({ error: 'NOT_FOUND' }, 404);
-    }
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

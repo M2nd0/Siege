@@ -113,3 +113,46 @@ export const HERO_LOCAL_FX = {
   aimStep: 1,
   aimRange: 80,
 } as const;
+
+/**
+ * Online play (TECH_PLAN §8, §9, §5.12). Send rates are deliberately low to stay inside the
+ * Workers Free plan request budget (every incoming WebSocket message counts as a request share).
+ */
+export const NET = {
+  /** Hero mode: one message with the input frames and the snapshot ack (ms). */
+  heroSendMs: 50,
+  /** Commander mode: ack only (ms). */
+  commanderAckMs: 200,
+  /** Ping for the Tab scoreboard (ms). */
+  pingMs: 2000,
+  /** Incoming messages per second, per message type (§8.2). */
+  rateLimits: { cmd: 20, heroInput: 25, ping: 2, ack: 20 },
+  /** Disconnect when a type stays above this multiple of its limit ... */
+  kickFactor: 3,
+  /** ... for this long (s). */
+  kickSeconds: 5,
+  /** Commands waiting for the next tick, per player. */
+  maxQueuedCommands: 64,
+  /** Input frames per message (§7.1). */
+  maxHeroInputsPerMessage: 6,
+  /** Grace period before a disconnected player loses the match (§5.12). */
+  disconnectGraceSeconds: 30,
+  /** Sockets are closed and the tick loop stopped this long after MATCH_END. */
+  closeAfterMatchEndSeconds: 10,
+  /** ... or this long after the last human left. */
+  closeAfterEmptySeconds: 60,
+  /** A bot match waits this long for its human to connect. */
+  botMatchConnectSeconds: 60,
+  /** A private room expires this long after creation if nobody joins (§9.3). */
+  roomExpirySeconds: 15 * 60,
+  /** Log a warning when the average tick time over `tickWindow` ticks exceeds this (ms, §9.2). */
+  tickWarnMs: 15,
+  tickWindow: 100,
+  /** Client reconnect delays (ms); the last one repeats until the grace period is over. */
+  reconnectDelaysMs: [250, 500, 1000, 2000],
+  /** Client gives up reconnecting after this long (s). */
+  reconnectGiveUpSeconds: 35,
+  /** Room code alphabet: A–Z without O and I, plus 2–9 (§9.1). */
+  roomCodeChars: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+  roomCodeLength: 6,
+} as const;

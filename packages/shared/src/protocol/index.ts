@@ -2,3 +2,4 @@
 export * from './view';
 export * from './snapshot';
 export * from './messages';
+export * from './rooms';
