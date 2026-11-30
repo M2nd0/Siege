@@ -26,3 +26,5 @@ Node 20+ and pnpm 10 (`corepack enable`).
 `packages/shared` (types, math, rng, balance, protocol) · `packages/sim` (authoritative
 simulation, pure TS) · `apps/client` (Vite + Three.js + React) · `apps/server` (Cloudflare
 Worker + Durable Objects) · `e2e` (Playwright) · `tools` (headless runners).
+
+<!-- redeploy trigger: no functional change -->
