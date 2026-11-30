@@ -17,7 +17,7 @@ import type { OwnHeroView, PlayerView, ViewEntity, ViewEntityType, ViewKind } fr
 
 // ---------------------------------------------------------------- codes
 
-export const SNAP_VERSION = 2;
+export const SNAP_VERSION = 3;
 
 const KINDS: readonly ViewKind[] = ['Unit', 'Hero', 'Structure', 'Projectile', 'AreaEffect'];
 /** Type code tables per kind (hero class `archer` and unit `archer` share a name). */
@@ -128,6 +128,8 @@ export interface Snapshot {
   abilities: { loadout: AbilityId[]; readyIn: number[] } | null;
   /** The viewer's own hero (HUD); timers in deciseconds. */
   ownHero: OwnHeroSnap | null;
+  /** ATT only: own active waves (wave list, redirect / cancel; TECH_PLAN §11.4). */
+  waves: { id: number; route: RouteId; paused: boolean; unitIds: number[] }[];
 }
 
 /** Quantized `PlayerView.ownHero` (TECH_PLAN §11.5 HUD). The input ack is `heroAck`. */
@@ -329,6 +331,12 @@ export class SnapshotBuilder {
           }
         : null,
       ownHero: view.ownHero ? snapOwnHero(view.ownHero) : null,
+      waves: view.waves.map((w) => ({
+        id: w.id,
+        route: w.route,
+        paused: w.paused,
+        unitIds: w.unitIds.slice(),
+      })),
     };
   }
 }
@@ -552,6 +560,13 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
     w.u16(oh.toggleIn);
     w.u8(oh.deaths);
   }
+  w.varint(s.waves.length);
+  for (const wv of s.waves) {
+    w.u32(wv.id);
+    w.u8(ROUTE_IDS.indexOf(wv.route) | (wv.paused ? 0x80 : 0));
+    w.varint(wv.unitIds.length);
+    for (const id of wv.unitIds) w.u32(id);
+  }
   return w.bytes();
 }
 
@@ -651,6 +666,16 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
       deaths: r.u8(),
     };
   }
+  const waves: Snapshot['waves'] = [];
+  for (let k = r.varint(); k > 0; k--) {
+    const id = r.u32();
+    const rb = r.u8();
+    const route = ROUTE_IDS[rb & 0x7f];
+    if (!route) throw new RangeError('bad route');
+    const unitIds: number[] = [];
+    for (let n = r.varint(); n > 0; n--) unitIds.push(r.u32());
+    waves.push({ id, route, paused: (rb & 0x80) !== 0, unitIds });
+  }
   return {
     tick,
     phase,
@@ -677,5 +702,6 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
     tunnel,
     abilities,
     ownHero,
+    waves,
   };
 }

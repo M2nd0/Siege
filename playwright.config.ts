@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: './e2e',
   outputDir: './test-results',
   fullyParallel: true,
+  // Software WebGL is CPU-bound: more parallel pages starve each other's frames.
+  workers: 2,
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:5173',

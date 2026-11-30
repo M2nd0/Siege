@@ -165,6 +165,21 @@ describe('snapshot codec (TECH_PLAN §8.3)', () => {
     expect(live).toMatchObject({ id: 80, alive: true, heroMode: true, exitIn: 8, respawnIn: 0 });
   });
 
+  it('carries the own wave list (id, route, paused, unit ids)', () => {
+    const b = new SnapshotBuilder();
+    const v = view([], fogGrid(1));
+    v.waves = [
+      { id: 3, route: 'R2', unitIds: [10, 11, 300000] as EntityId[], paused: true },
+      { id: 4, route: 'R3', unitIds: [] as EntityId[], paused: false },
+    ];
+    const snap = b.build(v);
+    const back = decodeSnapshot(encodeSnapshot(snap));
+    expect(back.waves).toEqual([
+      { id: 3, route: 'R2', paused: true, unitIds: [10, 11, 300000] },
+      { id: 4, route: 'R3', paused: false, unitIds: [] },
+    ]);
+  });
+
   it('a 200-entity snapshot with a fog delta is ≤ 10 KB', () => {
     const b = new SnapshotBuilder();
     b.build(view(entities(200, 2), fogGrid(3)));
