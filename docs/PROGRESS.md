@@ -60,13 +60,13 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P6 — Client foundation and rendering with placeholders
 
-- [ ] **P6-1** `GameSource` interface, `LocalSimSource` in a Web Worker with latency/jitter/loss params (§11.2)
-- [ ] **P6-2** `AssetRegistry` with placeholders for every entity type (§14.1)
-- [ ] **P6-3** Terrain, moat, hill, forest (instanced), castle geometry from map data, lighting and atmosphere (§11.3)
-- [ ] **P6-4** Entity rendering with interpolation 100 ms behind, HP bars per the rules, team colors relative to the viewer
-- [ ] **P6-5** Commander camera (§11.4) with pan/zoom/rotate/clamp and hotkeys Space/C/X
-- [ ] **P6-6** Fog-of-war rendering from the visibility grid (§11.3)
-- [ ] **P6-7** `local-match.spec.ts` skeleton (the match starts, the canvas is non-blank)
+- [x] **P6-1** `GameSource` interface, `LocalSimSource` in a Web Worker with latency/jitter/loss params (§11.2)
+- [x] **P6-2** `AssetRegistry` with placeholders for every entity type (§14.1)
+- [x] **P6-3** Terrain, moat, hill, forest (instanced), castle geometry from map data, lighting and atmosphere (§11.3)
+- [x] **P6-4** Entity rendering with interpolation 100 ms behind, HP bars per the rules, team colors relative to the viewer
+- [x] **P6-5** Commander camera (§11.4) with pan/zoom/rotate/clamp and hotkeys Space/C/X
+- [x] **P6-6** Fog-of-war rendering from the visibility grid (§11.3)
+- [x] **P6-7** `local-match.spec.ts` skeleton (the match starts, the canvas is non-blank)
 
 ## P7 — Commander UX: prep, building, waves, HUD
 
@@ -242,3 +242,16 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - Tests: 316 (new: Hard uses all three plans with their routes, units and feints). `pnpm check` passes.
 - **Accepted baseline (2026-11-30):** these results are the bot-vs-bot baseline for P16 tuning (report `reports/balance-2026-11-30.md`, gitignored; numbers above). Hard vs Hard ATT 15 % is below the 25–75 % goal: gate and ladder plans win ~0–5 % against Hard DEF, the tunnel ~27 %; the defender's hero decides most rounds (ATT 0 % against a DEF Knight, 8 % against a Mage) and Hard DEF repairs the gate faster than siege breaks it. Bot tuning stopped here by decision.
 - Known issues (P16): **DEF hero dominates infantry** (see above); **Hard vs Hard ATT win rate ~15 %** (balance target 40–60 %); catapults can hit the core over the walls from the bridge (range 45 m, legal per §6) — a strong siege option that balance may want to look at; results are sensitive to timing (feint ±10 s moves the tunnel plan from 0 % to 28 % against Hard DEF).
+
+### P6 — Client foundation and rendering with placeholders (done, 2026-11-30)
+
+- Rule fix first (user request): catapults can no longer target or damage the core (targeting, orders, direct hits and splash); they attack walls, gates, towers and other structures only. Test `catapultCore.test.ts`. Bot catapult micro now shells towers/gates; the Hard gate plan opens with rams (Hard ATT vs Easy DEF 43/50, was 42/50).
+- P6-1: `GameSource` interface; msgpackr envelope `[type, payload]` in `shared/protocol/messages.ts`; `LocalSimSource` runs `packages/sim` in a Web Worker (player 0 local, player 1 bot) and speaks welcome / snapshot (binary codec) / events / cmdResult / pong / matchEnd. `?latency&jitter&loss` simulate a TCP-like link (loss = one extra RTT, order kept). Extra dev params: `side`, `seed`, `fast=1` (×4, PREP 5 s via new `MatchConfig.phaseSeconds`), `autopilot=<lvl>`, `shot=overview`.
+- P6-2: `AssetRegistry` maps `unit.* / hero.* / struct.* / proj.* / area.*` to placeholder factories (capsules, boxes, cylinders, core icosahedron) with a per-type accessory; test asserts every type has a distinct placeholder.
+- P6-3: heightfield terrain with vertex-colour splat (grass, forest floor, roads, mud, rock, courtyard), moat water, 3 instanced tree types (≈1 per 30 m²), bastions, stairs, bridge, tunnel entrance, cellar exit, route lines; dusk sun with a 2048 shadow map following the camera, hemisphere light, exponential fog, 8 torch lights. Screenshot `e2e/artifacts/overview.png` (Playwright).
+- P6-4: interpolation buffer 100 ms behind with tick-grid clock, shortest-arc yaw, ≤150 ms extrapolation (unit tests incl. jitter); viewer-relative team colours; HP bars per §11.3 (unit-tested rules); structure damage stages and rubble. e2e measures per-frame speed under `latency=120&jitter=30&loss=0.02` (no teleports).
+- P6-5: commander camera (pitch 55°, height 20–120 m, WASD/arrows/edge pan, wheel zoom, MMB drag and Q/E rotate, clamp; Space hero, C core, X last attacked area). Manual checklist (checked in headless Chromium via the debug handle + screenshots): pan ✓, zoom limits ✓, rotate ✓, clamp at map edges ✓ (unit test), C → core ✓, X → last damaged own structure/unit ✓ (from damage events), Space → own hero when visible ✓.
+- P6-6: fog of war as a 128×128 texture sampled in the terrain, structure, tree and water shaders (never seen ×0.12, seen-not-visible desaturated ×0.5); entities not in the snapshot are not drawn.
+- P6-7: `e2e/local-match.spec.ts` (match starts, ticks advance, canvas non-blank, no console errors; overview screenshot; smoothness under latency). `pnpm e2e` 5/5 pass.
+- Plugins: `parallax-threejs:init` scaffold copied (Deno not installed, copied with `cp -n`); overview view saved in code as `CAMERA.overview` (`?shot=overview`: camera (130, 120, 216.03) → target (130, 0, 132)). CLAUDE.md got the token-budget rules.
+- Known issues: the threejs-devtools-mcp bridge did not connect from the headless container (2 attempts), so `sync-view` could not apply the view at runtime; the persistent named view is the code constant above. Deno-based Parallax tasks (`deno task visual:run` etc.) need Deno installed locally. Fog-of-war edges follow the 2 m visibility cells (slightly stepped). Placeholder stairs are steep blocks. Events reaching the local player are filtered by entity visibility only; P9 defines the authoritative event filter.
