@@ -74,7 +74,6 @@ export function buildForest(
   const N = map.size;
   const cells: number[] = [];
   for (let i = 0; i < N * N; i++) if (map.cellFlags[i]! & CellFlag.FOREST) cells.push(i);
-  const count = Math.round(cells.length * RENDER.treeDensity * density);
   const rng = createRng(0x7ee5);
   // Generated tree models when loaded (P12-5), else the procedural trees of P6.
   const models = ['env.tree_pine', 'env.tree_oak', 'env.tree_birch']
@@ -82,6 +81,9 @@ export function buildForest(
     .filter((m) => m !== null);
   const useModels = models.length === 3;
   const geos = useModels ? models.map((m) => m!.geo) : treeGeometries().slice(0, RENDER.treeTypes);
+  // The model trees have ~3× the triangles of the P6 ones: a third of the instances at 1.6× size keep the
+  // canopy coverage while the software-GL frame time stays close to the placeholder forest.
+  const count = Math.round(cells.length * RENDER.treeDensity * density * (useModels ? 0.3 : 1));
   const unit = useModels ? models.map((m) => 1 / m!.h) : geos.map(() => 1);
   const per: Matrix4[][] = geos.map(() => []);
   const q = new Quaternion();
@@ -91,7 +93,7 @@ export function buildForest(
     const x = (cell % N) + rng.next();
     const z = Math.floor(cell / N) + rng.next();
     const type = Math.floor(rng.next() * geos.length);
-    const s = (6 + rng.next() * 4) * unit[type]! * (useModels ? 0.7 : 1);
+    const s = (6 + rng.next() * 4) * unit[type]! * (useModels ? 1.6 : 1);
     q.setFromAxisAngle(up, rng.next() * Math.PI * 2);
     const m = new Matrix4().compose(
       new Vector3(x, sampleHeight(map, x, z) - 0.1, z),
@@ -110,7 +112,7 @@ export function buildForest(
     im.count = list.length;
     list.forEach((m, i) => im.setMatrixAt(i, m));
     im.instanceMatrix.needsUpdate = true;
-    im.castShadow = true;
+    im.castShadow = false; // forest shadows cost more than they add at commander zoom
     im.receiveShadow = true;
     im.computeBoundingSphere();
     im.name = `trees${t}`;

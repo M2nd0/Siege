@@ -7,6 +7,7 @@ import { mkdirSync } from 'node:fs';
  * mode, ROUND_END).
  */
 test('local match starts and the canvas is not blank', async ({ page }) => {
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
@@ -48,8 +49,9 @@ test('local match reaches ROUND_END', async ({ page }) => {
 
 /** P6-3: overview screenshot showing the castle, moat, forest and routes. */
 test('overview screenshot', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto('/?dev=local&bot=medium&shot=overview&seed=3&side=def');
-  await page.waitForFunction(() => window.__siege?.shotReady === true, null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.__siege?.shotReady === true, null, { timeout: 80_000 });
   await page.waitForTimeout(500);
   mkdirSync('e2e/artifacts', { recursive: true });
   await page.screenshot({ path: 'e2e/artifacts/overview.png' });

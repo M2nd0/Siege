@@ -35,7 +35,9 @@ test('battle uses real models with rigs', async ({ page }) => {
 /** The placeholder path stays available as a fallback. */
 test('?placeholders=1 draws no model rigs', async ({ page }) => {
   await page.goto('/?dev=local&bot=easy&placeholders=1&fast=1&seed=2');
-  await page.waitForFunction(() => window.__siege?.state.snapshots > 3, null, { timeout: 60_000 });
+  await page.waitForFunction(() => (window.__siege?.state.snapshots ?? 0) > 3, null, {
+    timeout: 60_000,
+  });
   const rigs = await page.evaluate(() => {
     const s = (window as unknown as { scene: Scene }).scene;
     let n = 0;

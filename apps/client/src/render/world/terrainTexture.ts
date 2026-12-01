@@ -73,7 +73,7 @@ export function buildTerrainTexture(): CanvasTexture {
   const tex = new CanvasTexture(c);
   tex.wrapS = tex.wrapT = RepeatWrapping;
   tex.colorSpace = SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 1;
   tex.minFilter = LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
