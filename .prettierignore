@@ -11,3 +11,5 @@ scripts
 test/visual
 .mcp.json
 deno.json
+apps/client/public/assets
+assets-src

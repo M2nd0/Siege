@@ -10,8 +10,10 @@ e2e/artifacts/
 reports/
 assets-src/*
 !assets-src/README.md
+!assets-src/generated/
 .env
 .env.*
 e2e/artifacts/*
 !e2e/artifacts/overview.png
+!e2e/artifacts/gallery.png
 .playwright-mcp
