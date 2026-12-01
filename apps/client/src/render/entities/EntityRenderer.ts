@@ -26,6 +26,7 @@ import {
   type ViewEntity,
 } from '@siege/shared';
 import { AssetRegistry, assetIdFor, type AssetCtx } from '../../assets/AssetRegistry';
+import type { Rig } from '../../assets/modelObject';
 import type { InterpolatedEntity } from '../../net/interp';
 import { hpBarVisible } from './hpRules';
 import { EMPTY_LOOK, mixHex, type Look } from '../cosmetics';
@@ -78,7 +79,21 @@ interface Rec {
   top: number;
   kind: ViewEntity['kind'];
   crystal: Object3D | null;
+  /** Model rig (animation state, damage stages, moving parts); null for placeholders. */
+  rig: Rig | null;
+  lastX: number;
+  lastZ: number;
 }
+
+/** A dead unit playing its death clip before it is removed. */
+interface Ghost {
+  obj: Object3D;
+  rig: Rig;
+  until: number;
+}
+
+const DEATH_SECONDS = 1.4;
+const DEATH_WINDOW = 0.8;
 
 export interface EntityRendererOptions {
   /** Applied to the materials of every structure (fog-of-war shading). */
@@ -88,6 +103,8 @@ export interface EntityRendererOptions {
 export class EntityRenderer {
   readonly root = new Group();
   private recs = new Map<number, Rec>();
+  private ghosts: Ghost[] = [];
+  private lastNow = 0;
   private mapByKey = new Map<string, MapStructureDef>();
   selected = new Set<number>();
   /** Cosmetics of the owner of each side (set by the game client; empty = defaults). */
@@ -124,7 +141,12 @@ export class EntityRenderer {
     let top = 2.4;
     if (e.kind === 'Structure') {
       const s = this.structureSize(e);
-      ctx = { team, ...s, masonry: e.side === 'DEF' ? look.wall : undefined };
+      ctx = {
+        team,
+        ...s,
+        masonry: e.side === 'DEF' ? look.wall : undefined,
+        quarter: (Math.round(e.yaw / (Math.PI / 2)) & 1) === 1,
+      };
       barWidth = Math.min(6, Math.max(2, Math.max(s.w, s.d)));
       top = s.h + 1.6;
     } else if (e.kind === 'Hero') {
@@ -154,6 +176,9 @@ export class EntityRenderer {
       top,
       kind: e.kind,
       crystal: obj.getObjectByName('coreCrystal') ?? null,
+      rig: (obj.userData.rig as Rig | undefined) ?? null,
+      lastX: e.x,
+      lastZ: e.z,
     };
   }
 
@@ -169,6 +194,10 @@ export class EntityRenderer {
     lastDamaged: ReadonlyMap<number, number>,
   ): void {
     const seen = new Set<number>();
+    const rawDt = this.lastNow > 0 ? Math.max(0, (now - this.lastNow) / 1000) : 0;
+    const dt = Math.min(0.1, rawDt);
+    this.lastNow = now;
+    this.tickGhosts(dt, now);
     for (const s of samples) {
       const e = s.e;
       seen.add(e.id);
@@ -190,7 +219,21 @@ export class EntityRenderer {
       let y = s.y;
       if (e.flags & ViewFlag.UNDERGROUND) y -= 1.4;
       o.position.set(s.x, y, s.z);
-      if (e.kind === 'Structure') {
+      const ago = (now - (lastDamaged.get(e.id) ?? -Infinity)) / 1000;
+      const moved = Math.hypot(s.x - rec.lastX, s.z - rec.lastZ);
+      rec.lastX = s.x;
+      rec.lastZ = s.z;
+      if (rec.rig) {
+        rec.rig.update({
+          e,
+          dt,
+          now,
+          moved,
+          speed: rawDt > 0.001 ? moved / rawDt : 0,
+          hitAgo: ago,
+        });
+        if (e.kind !== 'Structure' || e.type === 'ladder') o.rotation.y = s.yaw;
+      } else if (e.kind === 'Structure') {
         const rubble = (e.flags & ViewFlag.RUBBLE) !== 0;
         o.scale.y = rubble ? RUBBLE_SCALE : (STAGE_SCALE[e.state] ?? 1);
         if (e.type === 'ladder') o.rotation.y = s.yaw;
@@ -202,7 +245,6 @@ export class EntityRenderer {
         rec.crystal.position.y = 3 + Math.sin(now * 0.002) * 0.25;
       }
       // HP bar.
-      const ago = (now - (lastDamaged.get(e.id) ?? -Infinity)) / 1000;
       const show = o.visible && hpBarVisible(e, this.selected.has(e.id), ago);
       if (show) {
         if (!rec.bar) {
@@ -219,7 +261,31 @@ export class EntityRenderer {
         rec.bar.group.visible = false;
       }
     }
-    for (const [id, rec] of this.recs) if (!seen.has(id)) this.drop(id, rec);
+    for (const [id, rec] of this.recs) {
+      if (seen.has(id)) continue;
+      // A unit that was hit just before it left the snapshot died: let it fall.
+      const ago = (now - (lastDamaged.get(id) ?? -Infinity)) / 1000;
+      if (rec.rig?.die && rec.obj.visible && ago < DEATH_WINDOW) this.toGhost(rec, now);
+      this.drop(id, rec);
+    }
+  }
+
+  private toGhost(rec: Rec, now: number): void {
+    const rig = rec.rig!;
+    rig.die!();
+    this.ghosts.push({ obj: rec.obj, rig, until: now + DEATH_SECONDS * 1000 });
+  }
+
+  private tickGhosts(dt: number, now: number): void {
+    if (this.ghosts.length === 0) return;
+    this.ghosts = this.ghosts.filter((g) => {
+      if (now >= g.until) {
+        this.root.remove(g.obj);
+        return false;
+      }
+      g.rig.tick?.(dt);
+      return true;
+    });
   }
 
   /** Cache key of a drawn object: it is rebuilt when the asset or any cosmetic changes. */
@@ -231,7 +297,7 @@ export class EntityRenderer {
   }
 
   private drop(id: number, rec: Rec): void {
-    this.root.remove(rec.obj);
+    if (!this.ghosts.some((g) => g.obj === rec.obj)) this.root.remove(rec.obj);
     if (rec.bar) this.root.remove(rec.bar.group);
     this.recs.delete(id);
   }
@@ -252,6 +318,8 @@ export class EntityRenderer {
   }
 
   dispose(): void {
+    for (const g of this.ghosts) this.root.remove(g.obj);
+    this.ghosts = [];
     for (const [id, rec] of this.recs) this.drop(id, rec);
     this.root.removeFromParent();
   }

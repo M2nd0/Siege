@@ -17,6 +17,7 @@ import {
   type Material,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { modelGeometry } from './props';
 import { CellFlag, RENDER, createRng, sampleHeight, type BuiltMap } from '@siege/shared';
 
 function colored(g: BufferGeometry, hex: number): BufferGeometry {
@@ -75,7 +76,13 @@ export function buildForest(
   for (let i = 0; i < N * N; i++) if (map.cellFlags[i]! & CellFlag.FOREST) cells.push(i);
   const count = Math.round(cells.length * RENDER.treeDensity * density);
   const rng = createRng(0x7ee5);
-  const geos = treeGeometries().slice(0, RENDER.treeTypes);
+  // Generated tree models when loaded (P12-5), else the procedural trees of P6.
+  const models = ['env.tree_pine', 'env.tree_oak', 'env.tree_birch']
+    .map((id) => modelGeometry(id))
+    .filter((m) => m !== null);
+  const useModels = models.length === 3;
+  const geos = useModels ? models.map((m) => m!.geo) : treeGeometries().slice(0, RENDER.treeTypes);
+  const unit = useModels ? models.map((m) => 1 / m!.h) : geos.map(() => 1);
   const per: Matrix4[][] = geos.map(() => []);
   const q = new Quaternion();
   const up = new Vector3(0, 1, 0);
@@ -84,7 +91,7 @@ export function buildForest(
     const x = (cell % N) + rng.next();
     const z = Math.floor(cell / N) + rng.next();
     const type = Math.floor(rng.next() * geos.length);
-    const s = 6 + rng.next() * 4;
+    const s = (6 + rng.next() * 4) * unit[type]! * (useModels ? 0.7 : 1);
     q.setFromAxisAngle(up, rng.next() * Math.PI * 2);
     const m = new Matrix4().compose(
       new Vector3(x, sampleHeight(map, x, z) - 0.1, z),
@@ -93,11 +100,9 @@ export function buildForest(
     );
     per[type]!.push(m);
   }
-  const material = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.9,
-    flatShading: true,
-  });
+  const material = useModels
+    ? (models[0]!.mat.clone() as MeshStandardMaterial)
+    : new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
   patch(material);
   const meshes = geos.map((g, t) => {
     const list = per[t]!;

@@ -38,6 +38,7 @@ import { EntityRenderer } from './entities/EntityRenderer';
 import { FogOfWar } from './fogOfWar';
 import { buildStaticCastle, type StaticCastle } from './world/castle';
 import { buildForest, type Forest } from './world/forest';
+import { buildProps, TORCH_HEIGHT, TORCH_POSITIONS, type Props } from './world/props';
 import { buildMoatWater, buildTerrain, waterMaterial } from './world/terrain';
 import { disposeAssetCaches } from '../assets/AssetRegistry';
 import { Overlays } from './overlays';
@@ -74,6 +75,7 @@ export class GameRenderer {
   private readonly sun: DirectionalLight;
   private readonly forest: Forest;
   private readonly castle: StaticCastle;
+  private readonly props: Props;
   private readonly disposables: { dispose(): void }[] = [];
   private fogVersion = -1;
   readonly fx: HeroFx;
@@ -116,7 +118,7 @@ export class GameRenderer {
     const terrain = buildTerrain(map);
     patch(terrain.mesh.material as Material);
     this.scene.add(terrain.mesh);
-    this.disposables.push(terrain.geometry, terrain.mesh.material as Material);
+    this.disposables.push(terrain.geometry, terrain.mesh.material as Material, terrain.texture);
     const water = waterMaterial();
     patch(water);
     const moat = buildMoatWater(map, water);
@@ -128,20 +130,12 @@ export class GameRenderer {
     this.castle = buildStaticCastle(map, patch);
     this.scene.add(this.castle.group);
 
-    // Torches at the gates and the keep (shadowless point lights, max 8).
-    const torches = [
-      [159, 122],
-      [159, 134],
-      [150, 120],
-      [150, 136],
-      [126, 122],
-      [126, 134],
-      [112, 132],
-      [74, 128],
-    ].slice(0, RENDER.maxTorchLights);
-    for (const [x, z] of torches) {
+    // Torch models and rocks (P12-5); torch point lights at the gates and the keep (shadowless).
+    this.props = buildProps(map, patch);
+    for (const o of this.props.objects) this.scene.add(o);
+    for (const [x, z] of TORCH_POSITIONS.slice(0, RENDER.maxTorchLights)) {
       const l = new PointLight(0xff9a4a, 30, 22, 2);
-      l.position.set(x!, sampleHeight(map, x!, z!) + 3.5, z!);
+      l.position.set(x, sampleHeight(map, x, z) + TORCH_HEIGHT + 0.2, z);
       this.scene.add(l);
     }
 
@@ -375,6 +369,7 @@ export class GameRenderer {
     this.fx.dispose();
     this.forest.dispose();
     this.castle.dispose();
+    this.props.dispose();
     this.fog.dispose();
     for (const d of this.disposables) d.dispose();
     disposeAssetCaches();

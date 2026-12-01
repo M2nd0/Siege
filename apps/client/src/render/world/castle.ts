@@ -15,7 +15,11 @@ import {
   MeshStandardMaterial,
   type Material,
 } from 'three';
+import { fitStatic } from '../../assets/modelObject';
 import { ROUTE_IDS, sampleHeight, type BuiltMap, type RouteId } from '@siege/shared';
+
+/** Height of the bastion model's masonry body (generator `castle.bastion`). */
+const BASTION_BODY = 9.3;
 
 export const ROUTE_COLORS: Record<RouteId, number> = {
   R1: 0xffc857,
@@ -50,10 +54,36 @@ export function buildStaticCastle(
     return me;
   };
   const H = map.wallWalkHeight;
+  /** Adds a fitted model patched for fog of war; null when the model is not loaded. */
+  const addModel = (
+    id: string,
+    w: number,
+    d: number,
+    h: number | null,
+    x: number,
+    y: number,
+    z: number,
+    ry = 0,
+  ): boolean => {
+    const f = fitStatic(id, w, d, h);
+    if (!f) return false;
+    f.obj.traverse((o) => {
+      if (o instanceof Mesh) patch(o.material as Material);
+    });
+    f.obj.position.set(x, y, z);
+    f.obj.rotation.y = ry;
+    group.add(f.obj);
+    return true;
+  };
   // Bastions: masonry blocks up to the wall-walk with small crenels.
   for (const b of map.bastions) {
     const w = b.x1 - b.x0;
     const d = b.z1 - b.z0;
+    // The model's masonry body is 9.3 m tall: its top meets the wall-walk.
+    if (
+      addModel('castle.bastion', w, d, null, (b.x0 + b.x1) / 2, H - BASTION_BODY, (b.z0 + b.z1) / 2)
+    )
+      continue;
     add(new BoxGeometry(w, H + 2, d), stone, (b.x0 + b.x1) / 2, (H + 2) / 2 - 2, (b.z0 + b.z1) / 2);
     for (const [cx, cz] of [
       [b.x0 + 0.5, b.z0 + 0.5],
@@ -70,19 +100,43 @@ export function buildStaticCastle(
     const gz = Math.floor(s.ground / N) + 0.5;
     const wx = (s.wall % N) + 0.5;
     const wz = Math.floor(s.wall / N) + 0.5;
+    const flat = Math.hypot(wx - gx, wz - gz);
+    if (
+      addModel(
+        'castle.stairs',
+        2.4,
+        Math.max(3, flat + 1.5),
+        H + 0.4,
+        (gx + wx) / 2,
+        sampleHeight(map, (gx + wx) / 2, (gz + wz) / 2),
+        (gz + wz) / 2,
+        Math.atan2(wx - gx, wz - gz),
+      )
+    )
+      continue;
     const len = Math.hypot(wx - gx, wz - gz, H);
     const me = add(new BoxGeometry(1.2, 0.4, len), stone, (gx + wx) / 2, H / 2, (gz + wz) / 2);
     me.lookAt(wx, H, wz);
   }
   // Bridge deck over the moat.
   const br = map.def.bridge;
-  add(
-    new BoxGeometry(br.x1 - br.x0 + 0.5, 0.4, br.z1 - br.z0),
-    wood,
+  const bridgeModel = addModel(
+    'castle.bridge',
+    br.x1 - br.x0 + 0.5,
+    br.z1 - br.z0,
+    null,
     (br.x0 + br.x1) / 2,
-    0.05,
+    0,
     (br.z0 + br.z1) / 2,
   );
+  if (!bridgeModel)
+    add(
+      new BoxGeometry(br.x1 - br.x0 + 0.5, 0.4, br.z1 - br.z0),
+      wood,
+      (br.x0 + br.x1) / 2,
+      0.05,
+      (br.z0 + br.z1) / 2,
+    );
   // Tunnel entrance (end of R3) and the cellar exit.
   const r3 = map.def.routes.R3;
   const ent = r3[r3.length - 1]!;

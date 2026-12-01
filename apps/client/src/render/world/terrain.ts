@@ -11,7 +11,9 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   type Material,
+  type Texture,
 } from 'three';
+import { buildTerrainTexture, TERRAIN_TILE } from './terrainTexture';
 import { CellFlag, createRng, distPointPolyline, ROUTE_IDS, type BuiltMap } from '@siege/shared';
 
 const COL = {
@@ -40,11 +42,16 @@ function roadMask(map: BuiltMap): Float32Array {
   return mask;
 }
 
-export function buildTerrain(map: BuiltMap): { mesh: Mesh; geometry: BufferGeometry } {
+export function buildTerrain(map: BuiltMap): {
+  mesh: Mesh;
+  geometry: BufferGeometry;
+  texture: Texture;
+} {
   const N = map.size;
   const V = N + 1;
   const pos = new Float32Array(V * V * 3);
   const col = new Float32Array(V * V * 3);
+  const uv = new Float32Array(V * V * 2);
   const roads = roadMask(map);
   const rng = createRng(0x5eed);
   const c = new Color();
@@ -59,6 +66,8 @@ export function buildTerrain(map: BuiltMap): { mesh: Mesh; geometry: BufferGeome
       pos[i * 3] = x;
       pos[i * 3 + 1] = y;
       pos[i * 3 + 2] = z;
+      uv[i * 2] = x / TERRAIN_TILE;
+      uv[i * 2 + 1] = z / TERRAIN_TILE;
       // Colour from the four adjacent cells.
       let moat = 0;
       let forest = 0;
@@ -113,14 +122,21 @@ export function buildTerrain(map: BuiltMap): { mesh: Mesh; geometry: BufferGeome
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('color', new BufferAttribute(col, 3));
+  g.setAttribute('uv', new BufferAttribute(uv, 2));
   g.setIndex(new BufferAttribute(idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
-  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  const texture = buildTerrainTexture();
+  const m = new MeshStandardMaterial({
+    vertexColors: true,
+    map: texture,
+    roughness: 0.95,
+    metalness: 0,
+  });
   const mesh = new Mesh(g, m);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';
-  return { mesh, geometry: g };
+  return { mesh, geometry: g, texture };
 }
 
 /** Water surface over the moat (a plane at −1.2 m clipped to the castle surroundings). */

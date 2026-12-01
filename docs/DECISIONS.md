@@ -206,3 +206,10 @@ needed interpretation. Newest last. Format: `[phase/REQ] decision — reason`.
 - **Damage stages and states as nodes:** walls contain nodes `stage_0`, `stage_1`, `stage_2` and `rubble`; gates `door_closed` / `door_open` (and `portcullis_down` / `portcullis_up`); the client toggles visibility. Triangle budgets count only the largest alternative.
 - **Moving parts as named nodes** (the client animates them): `ram_log`, `arm` (catapult), `ramp` (siege tower), `wheel_0..3`, `ballista_head`, `orb` (magic tower), `crystal` (core), `door` (trapdoor).
 - **Texture downscale** uses `sharp` only if it is installed (generated models have no textures, so it is not a dependency yet).
+
+## [P12 part 2] Wiring models into the match
+
+- **Per-match material clones:** every model mesh gets a cloned material (team/skin/masonry variant or plain) so fog-of-war patches never attach to the store's shared materials; the cache is disposed with `disposeAssetCaches`.
+- **Wall fitting:** wall-like structures are scaled non-uniformly to the sim rect (turned 90° when the long axes differ); other structures scale uniformly by footprint (0.4–3×).
+- **Death animation:** the snapshot has no death event per entity, so a unit gone from the snapshot within 0.8 s of its last damage plays `death_fallback` as a ghost.
+- **Terrain textures:** one procedural tiling detail texture (10 m tile) instead of files; no texture budget used.

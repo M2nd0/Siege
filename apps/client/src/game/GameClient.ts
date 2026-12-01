@@ -23,6 +23,7 @@ import {
 } from '../camera/commanderCamera';
 import { CommanderInput, type CamJump } from '../input/commanderInput';
 import type { GameSource, NetStatus, Unsub, Welcome } from '../net/GameSource';
+import { loadModels, setModelsEnabled } from '../assets/models';
 import { GameRenderer } from '../render/GameRenderer';
 import { EMPTY_LOOK, lookOf, type Look } from '../render/cosmetics';
 import { Commander } from './Commander';
@@ -146,6 +147,10 @@ export class GameClient {
     if (this.closed) return;
     this.welcome = welcome;
     this.map = getBuiltMap(welcome.mapId);
+    // Real models (P12); `?placeholders=1` or a load failure keeps the P6 placeholders.
+    if (new URLSearchParams(location.search).has('placeholders')) setModelsEnabled(false);
+    else await loadModels();
+    if (this.closed) return;
     this.renderer = new GameRenderer(this.host, this.map);
     this.renderer.entities.look = (side) => this.lookFor(side);
     this.setCosmetics(this.equipped ?? welcome.matchConfig.equipped ?? null);

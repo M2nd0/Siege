@@ -32,6 +32,7 @@ import {
   type ViewEntity,
   type ViewKind,
 } from '@siege/shared';
+import { createModelObject, disposeModelCaches } from './modelObject';
 
 export interface AssetCtx {
   /** Viewer-relative team colour (own blue / enemy red). */
@@ -44,6 +45,8 @@ export interface AssetCtx {
   skin?: number;
   /** Cosmetic: wall / tower style tint (masonry structures only). */
   masonry?: number;
+  /** Structure footprint is turned a quarter (yaw 90° / 270°). */
+  quarter?: boolean;
 }
 
 export interface AssetEntry {
@@ -134,6 +137,7 @@ function tintMasonry(obj: Object3D, team: number, to: number): void {
 
 /** Disposes every cached geometry and material (end of a match view). */
 export function disposeAssetCaches(): void {
+  disposeModelCaches();
   for (const m of tintCache.values()) m.dispose();
   tintCache.clear();
   for (const g of geoCache.values()) g.dispose();
@@ -690,8 +694,15 @@ export const AssetRegistry = {
   get(id: string): AssetEntry | undefined {
     return REGISTRY.get(id);
   },
-  /** Builds an instance; unknown IDs fall back to a magenta box so gaps are visible. */
+  /**
+   * Builds an instance: the loaded GLB model when there is one (P12), else the placeholder;
+   * unknown IDs fall back to a magenta box so gaps are visible.
+   */
   create(id: string, ctx: AssetCtx): Object3D {
+    const type = id.slice(id.indexOf('.') + 1);
+    const masonry = MASONRY_TYPES.has(type) ? ctx.masonry : undefined;
+    const model = createModelObject(id, { ...ctx, masonry });
+    if (model) return model;
     const e = REGISTRY.get(id);
     if (e) return e.build(ctx);
     return mesh(box(1, 1, 1), mat(0xff00ff), 0, 0.5, 0);
