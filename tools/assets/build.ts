@@ -37,10 +37,53 @@ export interface ManifestEntry {
   skinned: boolean;
 }
 
-/** Optional `assets-src/pack-map.json`: { "<asset id>": "<path inside assets-src>.glb" }. */
-function packMap(): Record<string, string> {
+/** Adaptation of a pack file to the game's conventions (units in m, forward +Z, named nodes). */
+export interface PackOps {
+  file: string;
+  /** Uniform scale applied to the whole model. */
+  scale?: number;
+  /** Rotation about Y in degrees (pack models face another way than +Z). */
+  yaw?: number;
+  /** Renames nodes called `<from>` to `<to>_0`, `<to>_1`, … (the client animates by name). */
+  renameSeq?: Record<string, string>;
+}
+
+/**
+ * Optional `assets-src/pack-map.json`: { "<asset id>": "<path inside assets-src>.glb" } or
+ * { "file": …, "scale": …, "yaw": …, "renameSeq": … } (see `PackOps`).
+ */
+function packMap(): Record<string, string | PackOps> {
   const f = join(src, 'pack-map.json');
-  return existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as Record<string, string>) : {};
+  return existsSync(f)
+    ? (JSON.parse(readFileSync(f, 'utf8')) as Record<string, string | PackOps>)
+    : {};
+}
+
+function packOps(v: string | PackOps | undefined): PackOps | null {
+  return v === undefined ? null : typeof v === 'string' ? { file: v } : v;
+}
+
+/** Wraps the scene in a root node with the pack's scale and yaw and renames sequenced nodes. */
+export function applyPackOps(doc: Document, ops: PackOps): void {
+  const root = doc.getRoot();
+  const scene = root.listScenes()[0];
+  if (!scene) return;
+  if (ops.scale !== undefined || ops.yaw !== undefined) {
+    const wrap = doc.createNode('root');
+    const k = ops.scale ?? 1;
+    wrap.setScale([k, k, k]);
+    const h = ((ops.yaw ?? 0) * Math.PI) / 360;
+    wrap.setRotation([0, Math.sin(h), 0, Math.cos(h)]);
+    for (const c of scene.listChildren()) {
+      scene.removeChild(c);
+      wrap.addChild(c);
+    }
+    scene.addChild(wrap);
+  }
+  for (const [from, to] of Object.entries(ops.renameSeq ?? {})) {
+    let i = 0;
+    for (const n of root.listNodes()) if (n.getName() === from) n.setName(`${to}_${i++}`);
+  }
 }
 
 function meshyFile(id: string): string | null {
@@ -50,8 +93,8 @@ function meshyFile(id: string): string | null {
   return f ? join(d, f) : null;
 }
 
-export function resolveSources(): Map<string, { path: string; kind: SourceKind }> {
-  const out = new Map<string, { path: string; kind: SourceKind }>();
+export function resolveSources(): Map<string, { path: string; kind: SourceKind; ops?: PackOps }> {
+  const out = new Map<string, { path: string; kind: SourceKind; ops?: PackOps }>();
   const gen = join(src, 'generated');
   const ids = new Set<string>();
   if (existsSync(gen))
@@ -61,8 +104,9 @@ export function resolveSources(): Map<string, { path: string; kind: SourceKind }
   const meshyDir = join(src, 'meshy');
   if (existsSync(meshyDir)) for (const id of readdirSync(meshyDir)) ids.add(id);
   for (const id of [...ids].sort()) {
-    const p = packs[id] ? join(src, packs[id]!) : null;
-    if (p && existsSync(p)) out.set(id, { path: p, kind: 'pack' });
+    const ops = packOps(packs[id]);
+    const p = ops ? join(src, ops.file) : null;
+    if (p && existsSync(p)) out.set(id, { path: p, kind: 'pack', ops: ops! });
     else {
       const m = meshyFile(id);
       if (m) out.set(id, { path: m, kind: 'meshy' });
@@ -131,6 +175,7 @@ async function main(): Promise<void> {
   let total = 0;
   for (const [id, s] of sources) {
     const doc = await io.read(s.path);
+    if (s.ops) applyPackOps(doc, s.ops);
     const hasTextures = doc.getRoot().listTextures().length > 0;
     const fns = [dedup(), prune(), weld()];
     if (hasTextures && sharp)

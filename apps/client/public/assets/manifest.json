@@ -1,5 +1,5 @@
 {
- "totalBytes": 1456320,
+ "totalBytes": 1493572,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -69,37 +69,34 @@
   },
   "env.rock_a": {
    "file": "models/env.rock_a.glb",
-   "source": "generated",
-   "tris": 36,
-   "bytes": 3672,
+   "source": "pack",
+   "tris": 80,
+   "bytes": 3256,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body"
+    "stone_largeA"
    ],
    "skinned": false
   },
   "env.rock_b": {
    "file": "models/env.rock_b.glb",
-   "source": "generated",
-   "tris": 56,
-   "bytes": 4452,
+   "source": "pack",
+   "tris": 172,
+   "bytes": 5176,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body"
+    "stone_tallB"
    ],
    "skinned": false
   },
   "env.rock_c": {
    "file": "models/env.rock_c.glb",
-   "source": "generated",
-   "tris": 108,
-   "bytes": 6508,
+   "source": "pack",
+   "tris": 72,
+   "bytes": 3164,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body"
+    "stone_largeC"
    ],
    "skinned": false
   },
@@ -119,37 +116,34 @@
   },
   "env.tree_birch": {
    "file": "models/env.tree_birch.glb",
-   "source": "generated",
-   "tris": 288,
-   "bytes": 5556,
+   "source": "pack",
+   "tris": 114,
+   "bytes": 4672,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body"
+    "tree_default"
    ],
    "skinned": false
   },
   "env.tree_oak": {
    "file": "models/env.tree_oak.glb",
-   "source": "generated",
-   "tris": 286,
-   "bytes": 5380,
+   "source": "pack",
+   "tris": 196,
+   "bytes": 5812,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body"
+    "tree_oak"
    ],
    "skinned": false
   },
   "env.tree_pine": {
    "file": "models/env.tree_pine.glb",
-   "source": "generated",
-   "tris": 88,
-   "bytes": 3872,
+   "source": "pack",
+   "tris": 78,
+   "bytes": 4200,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body"
+    "tree_pineTallA"
    ],
    "skinned": false
   },
@@ -792,27 +786,18 @@
   },
   "unit.catapult": {
    "file": "models/unit.catapult.glb",
-   "source": "generated",
-   "tris": 788,
-   "bytes": 19564,
+   "source": "pack",
+   "tris": 928,
+   "bytes": 30248,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_primary",
-    "root_cloth",
-    "arm",
-    "arm_body",
-    "arm_metal",
-    "arm_cloth",
+    "siege-catapult",
+    "catapult",
     "wheel_0",
-    "wheel_0_body",
     "wheel_1",
-    "wheel_1_body",
     "wheel_2",
-    "wheel_2_body",
     "wheel_3",
-    "wheel_3_body"
+    "root"
    ],
    "skinned": false
   },
@@ -996,26 +981,20 @@
   },
   "unit.ram": {
    "file": "models/unit.ram.glb",
-   "source": "generated",
-   "tris": 880,
-   "bytes": 19724,
+   "source": "pack",
+   "tris": 1112,
+   "bytes": 36036,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_primary",
-    "root_team_trim",
-    "ram_log",
-    "ram_log_body",
-    "ram_log_metal",
+    "siege-ram",
+    "ram_log_0",
     "wheel_0",
-    "wheel_0_body",
     "wheel_1",
-    "wheel_1_body",
     "wheel_2",
-    "wheel_2_body",
     "wheel_3",
-    "wheel_3_body"
+    "wheel_4",
+    "wheel_5",
+    "root"
    ],
    "skinned": false
   },
@@ -1110,27 +1089,17 @@
   },
   "unit.siegeTower": {
    "file": "models/unit.siegeTower.glb",
-   "source": "generated",
-   "tris": 980,
-   "bytes": 23652,
+   "source": "pack",
+   "tris": 1598,
+   "bytes": 37068,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_metal",
-    "root_team_primary",
-    "root_team_trim",
-    "ramp",
-    "ramp_body",
-    "ramp_cloth",
+    "siege-tower",
     "wheel_0",
-    "wheel_0_body",
     "wheel_1",
-    "wheel_1_body",
     "wheel_2",
-    "wheel_2_body",
     "wheel_3",
-    "wheel_3_body"
+    "root"
    ],
    "skinned": false
   },

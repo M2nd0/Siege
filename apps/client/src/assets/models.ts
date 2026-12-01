@@ -13,6 +13,8 @@ export interface ModelSource {
   scene: Group;
   clips: AnimationClip[];
   skinned: boolean;
+  /** The model has `team_*` material slots (pack models usually do not: the renderer adds a marker). */
+  teamTinted: boolean;
   /** Bounding box size of the rest pose (m). */
   size: Vector3;
   /** Bounding box centre (x, z) and base (y) of the rest pose. */
@@ -57,14 +59,18 @@ export function sourceFromScene(id: string, scene: Group, clips: AnimationClip[]
   scene.updateMatrixWorld(true);
   const box = new Box3().setFromObject(scene);
   let skinned = false;
+  let teamTinted = false;
   scene.traverse((o) => {
     if ((o as { isSkinnedMesh?: boolean }).isSkinnedMesh) skinned = true;
+    const m = (o as { material?: { name?: string } }).material;
+    if (m?.name?.startsWith('team_')) teamTinted = true;
   });
   return {
     id,
     scene,
     clips,
     skinned,
+    teamTinted,
     size: box.getSize(new Vector3()),
     min: box.min.clone(),
     max: box.max.clone(),

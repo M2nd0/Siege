@@ -105,6 +105,8 @@ export function buildForest(
   const material = useModels
     ? (models[0]!.mat.clone() as MeshStandardMaterial)
     : new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+  // Pack trees are painted bright for a daylight palette: pull them towards the dusk scene.
+  if (useModels) material.color.setRGB(0.62, 0.78, 0.55);
   patch(material);
   const meshes = geos.map((g, t) => {
     const list = per[t]!;

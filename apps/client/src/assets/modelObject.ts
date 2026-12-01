@@ -11,6 +11,9 @@ import {
   LoopRepeat,
   Mesh,
   Group,
+  MeshBasicMaterial,
+  RingGeometry,
+  DoubleSide,
   type AnimationAction,
   type Material,
   type MeshStandardMaterial,
@@ -90,6 +93,16 @@ export function disposeModelCaches(): void {
 }
 
 const CREAM = 0xe8e4da;
+
+function teamRingMaterial(team: number): Material {
+  const key = `ring|${team}`;
+  let m = variants.get(key);
+  if (!m) {
+    m = new MeshBasicMaterial({ color: team, side: DoubleSide, transparent: true, opacity: 0.85 });
+    variants.set(key, m);
+  }
+  return m;
+}
 
 function lerpHex(a: number, b: number, t: number): number {
   return new Color(a).lerp(new Color(b), t).getHex();
@@ -329,6 +342,14 @@ export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
       out.userData.rig = new HumanoidRig(model, src, kind);
     } else if (type === 'ram' || type === 'catapult' || type === 'siegeTower') {
       out.userData.rig = new SiegeRig(model);
+    }
+    // Pack models have no team-coloured slots: mark the team with a flat ring on the ground.
+    if (!src.teamTinted) {
+      const r = Math.max(src.size.x, src.size.z) * 0.55;
+      const ring = new Mesh(new RingGeometry(r * 0.8, r, 24), teamRingMaterial(ctx.team));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.05;
+      out.add(ring);
     }
     return out;
   }

@@ -4,7 +4,9 @@
  * the models are not loaded (the placeholder torches are the point lights alone).
  */
 import {
+  Float32BufferAttribute,
   InstancedMesh,
+  MeshStandardMaterial,
   Matrix4,
   Mesh,
   Quaternion,
@@ -37,7 +39,7 @@ export const TORCH_POSITIONS: readonly (readonly [number, number])[] = [
 ];
 export const TORCH_HEIGHT = 3.2;
 
-const ROCK_COUNT = 280;
+const ROCK_COUNT = 160;
 const ROCK_IDS = ['env.rock_a', 'env.rock_b', 'env.rock_c'] as const;
 
 /** One merged geometry (world transform baked) and its first material of a loaded model. */
@@ -52,11 +54,29 @@ export function modelGeometry(
   src.scene.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const g = o.geometry.clone() as BufferGeometry;
+    // Built models are meshopt-quantised (normalised Int16): expand to float before transforming.
+    for (const k of Object.keys(g.attributes)) {
+      const a = g.getAttribute(k);
+      if (a.array instanceof Float32Array) continue;
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++)
+        for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j);
+      g.setAttribute(k, new Float32BufferAttribute(f, a.itemSize));
+    }
     g.applyMatrix4(o.matrixWorld);
     for (const k of Object.keys(g.attributes)) {
-      if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k);
+      if (k !== 'position' && k !== 'normal' && k !== 'color' && k !== 'uv') g.deleteAttribute(k);
     }
     const flat = g.index ? g.toNonIndexed() : g;
+    // Pack models colour by material factor: bake it into vertex colours so that all parts of a
+    // model (leaves, bark) can share one material and one draw call.
+    if (!flat.getAttribute('color')) {
+      const c = (o.material as MeshStandardMaterial).color;
+      const n = flat.getAttribute('position').count;
+      const arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) arr.set([c.r, c.g, c.b], i * 3);
+      flat.setAttribute('color', new Float32BufferAttribute(arr, 3));
+    }
     // A mirrored node flips the winding that the mesh would have corrected at draw time.
     if (o.matrixWorld.determinant() < 0) {
       for (const a of Object.values(flat.attributes)) {
@@ -74,7 +94,7 @@ export function modelGeometry(
       }
     }
     geos.push(flat);
-    mat ??= o.material as Material;
+    mat ??= vertexColorMaterial();
   });
   if (!geos.length || !mat) return null;
   const merged = geos.length === 1 ? geos[0]! : mergeGeometries(geos);
@@ -85,6 +105,13 @@ export function modelGeometry(
   merged.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
   merged.computeBoundingBox();
   return { geo: merged, mat, h: Math.max(0.01, b.max.y - b.min.y) };
+}
+
+let sharedMat: MeshStandardMaterial | null = null;
+/** One vertex-coloured material for all instanced environment models (cloned per match). */
+function vertexColorMaterial(): Material {
+  sharedMat ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+  return sharedMat;
 }
 
 export interface Props {
@@ -120,7 +147,7 @@ export function buildProps(map: BuiltMap, patch: <M extends Material>(m: M) => M
       if (routes.some((l) => distPointPolyline({ x, z }, l) < 5)) continue;
       const k = Math.floor(rng.next() * parts.length);
       const p = parts[k]!;
-      const size = 0.8 + rng.next() * rng.next() * 2.4;
+      const size = 0.6 + rng.next() * rng.next() * 1.6;
       const s = size / Math.max(0.01, p.h);
       q.setFromAxisAngle(up, rng.next() * Math.PI * 2);
       lists[k]!.push(
@@ -136,6 +163,7 @@ export function buildProps(map: BuiltMap, patch: <M extends Material>(m: M) => M
       const list = lists[k]!;
       if (!list.length) return;
       const mat = patch(p.mat.clone());
+      (mat as MeshStandardMaterial).color.setRGB(0.7, 0.68, 0.65);
       const im = new InstancedMesh(p.geo, mat, list.length);
       list.forEach((m, i) => im.setMatrixAt(i, m));
       im.instanceMatrix.needsUpdate = true;

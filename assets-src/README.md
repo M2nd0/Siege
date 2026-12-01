@@ -1,7 +1,7 @@
 # assets-src
 
-Raw CC0 packs, Meshy outputs and generated models. Only this file and `generated/` are tracked;
-packs and Meshy downloads stay local (git-ignored). `pnpm assets:build` optimizes everything
+Raw CC0 packs, Meshy outputs and generated models. Tracked: this file, `generated/`, `pack-map.json` and the pack files in use with their licences;
+the rest of the packs and Meshy downloads stay local (git-ignored). `pnpm assets:build` optimizes everything
 into `apps/client/public/assets/` (committed, so the Worker deploy needs no extra step).
 
 ## Source priority per ID: pack → Meshy → generated
@@ -12,14 +12,14 @@ into `apps/client/public/assets/` (committed, so the Worker deploy needs no extr
 
 Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manifest.json`) records the chosen source per ID.
 
-## Procurement status (P12-1, 2026-12-01)
+## Procurement status (P12-1, retried 2026-12-01 with open internet access)
 
-- **CC0 packs:** none could be downloaded. kenney.nl, itch.io, quaternius.com and opengameart.org are
-  blocked by the session network policy (proxy answered 403 / no tunnel); no pack was present in `assets-src/`.
-- **Meshy:** the CLI starts (`meshy-cli@0.4.0`) but `api.meshy.ai` is blocked by the same policy (device login:
-  "Network error contacting device authorization endpoint", proxy 403). Meshy is unavailable; no credits were
-  requested or spent, no approval was asked.
-- **Generated (§14.3):** all 52 model IDs below. Task IDs of Meshy models would be listed here.
+- **Kenney Castle Kit** (CC0, `License.txt` checked) from OpenGameArt (kenney.nl itself answers 403): `kenney-castle-kit/` holds the three siege machines used. Mapped: `unit.ram`, `unit.catapult`, `unit.siegeTower` (scaled ×2 / ×2.2 / ×3.4, yaw +90° so the front is +Z, wheel and log nodes renamed by `renameSeq`; no team material slots, so the client draws a team-coloured ring). **Not used:** wall, gate, tower, bridge and stairs pieces: they are 1 m modules without damage stages or rubble and would need non-uniform stretching, so the generated 4 m segments with 3 stages + rubble stay (aligned with the sim grid).
+- **Kenney Nature Kit 2.1** (CC0, checked), OpenGameArt: `kenney-nature-kit/`. Mapped: `env.tree_pine` ← tree_pineTallA, `env.tree_oak` ← tree_oak, `env.tree_birch` ← tree_default, `env.rock_a/b/c` ← stone_largeA / stone_tallB / stone_largeC (the kit's rock_* models have grass tops). `env.torch` stays generated (no torch model in the kit).
+- **KayKit Adventurers 2.0 FREE** (CC0, `License.txt` checked) from itch.io: `kaykit-adventurers/` (untracked except the licence). **Not used:** its rig (`Rig_Medium`: hips, upperarm.l, handslot.l, …) is not `humanoid_v1`, and the free animation files only have idle, walk, run, hit, death and jump clips: there are no attack, cast, block, climb or carry clips that the game needs. The 4 heroes and the soldiers keep the generated `humanoid_v1` models.
+- **Quaternius:** the downloadable packs (itch.io) are under the "Quaternius Asset License v1.0", which is **not CC0** (no redistribution as assets), so they were deleted and not used; the free Bestiary kit has only an imp and a puglin (no troll). The troll stays generated.
+- **Meshy:** not retried (not requested).
+- **Generated (§14.3):** every other ID below.
 
 | Asset ID | Source | Description |
 |---|---|---|
@@ -37,9 +37,9 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `unit.footman` | generated | Defender guard: nasal helm, tabard, sword and round shield |
 | `unit.crossbowman` | generated | Defender guard: kettle helm, crossbow held forward |
 | `unit.priest` | generated | Defender support: long white robe, mitre, swinging censer |
-| `unit.ram` | generated | Battering ram: roofed frame with team-coloured roof, swinging iron-capped log (node ram_log), 4 wheels |
-| `unit.catapult` | generated | Catapult: timber frame, throwing arm with basket (node arm), counterweight, 4 wheels |
-| `unit.siegeTower` | generated | Siege tower: 9 m wooden tower with plank walls, arrow slits, drop ramp (node ramp), banner, 4 wheels |
+| `unit.ram` | pack: `kenney-castle-kit/siege-ram.glb` | Used instead of the generated model (kept in `generated/` as fallback): Battering ram: roofed frame with team-coloured roof, swinging iron-capped log (node ram_log), 4 wheels |
+| `unit.catapult` | pack: `kenney-castle-kit/siege-catapult.glb` | Used instead of the generated model (kept in `generated/` as fallback): Catapult: timber frame, throwing arm with basket (node arm), counterweight, 4 wheels |
+| `unit.siegeTower` | pack: `kenney-castle-kit/siege-tower.glb` | Used instead of the generated model (kept in `generated/` as fallback): Siege tower: 9 m wooden tower with plank walls, arrow slits, drop ramp (node ramp), banner, 4 wheels |
 | `struct.map_wall` | generated | Map wall segment 4×1.5×8 m: stone blocks, crenels, team coping, 3 damage stages + rubble |
 | `struct.map_wall_weak` | generated | Weak west wall: warmer cracked stone, ragged top, 3 stages + rubble |
 | `struct.map_inner_wall` | generated | Inner keep wall: dark stone, 3 stages + rubble |
@@ -64,12 +64,12 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `castle.keep_tower` | generated | Inner keep tower 5×5×14 m: square stone tower, crenels, pointed team-colour roof |
 | `castle.keep_wall` | generated | Inner keep wall 6×2×6 m: thick stone wall with crenels and a walkway |
 | `castle.stairs` | generated | Stairs 3×4×4 m: stone steps up to the wall-walk with a side parapet |
-| `env.tree_pine` | generated | Pine: tapered trunk and 4 stacked cones |
-| `env.tree_oak` | generated | Oak: thick trunk with forked limbs and a lumpy canopy |
-| `env.tree_birch` | generated | Birch: white trunk with dark bands and a light, narrow canopy |
-| `env.rock_a` | generated | Rock variant 1: faceted boulder |
-| `env.rock_b` | generated | Rock variant 2: faceted boulder |
-| `env.rock_c` | generated | Rock variant 3: faceted boulder cluster |
+| `env.tree_pine` | pack: `kenney-nature-kit/tree_pineTallA.glb` | Used instead of the generated model (kept in `generated/` as fallback): Pine: tapered trunk and 4 stacked cones |
+| `env.tree_oak` | pack: `kenney-nature-kit/tree_oak.glb` | Used instead of the generated model (kept in `generated/` as fallback): Oak: thick trunk with forked limbs and a lumpy canopy |
+| `env.tree_birch` | pack: `kenney-nature-kit/tree_default.glb` | Used instead of the generated model (kept in `generated/` as fallback): Birch: white trunk with dark bands and a light, narrow canopy |
+| `env.rock_a` | pack: `kenney-nature-kit/stone_largeA.glb` | Used instead of the generated model (kept in `generated/` as fallback): Rock variant 1: faceted boulder |
+| `env.rock_b` | pack: `kenney-nature-kit/stone_tallB.glb` | Used instead of the generated model (kept in `generated/` as fallback): Rock variant 2: faceted boulder |
+| `env.rock_c` | pack: `kenney-nature-kit/stone_largeC.glb` | Used instead of the generated model (kept in `generated/` as fallback): Rock variant 3: faceted boulder cluster |
 | `env.torch` | generated | Standing torch 2 m: wooden pole, iron cup, glowing flame |
 | `proj.arrow` | generated | Arrow 0.9 m: shaft, steel head, fletching (points along +Z) |
 | `proj.bolt` | generated | Ballista bolt 1.5 m: thick shaft, iron head, vanes (points along +Z) |

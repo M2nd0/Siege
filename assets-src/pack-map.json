@@ -1,0 +1,26 @@
+{
+  "unit.ram": {
+    "file": "kenney-castle-kit/siege-ram.glb",
+    "scale": 2,
+    "yaw": 90,
+    "renameSeq": { "wheel": "wheel", "ram": "ram_log" }
+  },
+  "unit.catapult": {
+    "file": "kenney-castle-kit/siege-catapult.glb",
+    "scale": 2.2,
+    "yaw": 90,
+    "renameSeq": { "wheel": "wheel" }
+  },
+  "unit.siegeTower": {
+    "file": "kenney-castle-kit/siege-tower.glb",
+    "scale": 3.4,
+    "yaw": 90,
+    "renameSeq": { "wheel": "wheel" }
+  },
+  "env.tree_pine": "kenney-nature-kit/tree_pineTallA.glb",
+  "env.tree_oak": "kenney-nature-kit/tree_oak.glb",
+  "env.tree_birch": "kenney-nature-kit/tree_default.glb",
+  "env.rock_a": "kenney-nature-kit/stone_largeA.glb",
+  "env.rock_b": "kenney-nature-kit/stone_tallB.glb",
+  "env.rock_c": "kenney-nature-kit/stone_largeC.glb"
+}
