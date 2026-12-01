@@ -2,6 +2,7 @@ import { GATE_MESSAGE, useDesktopGate } from './desktopGate';
 import { SceneView } from '../render/SceneView';
 import { GameView } from '../render/GameView';
 import { OnlineGameView } from '../render/OnlineGameView';
+import { GalleryView } from '../render/GalleryView';
 import { MainMenu } from '../ui/MainMenu';
 import { isLocalDev } from '../local/params';
 import { normalizeRoomCode } from '@siege/shared';
@@ -20,6 +21,7 @@ export function App() {
   const search = window.location.search;
   if (isLocalDev(search)) return <GameView />;
   const q = new URLSearchParams(search);
+  if (q.get('dev') === 'gallery') return <GalleryView />;
   const room = normalizeRoomCode(q.get('room') ?? '');
   const match = q.get('match');
   if (room) return <OnlineGameView matchId={room} roomCode={room} />;
