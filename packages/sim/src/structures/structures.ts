@@ -139,6 +139,7 @@ export function destroyStructure(
     id: s.id,
     cause,
     killerSide,
+    structure: s.type,
     impulse: { x: 0, y: 0, z: 0 },
   });
   onStructureDestroyed(world, s, killerSide);

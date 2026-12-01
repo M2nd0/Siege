@@ -40,6 +40,10 @@ interface Window {
       chooseWheel(option: string): Promise<{ ok: boolean }>;
     } | null;
     entityCount(): number;
+    looks(): [
+      { team?: number; skin?: Record<string, number>; wall?: number },
+      { team?: number; skin?: Record<string, number>; wall?: number },
+    ];
     sampleColors(): number;
     setCam(c: { x?: number; z?: number; height?: number; yaw?: number }): void;
     toScreen(x: number, y: number, z: number): { x: number; y: number } | null;

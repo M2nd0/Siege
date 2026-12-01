@@ -300,3 +300,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - P10-6: Profile and Leaderboard screens (overall/season top 100, own row highlighted, own rank).
 - **Waiting for user (not code):** (1) `wrangler secret put SUPABASE_SERVICE_ROLE_KEY` (or dashboard) on the Cloudflare Worker — without it the live Worker cannot save results or queue ranked; (2) enable the Google provider (README → Supabase); (3) decide on "Confirm e-mail".
 - Known issues: the live `mm:smoke` needs a WebSocket client that can use the session proxy (run locally against `wrangler dev` here). Challenge progress, unlock grants and equipped cosmetics in `welcome` are P11.
+
+### P11 — Progression: XP, levels, challenges, unlocks, cosmetics (2026-12-01)
+
+- Migrations `0003_progression.sql` and `0004_catalog_seed.sql` applied to the project with `pnpm db:push` (nothing waiting for the user for the database). Security advisors: only the intentional `my_daily_challenges` WARN and the Auth "leaked password protection" setting (Supabase dashboard, Pro feature).
+- P11-1: 71 cosmetics (§13 counts asserted by test), level rewards for levels 2–55, generated seed + test that ids and generated SQL match.
+- P11-2: `record_match` v2 (XP, levels, level-reward grants), `complete_tutorial` + `POST /api/tutorial-done`. `db:test`: win 100 + 10/round, bot ×0.5, tutorial once, level-up grants `army_color_crimson`.
+- P11-3: daily challenges (assignment, progress from per-round sim stats, completion XP), `my_daily_challenges` RPC. `db:test` with fixed days: same 3 for the same user and day, progress 3→5 completes, pays once.
+- P11-4: season rollover grants the league emblem (`db:test` with a temporary past season).
+- P11-5: Unlocks screen (XP track, next rewards, challenges, catalog grid per slot, equip with RLS), MatchEnd XP bar / new unlocks / challenges, equipped cosmetics of both players applied as placeholder tints (`welcome` + `cosmetics` message). e2e `equipped cosmetics of both players are applied`; `mm:smoke` checks progress in `matchEnd`, the cosmetics message and the tutorial endpoint against the live database.
+- P11-6: `packages/sim/src/__tests__/isolation.test.ts`.
+- Not run: manual check of the Unlocks screen in a browser with a real account (no inbox/Google here); the equip path is covered by `db:test` (RLS) and the screen only uses those calls.
+- Known issues: banner/title/emblem/victory cosmetics have no in-match visuals yet (P12/P13); the Worker still needs `SUPABASE_SERVICE_ROLE_KEY` as a secret (P10 item) for results, XP and cosmetics to work live.

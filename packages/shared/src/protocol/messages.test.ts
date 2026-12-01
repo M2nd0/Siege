@@ -32,7 +32,12 @@ describe('message codecs (TECH_PLAN §8)', () => {
         MsgType.welcome,
         {
           playerIdx: 1,
-          matchConfig: { seed: 5, firstAttacker: 0, bot: null },
+          matchConfig: {
+            seed: 5,
+            firstAttacker: 0,
+            bot: null,
+            equipped: [{ army_color: 'army_color_crimson' }, null],
+          },
           mapId: 'blackforest',
           protocolVersion: PROTOCOL_VERSION,
           serverTime: 10,
@@ -44,7 +49,35 @@ describe('message codecs (TECH_PLAN §8)', () => {
       [MsgType.pong, { t: 1, serverTime: 2 }],
       [
         MsgType.matchEnd,
-        { winner: 0, reason: 'score', score: [3, 1], rounds: [], xpGained: 0, unlocks: [] },
+        {
+          winner: 0,
+          reason: 'score',
+          score: [3, 1],
+          rounds: [],
+          xpGained: 170,
+          unlocks: ['army_color_crimson'],
+          progress: {
+            level: 2,
+            levelBefore: 1,
+            xpTotal: 560,
+            baseXp: 120,
+            challengeXp: 50,
+            challenges: [
+              {
+                id: 'hero_kills',
+                description: 'Kill 5 heroes',
+                progress: 5,
+                target: 5,
+                completed: true,
+                xp: 50,
+              },
+            ],
+          },
+        },
+      ],
+      [
+        MsgType.cosmetics,
+        [{ army_color: 'army_color_crimson', skin_knight: 'skin_knight_steel' }, null],
       ],
       [MsgType.error, { code: 'VERSION', message: 'm' }],
       [

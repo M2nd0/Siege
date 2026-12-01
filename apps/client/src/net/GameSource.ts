@@ -5,6 +5,7 @@
 import type {
   Command,
   CommandResult,
+  EquippedPair,
   HeroInput,
   MatchEndMsg,
   Snapshot,
@@ -26,6 +27,8 @@ export interface GameSource {
   onMatchEnd(cb: (m: MatchEndMsg) => void): Unsub;
   /** Saved wave templates (welcome, reconnect, after each save). */
   onTemplates(cb: (t: (WaveTemplate | null)[]) => void): Unsub;
+  /** Equipped cosmetics of both players (also in the welcome; later updates arrive here). */
+  onCosmetics(cb: (p: EquippedPair) => void): Unsub;
   /** Link state; `LocalSimSource` is always open. */
   onStatus(cb: (s: NetStatus) => void): Unsub;
   /** Round-trip time in ms (Tab scoreboard). */

@@ -9,6 +9,8 @@ import {
   type Command,
   type CommandResult,
   type WaveTemplate,
+  type EquippedPair,
+  type Side,
 } from '@siege/shared';
 import {
   clampCam,
@@ -22,6 +24,7 @@ import {
 import { CommanderInput, type CamJump } from '../input/commanderInput';
 import type { GameSource, NetStatus, Unsub, Welcome } from '../net/GameSource';
 import { GameRenderer } from '../render/GameRenderer';
+import { EMPTY_LOOK, lookOf, type Look } from '../render/cosmetics';
 import { Commander } from './Commander';
 import { HeroMode } from './HeroMode';
 import { MatchState } from './MatchState';
@@ -60,6 +63,8 @@ export interface SiegeDebug {
   toScreen: (x: number, y: number, z: number) => { x: number; y: number } | null;
   setFog: (on: boolean) => void;
   entityCount: () => number;
+  /** Cosmetic looks of player 0 and 1 (e2e). */
+  looks: () => [Look, Look];
   welcome: Welcome | null;
   shotReady: boolean;
 }
@@ -92,6 +97,9 @@ export class GameClient {
   private welcome: Welcome | null = null;
   private seen = { state: -1, cmd: -1, at: 0 };
   netStatus: NetStatus = 'open';
+  /** Equipped cosmetics of player 0 and 1 (§13); applied by `lookFor`. */
+  equipped: EquippedPair | null = null;
+  private looks: [Look, Look] = [EMPTY_LOOK, EMPTY_LOOK];
   /** Newest saved wave templates from the server (applied once the commander exists). */
   private savedTemplates: (WaveTemplate | null)[] | null = null;
 
@@ -101,6 +109,19 @@ export class GameClient {
     private readonly opts: GameClientOptions = {},
   ) {
     this.state = new MatchState(source.tickMs);
+  }
+
+  private setCosmetics(p: EquippedPair | null): void {
+    this.equipped = p;
+    this.looks = [lookOf(p?.[0]), lookOf(p?.[1])];
+  }
+
+  /** Cosmetic look of the owner of `side` (the viewer's own side belongs to `state.me`). */
+  private lookFor(side: Side): Look {
+    const hud = this.state.hud;
+    if (!hud) return EMPTY_LOOK;
+    const player = side === hud.side ? hud.me : hud.me === 0 ? 1 : 0;
+    return this.looks[player];
   }
 
   async start(): Promise<void> {
@@ -115,6 +136,7 @@ export class GameClient {
         this.savedTemplates = t;
         this.commander?.setTemplates(t);
       }),
+      this.source.onCosmetics((p) => this.setCosmetics(p)),
       this.source.onStatus((st) => {
         this.netStatus = st;
         this.ui.bump();
@@ -125,6 +147,8 @@ export class GameClient {
     this.welcome = welcome;
     this.map = getBuiltMap(welcome.mapId);
     this.renderer = new GameRenderer(this.host, this.map);
+    this.renderer.entities.look = (side) => this.lookFor(side);
+    this.setCosmetics(this.equipped ?? welcome.matchConfig.equipped ?? null);
     const canvas = this.renderer.renderer.domElement;
     this.input = new CommanderInput(canvas);
     this.commander = new Commander(
@@ -294,6 +318,7 @@ export class GameClient {
       },
       setFog: (on) => r.fog.setEnabled(on),
       entityCount: () => r.entities.count,
+      looks: () => this.looks,
       welcome: this.welcome,
       shotReady: false,
     };

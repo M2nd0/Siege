@@ -93,3 +93,20 @@ test('interpolated movement is smooth under simulated latency', async ({ page })
   // Fastest unit 3.2 m/s × 4 (fast), knockback 10 m/s × 4: a 2 m jump in one frame is ~120 m/s.
   expect(maxStep).toBeLessThan(80);
 });
+
+/** P11-5: equipped cosmetics of both players reach the renderer (placeholder tints). */
+test('equipped cosmetics of both players are applied', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto(
+    '/?dev=local&bot=easy&fast=1&seed=13' +
+      '&eq0=army_color_crimson,skin_knight_steel,wall_style_basalt&eq1=army_color_emerald',
+  );
+  await expect(page.getByTestId('topbar')).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => (window.__siege?.state.snapshots ?? 0) > 3);
+  const looks = await page.evaluate(() => window.__siege!.looks());
+  expect(looks[0]).toEqual({ team: 0xb3202a, skin: { knight: 0xc9d1d9 }, wall: 0x4a4f57 });
+  expect(looks[1]).toEqual({ team: 0x1f9d63 });
+  expect(await page.evaluate(() => window.__siege!.sampleColors())).toBeGreaterThan(20);
+  expect(errors).toEqual([]);
+});

@@ -14,6 +14,7 @@ import {
   type HeroInput,
   type MatchEndMsg,
   type ServerMsg,
+  type EquippedPair,
   type Snapshot,
   type WaveTemplate,
 } from '@siege/shared';
@@ -38,6 +39,7 @@ export class LocalSimSource implements GameSource {
   private readonly events = new Listeners<SimEvent[]>();
   private readonly matchEnds = new Listeners<MatchEndMsg>();
   private readonly templates = new Listeners<(WaveTemplate | null)[]>();
+  private readonly cosmetics = new Listeners<EquippedPair>();
   private readonly pending = new Map<number, (r: CommandResult) => void>();
   private nextCid = 1;
   private lastTick = 0;
@@ -68,6 +70,8 @@ export class LocalSimSource implements GameSource {
     const msg = decodeMsg<ServerMsg<SimEvent>>(bytes);
     switch (msg[0]) {
       case MsgType.welcome:
+        // Dev only: `?eq0=…&eq1=…` equips cosmetics for both players of the local match.
+        if (this.params.equipped) msg[1].matchConfig.equipped = this.params.equipped;
         this.welcome?.(msg[1]);
         this.welcome = null;
         break;
@@ -125,6 +129,10 @@ export class LocalSimSource implements GameSource {
     return this.templates.add(cb);
   }
 
+  onCosmetics(cb: (p: EquippedPair) => void): Unsub {
+    return this.cosmetics.add(cb);
+  }
+
   onStatus(_cb: (s: NetStatus) => void): Unsub {
     return () => undefined;
   }
@@ -143,6 +151,7 @@ export class LocalSimSource implements GameSource {
     this.events.clear();
     this.matchEnds.clear();
     this.templates.clear();
+    this.cosmetics.clear();
     this.pending.clear();
   }
 }

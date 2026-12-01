@@ -5,6 +5,7 @@
 import { Packr } from 'msgpackr';
 import type { Command, WaveTemplate } from '../commands';
 import type { PlayerIdx, CommandResult } from '../types';
+import type { EquippedSet } from '../catalog';
 import type { HeroInput } from './view';
 
 export const MsgType = {
@@ -28,15 +29,44 @@ export const MsgType = {
   queued: 18,
   matchFound: 19,
   offerBot: 20,
+  /** Equipped cosmetics of both players, `[player0, player1]` (null = guest / unknown). */
+  cosmetics: 21,
 } as const;
 export type MsgType = (typeof MsgType)[keyof typeof MsgType];
 
 export interface WelcomeMsg {
   playerIdx: PlayerIdx;
-  matchConfig: { seed: number; firstAttacker?: PlayerIdx; bot?: string | null };
+  matchConfig: {
+    seed: number;
+    firstAttacker?: PlayerIdx;
+    bot?: string | null;
+    /** Equipped cosmetics known at welcome time (the opponent's may arrive later as `cosmetics`). */
+    equipped?: EquippedPair;
+  };
   mapId: string;
   protocolVersion: number;
   serverTime: number;
+}
+
+/** Equipped cosmetics of player 0 and player 1 (null = guest). */
+export type EquippedPair = [EquippedSet | null, EquippedSet | null];
+
+/** Account progress after a match (logged-in players only; TECH_PLAN §10.3–10.4). */
+export interface MatchProgress {
+  level: number;
+  levelBefore: number;
+  /** Total XP of the account after the match. */
+  xpTotal: number;
+  baseXp: number;
+  challengeXp: number;
+  challenges: {
+    id: string;
+    description: string;
+    progress: number;
+    target: number;
+    completed: boolean;
+    xp: number;
+  }[];
 }
 
 export interface MatchEndMsg {
@@ -49,7 +79,9 @@ export interface MatchEndMsg {
   /** Rating before and after (ranked only). */
   elo?: [number, number];
   xpGained: number;
+  /** New cosmetic ids granted by this match (level rewards, league emblem). */
   unlocks: string[];
+  progress?: MatchProgress;
 }
 
 /**
@@ -85,7 +117,8 @@ export type ServerMsg<E = unknown> =
   | [typeof MsgType.templates, (WaveTemplate | null)[]]
   | [typeof MsgType.queued, { elo: number }]
   | [typeof MsgType.matchFound, { matchId: string }]
-  | [typeof MsgType.offerBot, Record<string, never>];
+  | [typeof MsgType.offerBot, Record<string, never>]
+  | [typeof MsgType.cosmetics, EquippedPair];
 
 const packr = new Packr({ useRecords: false, moreTypes: false });
 

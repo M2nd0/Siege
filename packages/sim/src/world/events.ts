@@ -41,6 +41,8 @@ export type SimEvent =
       id: EntityId;
       cause: DeathCause;
       killerSide: Side | null;
+      /** Structure type when a structure died (challenge stats). */
+      structure?: string;
       impulse: { x: number; y: number; z: number };
     }
   | { t: 'knockback'; id: EntityId; dirX: number; dirZ: number; meters: number }

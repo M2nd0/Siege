@@ -32,7 +32,15 @@ import {
 import type { Env } from './env';
 import { RateLimiter, type LimitedType } from './rateLimit';
 import { authenticate } from './auth';
-import { recordMatch, type RecordMatchPayload, type RecordedPlayer } from './db';
+import {
+  fetchEquipped,
+  progressOf,
+  recordMatch,
+  type RecordMatchPayload,
+  type RecordedPlayer,
+} from './db';
+import type { EquippedPair } from '@siege/shared';
+import type { EquippedSet } from '@siege/shared/catalog';
 
 /** Stored once by `/init` (survives eviction of the object). */
 export interface MatchConfigStored {
@@ -53,6 +61,9 @@ interface Slot {
   guestId: string | null;
   /** Supabase user id of the human in this slot (null = guest or empty). */
   userId: string | null;
+  /** Equipped cosmetics, loaded once per user id (null = guest / not loaded). */
+  equipped: EquippedSet | null;
+  equippedFor: string | null;
   ws: WebSocket | null;
   builder: SnapshotBuilder;
   visible: Set<EntityId>;
@@ -128,6 +139,8 @@ export class MatchDO extends DurableObject<Env> {
     return {
       guestId: null,
       userId: null,
+      equipped: null,
+      equippedFor: null,
       ws: null,
       builder: new SnapshotBuilder(),
       visible: new Set(),
@@ -285,6 +298,7 @@ export class MatchDO extends DurableObject<Env> {
           seed: cfg.seed,
           firstAttacker: m.firstAttacker,
           bot: cfg.difficulty ?? null,
+          equipped: this.equippedPair(),
         },
         mapId: m.cfg.mapId ?? 'blackforest',
         protocolVersion: PROTOCOL_VERSION,
@@ -293,8 +307,25 @@ export class MatchDO extends DurableObject<Env> {
     ]);
     // Wave templates live in the sim for the whole match: restore them on every (re)connect.
     this.sendTemplates(idx as PlayerIdx);
+    void this.loadEquipped(idx as PlayerIdx);
     if (this.ended) this.sendMatchEnd(idx as PlayerIdx);
     this.maybeStart();
+  }
+
+  private equippedPair(): EquippedPair {
+    return [this.slots[0]!.equipped, this.slots[1]!.equipped];
+  }
+
+  /** Loads the slot user's equipped cosmetics once and tells both players (§13). */
+  private async loadEquipped(idx: PlayerIdx): Promise<void> {
+    const slot = this.slots[idx]!;
+    const uid = slot.userId;
+    if (!uid || slot.equippedFor === uid) return;
+    slot.equippedFor = uid;
+    const eq = await fetchEquipped(this.env, uid);
+    if (!eq || slot.userId !== uid) return;
+    slot.equipped = eq;
+    for (const s of this.slots) this.send(s.ws, [MsgType.cosmetics, this.equippedPair()]);
   }
 
   private ensureMatch(): Match {
@@ -539,7 +570,8 @@ export class MatchDO extends DurableObject<Env> {
         eloDelta: this.cfg?.kind === 'ranked' ? mine?.eloDelta : undefined,
         elo: this.cfg?.kind === 'ranked' && mine ? [mine.eloBefore, mine.eloAfter] : undefined,
         xpGained: mine?.xp ?? 0,
-        unlocks: [],
+        unlocks: mine?.unlocks ?? [],
+        progress: progressOf(mine),
       },
     ]);
   }

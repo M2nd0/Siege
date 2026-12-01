@@ -40,6 +40,10 @@ export interface AssetCtx {
   w: number;
   d: number;
   h: number;
+  /** Cosmetic: hero skin tint (heroes only). */
+  skin?: number;
+  /** Cosmetic: wall / tower style tint (masonry structures only). */
+  masonry?: number;
 }
 
 export interface AssetEntry {
@@ -91,8 +95,47 @@ export function mat(color: number, o: MatOpts = {}): MeshStandardMaterial {
   return m;
 }
 
+const tintCache = new Map<string, Material>();
+
+/** Structures whose masonry follows the owner's wall style (traps, ladders and the core do not). */
+const MASONRY_TYPES: ReadonlySet<string> = new Set([
+  'map_wall',
+  'map_wall_weak',
+  'map_inner_wall',
+  'map_gate',
+  'map_inner_gate',
+  'arrowTower',
+  'ballista',
+  'magicTower',
+  'listeningPost',
+  'woodWall',
+  'stoneWall',
+  'gate',
+  'reinforcementGate',
+]);
+
+/** Mixes a wall-style colour into every material of `obj` except the team trim. */
+function tintMasonry(obj: Object3D, team: number, to: number): void {
+  obj.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const m = o.material as MeshStandardMaterial;
+    if (m.color.getHex() === team) return;
+    const key = `${m.uuid}|${to}`;
+    let t = tintCache.get(key);
+    if (!t) {
+      const c = m.clone();
+      c.color.lerp(new Color(to), 0.55);
+      t = c;
+      tintCache.set(key, t);
+    }
+    o.material = t;
+  });
+}
+
 /** Disposes every cached geometry and material (end of a match view). */
 export function disposeAssetCaches(): void {
+  for (const m of tintCache.values()) m.dispose();
+  tintCache.clear();
   for (const g of geoCache.values()) g.dispose();
   for (const m of matCache.values()) m.dispose();
   geoCache.clear();
@@ -610,12 +653,21 @@ for (const t of UNIT_TYPES)
 for (const c of HERO_CLASSES)
   REGISTRY.set(
     `hero.${c}`,
-    entry(`hero.${c}`, (x) => heroPlaceholder(c, x.team)),
+    entry(`hero.${c}`, (x) => {
+      const g = heroPlaceholder(c, x.team);
+      // Skin cosmetic: a tinted mantle over the shoulders.
+      if (x.skin !== undefined) g.add(mesh(box(0.78, 0.2, 0.52), mat(x.skin), 0, 1.5, 0));
+      return g;
+    }),
   );
 for (const t of Object.keys(STRUCTURE_STATS))
   REGISTRY.set(
     `struct.${t}`,
-    entry(`struct.${t}`, (c) => structurePlaceholder(t, c)),
+    entry(`struct.${t}`, (c) => {
+      const g = structurePlaceholder(t, c);
+      if (c.masonry !== undefined && MASONRY_TYPES.has(t)) tintMasonry(g, c.team, c.masonry);
+      return g;
+    }),
   );
 for (const t of ['arrow', 'bolt', 'stone', 'magic'])
   REGISTRY.set(

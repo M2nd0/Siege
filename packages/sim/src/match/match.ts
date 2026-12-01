@@ -75,7 +75,34 @@ export interface RoundResult {
   overtime: boolean;
   /** Kills (units and structures) per player this round. */
   kills: [number, number];
+  /** Per-player stats for daily challenges (TECH_PLAN §10.4). */
+  stats: [RoundStats, RoundStats];
 }
+
+/** What one player did in a round; feeds the daily challenges in `record_match`. */
+export interface RoundStats {
+  heroKills: number;
+  wallsDestroyed: number;
+  wavesRepelled: number;
+  chargesPlanted: number;
+  tunnelsOpened: number;
+}
+
+const newRoundStats = (): RoundStats => ({
+  heroKills: 0,
+  wallsDestroyed: 0,
+  wavesRepelled: 0,
+  chargesPlanted: 0,
+  tunnelsOpened: 0,
+});
+
+const WALL_TYPES: ReadonlySet<string> = new Set([
+  'map_wall',
+  'map_wall_weak',
+  'map_inner_wall',
+  'woodWall',
+  'stoneWall',
+]);
 
 export interface MatchResult {
   /** null = aborted (both disconnected). */
@@ -129,6 +156,8 @@ export class Match {
   private botDifficulty: [BotDifficulty | null, BotDifficulty | null] = [null, null];
   private roundCoreDamage = 0;
   private roundKills: [number, number] = [0, 0];
+  private roundStats: [RoundStats, RoundStats] = [newRoundStats(), newRoundStats()];
+  private heroIds = new Set<number>();
   private battleTicks = 0;
 
   constructor(cfg: MatchConfig) {
@@ -375,6 +404,8 @@ export class Match {
       this.overtimeUsed = false;
       this.roundCoreDamage = 0;
       this.roundKills = [0, 0];
+      this.roundStats = [newRoundStats(), newRoundStats()];
+      this.heroIds.clear();
       this.battleTicks = 0;
     } else if (phase === 'BATTLE') {
       this.spawnHeroes();
@@ -428,6 +459,7 @@ export class Match {
       battleTicks: this.battleTicks,
       overtime: this.overtimeUsed,
       kills: [this.roundKills[0], this.roundKills[1]],
+      stats: [{ ...this.roundStats[0] }, { ...this.roundStats[1] }],
     });
     this.events.push({ t: 'round_end', round: this.round, winner, reason });
     this.enterPhase('ROUND_END');
@@ -470,8 +502,14 @@ export class Match {
     for (const ev of evs) {
       if (ev.t === 'damage' && ev.id === w.coreId) this.roundCoreDamage += ev.amount;
       else if (ev.t === 'death' && ev.killerSide) {
-        this.roundKills[ev.killerSide === 'ATT' ? att : otherPlayer(att)]++;
-      }
+        const killer = ev.killerSide === 'ATT' ? att : otherPlayer(att);
+        this.roundKills[killer]++;
+        if (this.heroIds.has(ev.id)) this.roundStats[killer].heroKills++;
+        if (ev.structure && WALL_TYPES.has(ev.structure)) this.roundStats[killer].wallsDestroyed++;
+      } else if (ev.t === 'hero_spawn') this.heroIds.add(ev.id);
+      else if (ev.t === 'wave_repelled') this.roundStats[otherPlayer(att)].wavesRepelled++;
+      else if (ev.t === 'charge_planted') this.roundStats[att].chargesPlanted++;
+      else if (ev.t === 'tunnel_open') this.roundStats[att].tunnelsOpened++;
       this.events.push(ev);
     }
   }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CATALOG_BY_ID, levelFromXp } from '@siege/shared/catalog';
 import {
   ABILITIES,
   ABILITY_IDS,
@@ -186,6 +187,7 @@ export function MatchEndOverlay() {
         </span>
         <span data-testid="xp">XP: +{m.xpGained}</span>
       </div>
+      <MatchProgressView m={m} />
       <div className="row center">
         <Btn className="primary" data-testid="play-again" onClick={() => window.location.reload()}>
           Play again
@@ -194,6 +196,51 @@ export function MatchEndOverlay() {
           Main menu
         </Btn>
       </div>
+    </div>
+  );
+}
+
+/** XP bar, level-up, new unlocks and daily challenges after a match (logged-in players). */
+function MatchProgressView({
+  m,
+}: {
+  m: NonNullable<ReturnType<typeof useGame>['state']['matchEnd']>;
+}) {
+  const p = m.progress;
+  const after = levelFromXp(p?.xpTotal ?? 0);
+  const before = levelFromXp(Math.max(0, (p?.xpTotal ?? 0) - m.xpGained));
+  const leveled = (p?.level ?? 1) > (p?.levelBefore ?? 1);
+  // The bar starts at the old position (0 after a level-up) and animates to the new one.
+  const [pct, setPct] = useState(leveled ? 0 : (100 * before.into) / before.need);
+  useEffect(() => {
+    const t = setTimeout(() => setPct((100 * after.into) / after.need), 150);
+    return () => clearTimeout(t);
+  }, [after.into, after.need]);
+  if (!p) return null;
+  const done = p.challenges.filter((c) => c.completed);
+  return (
+    <div className="progress" data-testid="match-progress">
+      <div className="muted">
+        Level {p.levelBefore}
+        {p.level > p.levelBefore ? ` → ${p.level}` : ''} · {p.baseXp} XP match
+        {p.challengeXp > 0 ? ` + ${p.challengeXp} XP challenges` : ''}
+      </div>
+      <div className="xpbar" data-testid="match-xpbar">
+        <div className="xpfill" style={{ width: `${pct}%` }} />
+        <span>
+          {after.into} / {after.need}
+        </span>
+      </div>
+      {m.unlocks.length > 0 && (
+        <div data-testid="new-unlocks">
+          New: {m.unlocks.map((id) => CATALOG_BY_ID.get(id)?.name ?? id).join(', ')}
+        </div>
+      )}
+      {done.length > 0 && (
+        <div className="muted">
+          Challenge completed: {done.map((c) => c.description).join(' · ')}
+        </div>
+      )}
     </div>
   );
 }

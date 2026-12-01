@@ -10,9 +10,11 @@ import { signOut, useAuth } from '../auth/supabase';
 import { AuthPanel, NicknameSetup } from './Account';
 import { Matchmaking } from './Matchmaking';
 import { Leaderboard, LeagueBadge, ProfileScreen } from './Social';
+import { UnlocksScreen } from './Unlocks';
 import { Btn } from './Btn';
 
-type Screen = 'main' | 'bot' | 'room' | 'join' | 'auth' | 'mm' | 'profile' | 'leaderboard';
+type Screen =
+  'main' | 'bot' | 'room' | 'join' | 'auth' | 'mm' | 'profile' | 'leaderboard' | 'unlocks';
 
 /** Main menu (P9 subset): online bot match, private room (create / join). Full menus are P15. */
 export function MainMenu() {
@@ -56,7 +58,9 @@ export function MainMenu() {
               <>
                 <span data-testid="account-name">{profile.nickname}</span>
                 <LeagueBadge elo={profile.elo} />
-                <span className="muted">{profile.elo}</span>
+                <span className="muted">
+                  {profile.elo} · Lv {profile.level}
+                </span>
                 <Btn data-testid="logout" onClick={() => void signOut()}>
                   Log out
                 </Btn>
@@ -91,6 +95,9 @@ export function MainMenu() {
               <Btn data-testid="menu-profile" onClick={() => setScreen('profile')}>
                 Profile
               </Btn>
+              <Btn data-testid="menu-unlocks" onClick={() => setScreen('unlocks')}>
+                Unlocks
+              </Btn>
               <Btn data-testid="menu-leaderboard" onClick={() => setScreen('leaderboard')}>
                 Leaderboard
               </Btn>
@@ -101,6 +108,7 @@ export function MainMenu() {
       {screen === 'auth' && <AuthPanel onDone={() => setScreen('main')} />}
       {screen === 'mm' && <Matchmaking onCancel={() => setScreen('main')} />}
       {screen === 'profile' && <ProfileScreen onBack={() => setScreen('main')} />}
+      {screen === 'unlocks' && <UnlocksScreen onBack={() => setScreen('main')} />}
       {screen === 'leaderboard' && <Leaderboard onBack={() => setScreen('main')} />}
       {screen === 'bot' && (
         <>

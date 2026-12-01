@@ -185,6 +185,36 @@ try {
     Math.abs(dA) === 16 && dA === -dB,
     `${dA} / ${dB}`,
   );
+  // P11: progress in matchEnd, equipped cosmetics message, tutorial endpoint
+  const pA = end[1].progress,
+    pB = endB[1].progress;
+  check(
+    'matchEnd carries XP progress for both accounts',
+    !!pA &&
+      !!pB &&
+      pA.level >= 1 &&
+      pA.xpTotal === end[1].xpGained &&
+      pB.xpTotal === endB[1].xpGained,
+    JSON.stringify([pA?.xpTotal, end[1].xpGained]),
+  );
+  check('welcome/cosmetics reach the clients', !!ma.find(MsgType.cosmetics));
+  const tut = await fetch(`${base}/api/tutorial-done`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${A.jwt}` },
+  });
+  const tutBody = (await tut.json()) as { granted?: boolean };
+  check('POST /api/tutorial-done grants once', tut.status === 200 && tutBody.granted === true);
+  const tut2 = await (
+    await fetch(`${base}/api/tutorial-done`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${A.jwt}` },
+    })
+  ).json();
+  check('second tutorial-done grants nothing', (tut2 as { granted?: boolean }).granted === false);
+  check(
+    'tutorial-done needs a valid token',
+    (await fetch(`${base}/api/tutorial-done`, { method: 'POST' })).status === 401,
+  );
   await sleep(500);
   const [eA, eB] = [await elo(A.id), await elo(B.id)];
   check(

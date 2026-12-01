@@ -64,14 +64,18 @@ For `wrangler dev`, put `SUPABASE_SERVICE_ROLE_KEY=sb_secret_…` in `apps/serve
 
 Project **siege** (ref `figzgsknjaygzcpaudzd`, <https://figzgsknjaygzcpaudzd.supabase.co>).
 Migrations live in `supabase/migrations/` (`0001_init.sql` schema, RLS, views, trigger,
-`record_match`; `0002_seed.sql` seasons, default cosmetics, challenge pool).
+`record_match`; `0002_seed.sql` seasons, default cosmetics, challenge pool; `0003_progression.sql`
+XP/levels, level rewards, daily challenges, tutorial reward, `record_match` v2;
+`0004_catalog_seed.sql` the full cosmetics catalog, generated from
+`packages/shared/src/catalog.ts` with `pnpm catalog:seed`).
 
 - `pnpm db:push` applies the pending files through the Management API
   (needs `SUPABASE_ACCESS_TOKEN`; skips versions already applied). `pnpm db:test` runs the RLS and
   `record_match` integration test against the project (needs `SUPABASE_SERVICE_ROLE_KEY`);
   `pnpm mm:smoke` tests matchmaking and ranked persistence against a running server.
 - **Without a token** open Supabase → SQL Editor → New query, paste the whole of
-  `supabase/migrations/0001_init.sql`, Run; then the same for `0002_seed.sql`.
+  `supabase/migrations/0001_init.sql`, Run; then the same for `0002_seed.sql`, `0003_progression.sql`
+  and `0004_catalog_seed.sql`, in this order.
 - **Google login:** the code path exists (`Continue with Google`). To enable it: Google Cloud
   Console → APIs & Services → Credentials → OAuth client (Web) with the authorised redirect URI
   `https://figzgsknjaygzcpaudzd.supabase.co/auth/v1/callback`; then Supabase → Authentication →

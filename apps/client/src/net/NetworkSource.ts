@@ -16,6 +16,7 @@ import {
   type ClientMsg,
   type Command,
   type CommandResult,
+  type EquippedPair,
   type ErrorCode,
   type HeroInput,
   type MatchEndMsg,
@@ -60,6 +61,7 @@ export class NetworkSource implements GameSource {
   private readonly events = new Listeners<SimEvent[]>();
   private readonly matchEnds = new Listeners<MatchEndMsg>();
   private readonly templates = new Listeners<(WaveTemplate | null)[]>();
+  private readonly cosmetics = new Listeners<EquippedPair>();
   private readonly statuses = new Listeners<NetStatus>();
   private readonly pending = new Map<number, (r: CommandResult) => void>();
   private nextCid = 1;
@@ -232,6 +234,9 @@ export class NetworkSource implements GameSource {
       case MsgType.templates:
         this.templates.emit(msg[1]);
         break;
+      case MsgType.cosmetics:
+        this.cosmetics.emit(msg[1]);
+        break;
       case MsgType.error:
         if (FATAL.has(msg[1].code)) this.fatal(msg[1].code, msg[1].message);
         break;
@@ -270,6 +275,9 @@ export class NetworkSource implements GameSource {
   onTemplates(cb: (t: (WaveTemplate | null)[]) => void): Unsub {
     return this.templates.add(cb);
   }
+  onCosmetics(cb: (p: EquippedPair) => void): Unsub {
+    return this.cosmetics.add(cb);
+  }
   onStatus(cb: (s: NetStatus) => void): Unsub {
     return this.statuses.add(cb);
   }
@@ -283,7 +291,14 @@ export class NetworkSource implements GameSource {
       /* closed */
     }
     this.ws = null;
-    for (const l of [this.snapshots, this.events, this.matchEnds, this.templates, this.statuses]) {
+    for (const l of [
+      this.snapshots,
+      this.events,
+      this.matchEnds,
+      this.templates,
+      this.cosmetics,
+      this.statuses,
+    ]) {
       (l as Listeners<unknown>).clear();
     }
     this.pending.clear();

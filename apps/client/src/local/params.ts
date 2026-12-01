@@ -4,7 +4,8 @@
  * `&hero=knight|archer|mage|thief` picks the local hero at the start, `&autopilot=<level>` lets a bot drive the local player too (watch mode), `&shot=overview`
  * frames the named overview view for screenshots.
  */
-import { HERO_CLASSES, type HeroClass, type PlayerIdx } from '@siege/shared';
+import { HERO_CLASSES, type EquippedPair, type HeroClass, type PlayerIdx } from '@siege/shared';
+import { CATALOG_BY_ID, type EquippedSet } from '@siege/shared/catalog';
 import type { BotDifficulty } from '@siege/sim';
 import type { NetParams } from './netSim';
 
@@ -19,6 +20,8 @@ export interface LocalParams {
   shot: string | null;
   /** Dev: the local player's hero is picked at the start (e2e skips the short fast PREP). */
   hero: HeroClass | null;
+  /** Dev: equipped cosmetics of both players, `?eq0=id,id&eq1=id`. */
+  equipped: EquippedPair | null;
 }
 
 const LEVELS: readonly BotDifficulty[] = ['easy', 'medium', 'hard'];
@@ -30,6 +33,16 @@ const num = (v: string | null, d: number, lo: number, hi: number): number => {
   const n = v === null ? NaN : Number(v);
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
 };
+
+function equippedParam(v: string | null): EquippedSet | null {
+  if (!v) return null;
+  const out: EquippedSet = {};
+  for (const id of v.split(',')) {
+    const c = CATALOG_BY_ID.get(id);
+    if (c) out[c.kind] = c.id;
+  }
+  return out;
+}
 
 export function isLocalDev(search: string): boolean {
   return new URLSearchParams(search).get('dev') === 'local';
@@ -53,5 +66,9 @@ export function parseLocalParams(search: string): LocalParams {
     hero: (HERO_CLASSES as readonly string[]).includes(q.get('hero') ?? '')
       ? (q.get('hero') as HeroClass)
       : null,
+    equipped:
+      q.has('eq0') || q.has('eq1')
+        ? [equippedParam(q.get('eq0')), equippedParam(q.get('eq1'))]
+        : null,
   };
 }

@@ -7,6 +7,8 @@ import {
 } from '@siege/shared';
 import type { MatchConfigStored } from './matchDO';
 import type { Env } from './env';
+import { authenticate } from './auth';
+import { completeTutorial } from './db';
 
 export { MatchDO } from './matchDO';
 export { MatchmakerDO } from './matchmakerDO';
@@ -63,6 +65,20 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
   return json({ error: 'BUSY' }, 503);
 }
 
+/** `POST /api/tutorial-done` with `Authorization: Bearer <jwt>`: +200 XP once (§10.3, §12.4). */
+async function tutorialDone(request: Request, env: Env): Promise<Response> {
+  const token = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? null;
+  const who = await authenticate(token, env);
+  if (!who) return json({ error: 'AUTH' }, 401);
+  if (!who.userId) return json({ granted: false, reason: 'guest' });
+  try {
+    return json(await completeTutorial(env, who.userId));
+  } catch (err) {
+    console.error('tutorial-done failed', err);
+    return json({ error: 'UNAVAILABLE' }, 503);
+  }
+}
+
 async function createBotMatch(request: Request, env: Env): Promise<Response> {
   const b = await body<BotMatchRequest>(request);
   const difficulty = b.difficulty ?? 'medium';
@@ -94,6 +110,9 @@ export default {
 
     if (path === '/api/room' && request.method === 'POST') return createRoom(request, env);
     if (path === '/api/bot-match' && request.method === 'POST') return createBotMatch(request, env);
+
+    if (path === '/api/tutorial-done' && request.method === 'POST')
+      return tutorialDone(request, env);
 
     const room = /^\/api\/room\/([^/]+)$/.exec(path);
     if (room && request.method === 'GET') {

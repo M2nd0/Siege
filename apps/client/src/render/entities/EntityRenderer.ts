@@ -19,6 +19,7 @@ import {
   STRUCTURE_STATS,
   ViewFlag,
   type BuiltMap,
+  type HeroClass,
   type MapStructureDef,
   type Side,
   type StructureType,
@@ -27,6 +28,7 @@ import {
 import { AssetRegistry, assetIdFor, type AssetCtx } from '../../assets/AssetRegistry';
 import type { InterpolatedEntity } from '../../net/interp';
 import { hpBarVisible } from './hpRules';
+import { EMPTY_LOOK, mixHex, type Look } from '../cosmetics';
 
 /** Height scale per structure damage stage (100–66 %, 66–33 %, 33–0 %), rubble last. */
 const STAGE_SCALE = [1, 0.86, 0.68];
@@ -69,6 +71,7 @@ function makeBar(width: number, color: number): HpBar {
 interface Rec {
   obj: Object3D;
   key: string;
+  barColor: number;
   bar: HpBar | null;
   barWidth: number;
   /** Bar height above the entity origin. */
@@ -87,6 +90,8 @@ export class EntityRenderer {
   private recs = new Map<number, Rec>();
   private mapByKey = new Map<string, MapStructureDef>();
   selected = new Set<number>();
+  /** Cosmetics of the owner of each side (set by the game client; empty = defaults). */
+  look: (side: Side) => Look = () => EMPTY_LOOK;
   /** Entities not drawn (the owner's own hero in first person, TECH_PLAN §11.5). */
   hidden = new Set<number>();
 
@@ -111,17 +116,19 @@ export class EntityRenderer {
     return { w: quarter ? fd : fw, d: quarter ? fw : fd, h: Math.max(0.3, st.height) };
   }
 
-  private create(e: ViewEntity, team: number): Rec {
+  private create(e: ViewEntity, team: number, barColor: number): Rec {
     const id = assetIdFor(e);
+    const look = this.look(e.side);
     let ctx: AssetCtx = { team, w: 1, d: 1, h: 1 };
     let barWidth = 1.2;
     let top = 2.4;
     if (e.kind === 'Structure') {
       const s = this.structureSize(e);
-      ctx = { team, ...s };
+      ctx = { team, ...s, masonry: e.side === 'DEF' ? look.wall : undefined };
       barWidth = Math.min(6, Math.max(2, Math.max(s.w, s.d)));
       top = s.h + 1.6;
     } else if (e.kind === 'Hero') {
+      ctx = { ...ctx, skin: look.skin?.[e.type as HeroClass] };
       top = 2.6;
       barWidth = 1.6;
     } else if (e.kind === 'Unit') {
@@ -140,7 +147,8 @@ export class EntityRenderer {
     this.root.add(obj);
     return {
       obj,
-      key: `${id}|${team}`,
+      key: this.keyOf(e, team),
+      barColor,
       bar: null,
       barWidth,
       top,
@@ -164,15 +172,17 @@ export class EntityRenderer {
     for (const s of samples) {
       const e = s.e;
       seen.add(e.id);
-      const team = e.side === viewer ? CLIENT.ownColor : CLIENT.enemyColor;
+      const barColor = e.side === viewer ? CLIENT.ownColor : CLIENT.enemyColor;
+      const army = this.look(e.side).team;
+      const team = army === undefined ? barColor : mixHex(barColor, army, 0.5);
       let rec = this.recs.get(e.id);
-      const key = `${assetIdFor(e)}|${team}`;
+      const key = this.keyOf(e, team);
       if (rec && rec.key !== key) {
         this.drop(e.id, rec);
         rec = undefined;
       }
       if (!rec) {
-        rec = this.create(e, team);
+        rec = this.create(e, team, barColor);
         this.recs.set(e.id, rec);
       }
       const o = rec.obj;
@@ -196,7 +206,7 @@ export class EntityRenderer {
       const show = o.visible && hpBarVisible(e, this.selected.has(e.id), ago);
       if (show) {
         if (!rec.bar) {
-          rec.bar = makeBar(rec.barWidth, team);
+          rec.bar = makeBar(rec.barWidth, rec.barColor);
           this.root.add(rec.bar.group);
         }
         const frac = Math.max(0, Math.min(1, e.hp / e.maxHp));
@@ -210,6 +220,14 @@ export class EntityRenderer {
       }
     }
     for (const [id, rec] of this.recs) if (!seen.has(id)) this.drop(id, rec);
+  }
+
+  /** Cache key of a drawn object: it is rebuilt when the asset or any cosmetic changes. */
+  private keyOf(e: ViewEntity, team: number): string {
+    const look = this.look(e.side);
+    const skin = e.kind === 'Hero' ? look.skin?.[e.type as HeroClass] : undefined;
+    const wall = e.kind === 'Structure' && e.side === 'DEF' ? look.wall : undefined;
+    return `${assetIdFor(e)}|${team}|${skin ?? ''}|${wall ?? ''}`;
   }
 
   private drop(id: number, rec: Rec): void {
