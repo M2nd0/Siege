@@ -213,3 +213,5 @@ needed interpretation. Newest last. Format: `[phase/REQ] decision — reason`.
 - **Wall fitting:** wall-like structures are scaled non-uniformly to the sim rect (turned 90° when the long axes differ); other structures scale uniformly by footprint (0.4–3×).
 - **Death animation:** the snapshot has no death event per entity, so a unit gone from the snapshot within 0.8 s of its last damage plays `death_fallback` as a ghost.
 - **Terrain textures:** one procedural tiling detail texture (10 m tile) instead of files; no texture budget used.
+
+- [E2E triage, 2026-12-01] Global CSS class names in `styles.css` must be scoped per screen: the Unlocks `.grid` clobbered the DEF panel `.grid`. The Unlocks grid is now `.catalog-grid`. e2e specs wait on game state (`window.__siege`) before DOM elements, since DOM updates need a rendered frame (about 1 fps in software WebGL).

@@ -137,7 +137,7 @@ export function UnlocksScreen({ onBack }: { onBack: () => void }) {
           </Btn>
         ))}
       </div>
-      <div className="grid" data-testid="catalog-grid">
+      <div className="catalog-grid" data-testid="catalog-grid">
         {items.map((c) => {
           const has = owned?.has(c.id) ?? false;
           const on = equipped[c.kind] === c.id;
