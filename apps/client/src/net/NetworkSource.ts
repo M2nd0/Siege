@@ -29,6 +29,8 @@ import { Listeners, type GameSource, type NetStatus, type Unsub, type Welcome } 
 export interface NetworkSourceOptions {
   matchId: string;
   guestId: string;
+  /** Access JWT when logged in; default `guest:<guestId>`. */
+  token?: string;
   /** Page origin for the WebSocket URL; defaults to `window.location`. */
   base?: { protocol: string; host: string };
   build?: string;
@@ -75,7 +77,7 @@ export class NetworkSource implements GameSource {
   private url(): string {
     const b = this.opts.base ?? window.location;
     const proto = b.protocol === 'https:' ? 'wss' : 'ws';
-    const token = encodeURIComponent(`guest:${this.opts.guestId}`);
+    const token = encodeURIComponent(this.opts.token ?? `guest:${this.opts.guestId}`);
     return `${proto}://${b.host}/ws/match/${encodeURIComponent(this.opts.matchId)}?token=${token}`;
   }
 

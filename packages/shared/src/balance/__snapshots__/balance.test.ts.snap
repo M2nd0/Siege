@@ -798,6 +798,32 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "trapdoor": "number",
     "woodWall": "number",
   },
+  "RANKED": {
+    "eloK": "number",
+    "leaderboardSize": "number",
+    "leagues": [
+      {
+        "min": "number",
+        "name": "string",
+      },
+    ],
+    "matchConnectSeconds": "number",
+    "matchmakerTickMs": "number",
+    "minLeaderboardGames": "number",
+    "nickname": {
+      "max": "number",
+      "min": "number",
+      "pattern": "string",
+    },
+    "offerBotSeconds": "number",
+    "persistAttempts": "number",
+    "persistBackoffMs": "number",
+    "startElo": "number",
+    "windowBase": "number",
+    "windowMax": "number",
+    "windowStep": "number",
+    "windowStepSeconds": "number",
+  },
   "REINFORCEMENTS": {
     "cooldown": "number",
     "count": "number",

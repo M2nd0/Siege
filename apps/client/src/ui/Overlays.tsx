@@ -141,7 +141,7 @@ export function RoundEndOverlay() {
   );
 }
 
-/** MATCH_END overlay (ELO and XP are placeholders until P10 / P11). */
+/** MATCH_END overlay (ELO and XP come from the server's result persistence). */
 export function MatchEndOverlay() {
   const g = useGame();
   const h = g.state.hud;
@@ -179,8 +179,12 @@ export function MatchEndOverlay() {
         </tbody>
       </table>
       <div className="row center muted">
-        <span data-testid="elo">ELO: — (ranked play, P10)</span>
-        <span data-testid="xp">XP: +{m.xpGained} (progression, P11)</span>
+        <span data-testid="elo">
+          {m.elo
+            ? `ELO: ${m.elo[0]} → ${m.elo[1]} (${(m.eloDelta ?? 0) >= 0 ? '+' : ''}${m.eloDelta ?? 0})`
+            : 'ELO: unranked'}
+        </span>
+        <span data-testid="xp">XP: +{m.xpGained}</span>
       </div>
       <div className="row center">
         <Btn className="primary" data-testid="play-again" onClick={() => window.location.reload()}>

@@ -8,7 +8,7 @@ import {
   decodeMsg,
   encodeMsg,
   encodeSnapshot,
-  parseGuestToken,
+  RANKED,
   type BotLevel,
   type ClientMsg,
   type EntityId,
@@ -31,10 +31,14 @@ import {
 } from '@siege/sim';
 import type { Env } from './env';
 import { RateLimiter, type LimitedType } from './rateLimit';
+import { authenticate } from './auth';
+import { recordMatch, type RecordMatchPayload, type RecordedPlayer } from './db';
 
 /** Stored once by `/init` (survives eviction of the object). */
 export interface MatchConfigStored {
-  kind: 'room' | 'bot';
+  kind: 'room' | 'bot' | 'ranked';
+  /** Ranked: the two user ids, index = player index. */
+  players?: [string, string];
   code: string;
   seed: number;
   /** Player index of the first attacker; undefined = seeded coin flip. */
@@ -47,6 +51,8 @@ export interface MatchConfigStored {
 
 interface Slot {
   guestId: string | null;
+  /** Supabase user id of the human in this slot (null = guest or empty). */
+  userId: string | null;
   ws: WebSocket | null;
   builder: SnapshotBuilder;
   visible: Set<EntityId>;
@@ -62,6 +68,7 @@ interface Slot {
 interface Conn {
   ws: WebSocket;
   guestId: string;
+  userId: string | null;
   slot: PlayerIdx | -1;
   limiter: RateLimiter;
   helloTimer: ReturnType<typeof setTimeout> | null;
@@ -120,6 +127,7 @@ export class MatchDO extends DurableObject<Env> {
   private newSlot(): Slot {
     return {
       guestId: null,
+      userId: null,
       ws: null,
       builder: new SnapshotBuilder(),
       visible: new Set(),
@@ -146,7 +154,12 @@ export class MatchDO extends DurableObject<Env> {
     const body = (await request.json()) as Omit<MatchConfigStored, 'createdAt' | 'state'>;
     this.cfg = { ...body, createdAt: Date.now(), state: 'WAITING' };
     await this.ctx.storage.put('config', this.cfg);
-    const waitSec = this.cfg.kind === 'bot' ? NET.botMatchConnectSeconds : NET.roomExpirySeconds;
+    const waitSec =
+      this.cfg.kind === 'room'
+        ? NET.roomExpirySeconds
+        : this.cfg.kind === 'ranked'
+          ? RANKED.matchConnectSeconds
+          : NET.botMatchConnectSeconds;
     await this.ctx.storage.setAlarm(this.cfg.createdAt + waitSec * 1000);
     return json({ ok: true });
   }
@@ -161,19 +174,30 @@ export class MatchDO extends DurableObject<Env> {
     return json(body);
   }
 
-  private upgrade(url: URL): Response {
+  private async upgrade(url: URL): Promise<Response> {
     if (!this.cfg) return json({ error: 'NOT_FOUND' }, 404);
-    const guestId = parseGuestToken(url.searchParams.get('token'));
-    if (!guestId) return json({ error: 'AUTH' }, 401);
     if (this.cfg.state === 'ENDED') return json({ error: 'EXPIRED' }, 410);
+    const token = url.searchParams.get('token');
+    const id = await authenticate(token, this.env);
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     server.accept();
     // The standard default is 'blob'; the protocol is binary msgpack.
     server.binaryType = 'arraybuffer';
+    // An invalid token is answered with `error{AUTH}` on the open socket (§8.3); guests cannot
+    // play ranked matches.
+    if (!id || (this.cfg.kind === 'ranked' && !id.userId)) {
+      this.send(server, [
+        MsgType.error,
+        { code: 'AUTH', message: id ? 'Login required' : 'Invalid token' },
+      ]);
+      server.close(4003, 'AUTH');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const conn: Conn = {
       ws: server,
-      guestId,
+      guestId: id.key,
+      userId: id.userId,
       slot: -1,
       limiter: new RateLimiter(),
       helloTimer: null,
@@ -214,13 +238,15 @@ export class MatchDO extends DurableObject<Env> {
     const cfg = this.cfg!;
     const maxSlots = cfg.kind === 'bot' ? 1 : 2;
     let idx = this.slots.findIndex((s, i) => i < maxSlots && s.guestId === conn.guestId);
-    if (idx < 0) idx = this.slots.findIndex((s, i) => i < maxSlots && s.guestId === null);
+    if (cfg.kind === 'ranked') idx = cfg.players?.indexOf(conn.userId ?? '') ?? -1;
+    else if (idx < 0) idx = this.slots.findIndex((s, i) => i < maxSlots && s.guestId === null);
     if (idx < 0) return this.fail(conn, 'FULL', 'This match is full');
     const slot = this.slots[idx]!;
     // Reconnect: the new socket takes over the slot (§9.2).
     const old = slot.ws;
     slot.ws = conn.ws;
     slot.guestId = conn.guestId;
+    slot.userId = conn.userId;
     conn.slot = idx as PlayerIdx;
     slot.limiter = conn.limiter;
     slot.builder.reset();
@@ -295,6 +321,7 @@ export class MatchDO extends DurableObject<Env> {
     if (cfg.kind === 'bot') m.setControlledByBot(1, cfg.difficulty ?? 'medium');
     m.start();
     this.started = true;
+    this.startedAt = Date.now();
     this.setState('PLAYING');
     this.interval = setInterval(this.step, TICK_DT * 1000);
   }
@@ -321,7 +348,7 @@ export class MatchDO extends DurableObject<Env> {
     }
     const m = this.match!;
     // A bot match has one human: leaving starts the grace period like in a room.
-    if (this.cfg!.kind === 'room' && !this.slots[0]!.ws && !this.slots[1]!.ws) {
+    if (this.cfg!.kind !== 'bot' && !this.slots[0]!.ws && !this.slots[1]!.ws) {
       // Everybody is gone: no winner, no ELO change (§5.12).
       m.abort();
       this.armEmptyTimer();
@@ -496,9 +523,12 @@ export class MatchDO extends DurableObject<Env> {
     this.tickCount = 0;
   }
 
+  private recorded: RecordedPlayer[] | null = null;
+
   private sendMatchEnd(idx: PlayerIdx): void {
     const r = this.match?.result;
     if (!r) return;
+    const mine = this.recorded?.find((p) => p.idx === idx);
     this.send(this.slots[idx]!.ws, [
       MsgType.matchEnd,
       {
@@ -506,20 +536,75 @@ export class MatchDO extends DurableObject<Env> {
         reason: r.reason,
         score: r.score,
         rounds: r.rounds,
-        xpGained: 0,
+        eloDelta: this.cfg?.kind === 'ranked' ? mine?.eloDelta : undefined,
+        elo: this.cfg?.kind === 'ranked' && mine ? [mine.eloBefore, mine.eloAfter] : undefined,
+        xpGained: mine?.xp ?? 0,
         unlocks: [],
       },
     ]);
   }
 
-  /** MATCH_END: tell both players, then close everything after 10 s (§9.2). */
+  /** Builds the `record_match` payload; null when nothing is persisted (guests only, aborted). */
+  private recordPayload(m: Match): RecordMatchPayload | null {
+    const r = m.result;
+    const cfg = this.cfg!;
+    if (!r || r.winner === null) return null;
+    const users: [string | null, string | null] = [
+      this.slots[0]!.userId,
+      cfg.kind === 'bot' ? null : this.slots[1]!.userId,
+    ];
+    if (!users[0] && !users[1]) return null;
+    return {
+      matchId: this.recordId,
+      mode:
+        cfg.kind === 'ranked'
+          ? 'ranked'
+          : cfg.kind === 'room'
+            ? 'private'
+            : cfg.tutorial
+              ? 'tutorial'
+              : 'bot',
+      botDifficulty: cfg.kind === 'bot' ? cfg.difficulty : undefined,
+      p0: users[0],
+      p1: users[1],
+      winner: r.winner,
+      score: r.score,
+      heroPicks: [m.heroPick[0], m.heroPick[1]],
+      rounds: r.rounds,
+      startedAt: new Date(this.startedAt).toISOString(),
+      endedAt: new Date().toISOString(),
+    };
+  }
+
+  private recordId: string = crypto.randomUUID();
+  private startedAt = Date.now();
+
+  /** Persists the result (3 attempts, 2 s apart, §9.2), then tells both players. */
+  private async persistAndNotify(m: Match): Promise<void> {
+    const payload = this.recordPayload(m);
+    if (payload) {
+      for (let attempt = 1; attempt <= RANKED.persistAttempts && !this.recorded; attempt++) {
+        try {
+          this.recorded = await recordMatch(this.env, payload);
+        } catch (err) {
+          console.error(`record_match attempt ${attempt} failed`, err);
+          if (attempt < RANKED.persistAttempts) {
+            await new Promise((r) => setTimeout(r, RANKED.persistBackoffMs));
+          }
+        }
+      }
+    }
+    for (let i = 0; i < 2; i++) this.sendMatchEnd(i as PlayerIdx);
+    this.closeTimer = setTimeout(() => this.shutdown(), NET.closeAfterMatchEndSeconds * 1000);
+  }
+
+  /** MATCH_END: persist, tell both players, then close everything after 10 s (§9.2). */
   private finish(m: Match): void {
     this.ended = true;
     this.setState('ENDED');
     for (const s of this.slots) if (s.graceTimer) clearTimeout(s.graceTimer);
-    for (let i = 0; i < 2; i++) this.sendMatchEnd(i as PlayerIdx);
     this.logSummary(`match end: ${m.result?.reason}`);
-    this.closeTimer = setTimeout(() => this.shutdown(), NET.closeAfterMatchEndSeconds * 1000);
+    void this.persistAndNotify(m);
   }
 
   private logSummary(what: string): void {

@@ -40,11 +40,46 @@ Durable Objects are SQLite-backed (`new_sqlite_classes`).
 
 ### Required secrets and variables
 
-| Name                                           | Needed from | Purpose                                            |
-| ---------------------------------------------- | ----------- | -------------------------------------------------- |
-| _none_                                         | P9          | guests, private rooms and bot matches need nothing |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY`            | P10         | verify access tokens, persist results              |
-| `SUPABASE_SERVICE_KEY` (`wrangler secret put`) | P10         | server-side result writes                          |
+| Name                        | Kind                    | Purpose                                                             |
+| --------------------------- | ----------------------- | ------------------------------------------------------------------- |
+| `SUPABASE_URL`              | var (`wrangler.toml`)   | project URL, already set                                            |
+| `SUPABASE_PUBLISHABLE_KEY`  | var (`wrangler.toml`)   | publishable key (public), used to verify user JWTs, already set     |
+| `SUPABASE_SERVICE_ROLE_KEY` | **secret** (set by you) | the `sb_secret_…` key: result persistence and ratings (server only) |
+
+**Set the Worker secret (once).** The Worker is named `siege`. Either in the dashboard
+(Workers & Pages → siege → Settings → Variables and Secrets → Add → type _Secret_, name
+`SUPABASE_SERVICE_ROLE_KEY`, value = the `sb_secret_…` key → Deploy), or from a terminal:
+
+```bash
+cd apps/server
+pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+```
+
+Without it guests, rooms and bot matches still work; ranked results are not saved and the
+matchmaker cannot read ratings. Never put the secret key into the client or into git.
+For `wrangler dev`, put `SUPABASE_SERVICE_ROLE_KEY=sb_secret_…` in `apps/server/.dev.vars`
+(git-ignored).
+
+## Supabase (accounts, ratings, stats)
+
+Project **siege** (ref `figzgsknjaygzcpaudzd`, <https://figzgsknjaygzcpaudzd.supabase.co>).
+Migrations live in `supabase/migrations/` (`0001_init.sql` schema, RLS, views, trigger,
+`record_match`; `0002_seed.sql` seasons, default cosmetics, challenge pool).
+
+- `pnpm db:push` applies the pending files through the Management API
+  (needs `SUPABASE_ACCESS_TOKEN`; skips versions already applied). `pnpm db:test` runs the RLS and
+  `record_match` integration test against the project (needs `SUPABASE_SERVICE_ROLE_KEY`);
+  `pnpm mm:smoke` tests matchmaking and ranked persistence against a running server.
+- **Without a token** open Supabase → SQL Editor → New query, paste the whole of
+  `supabase/migrations/0001_init.sql`, Run; then the same for `0002_seed.sql`.
+- **Google login:** the code path exists (`Continue with Google`). To enable it: Google Cloud
+  Console → APIs & Services → Credentials → OAuth client (Web) with the authorised redirect URI
+  `https://figzgsknjaygzcpaudzd.supabase.co/auth/v1/callback`; then Supabase → Authentication →
+  Sign In / Providers → Google → paste client id and secret → Save. Also set Authentication → URL
+  Configuration: Site URL `https://siege.mendo-univesal.workers.dev` and add
+  `http://localhost:5173` to the redirect URLs.
+- **E-mail sign-up** works out of the box; Supabase's built-in mailer is rate limited. For quick
+  testing switch off Authentication → Sign In / Providers → Email → "Confirm email".
 
 ### Checking a deployment
 

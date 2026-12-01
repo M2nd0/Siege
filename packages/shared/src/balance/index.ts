@@ -11,6 +11,7 @@ import { FOG } from './fog';
 import { GLOBAL, WHEEL } from './global';
 import { HERO, HERO_ABILITIES, HERO_AI, HERO_CLASS_STATS } from './heroes';
 import { NAV } from './nav';
+import { RANKED } from './ranked';
 import { LADDER, SIEGE_TOWER, TUNNEL, UNIT_RULES, WAVES } from './siege';
 import {
   PLACEMENT_ZONES,
@@ -29,6 +30,7 @@ export * from './fog';
 export * from './global';
 export * from './heroes';
 export * from './nav';
+export * from './ranked';
 export * from './siege';
 export * from './structures';
 export * from './units';
@@ -69,6 +71,7 @@ export const BALANCE = {
   BOT,
   CLIENT,
   NET,
+  RANKED,
   CAMERA,
   RENDER,
   UI,

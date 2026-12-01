@@ -112,7 +112,12 @@ export default {
       return env.MATCH.get(env.MATCH.idFromName(name)).fetch(request);
     }
 
-    if (path.startsWith('/ws/mm')) return json({ error: 'NOT_IMPLEMENTED' }, 501);
+    if (path === '/ws/mm') {
+      if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
+        return json({ error: 'UPGRADE_REQUIRED' }, 426);
+      }
+      return env.MATCHMAKER.get(env.MATCHMAKER.idFromName('global')).fetch(request);
+    }
     if (path.startsWith('/api/') || path.startsWith('/ws/'))
       return json({ error: 'NOT_FOUND' }, 404);
     return env.ASSETS.fetch(request);

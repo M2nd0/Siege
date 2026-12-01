@@ -12,6 +12,8 @@ run_worker_first = ["/api/*", "/ws/*"]
 
 [vars]
 BUILD = "dev"
+SUPABASE_URL = "https://figzgsknjaygzcpaudzd.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_6qyb_LwO7tRFI-AYrZiMYw_6Of7cllM"
 
 [[durable_objects.bindings]]
 name = "MATCH"

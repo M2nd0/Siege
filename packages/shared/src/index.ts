@@ -9,3 +9,4 @@ export * from './maps/index';
 export const PROTOCOL_VERSION = 3;
 export * from './commands';
 export * from './protocol/index';
+export * from './ranked';

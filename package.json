@@ -20,6 +20,8 @@
     "sim:balance": "tsx tools/sim-balance.ts",
     "deploy": "pnpm build && pnpm --filter @siege/server run deploy",
     "db:push": "node tools/db-push.mjs",
+    "db:test": "node tools/db-integration.mjs",
+    "mm:smoke": "tsx tools/mm-smoke.ts",
     "net:smoke": "tsx tools/net-smoke.ts"
   },
   "devDependencies": {

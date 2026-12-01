@@ -24,6 +24,10 @@ export const MsgType = {
   error: 16,
   /** Saved wave templates, sent on welcome / reconnect and after every successful save. */
   templates: 17,
+  /** Matchmaking (`/ws/mm`): queue status, match found, bot offer after 30 s (§9.4). */
+  queued: 18,
+  matchFound: 19,
+  offerBot: 20,
 } as const;
 export type MsgType = (typeof MsgType)[keyof typeof MsgType];
 
@@ -42,6 +46,8 @@ export interface MatchEndMsg {
   /** Per-round stats as produced by the simulation (`RoundResult[]`). */
   rounds: unknown[];
   eloDelta?: number;
+  /** Rating before and after (ranked only). */
+  elo?: [number, number];
   xpGained: number;
   unlocks: string[];
 }
@@ -76,7 +82,10 @@ export type ServerMsg<E = unknown> =
   | [typeof MsgType.pong, { t: number; serverTime: number }]
   | [typeof MsgType.matchEnd, MatchEndMsg]
   | [typeof MsgType.error, { code: ErrorCode; message: string }]
-  | [typeof MsgType.templates, (WaveTemplate | null)[]];
+  | [typeof MsgType.templates, (WaveTemplate | null)[]]
+  | [typeof MsgType.queued, { elo: number }]
+  | [typeof MsgType.matchFound, { matchId: string }]
+  | [typeof MsgType.offerBot, Record<string, never>];
 
 const packr = new Packr({ useRecords: false, moreTypes: false });
 

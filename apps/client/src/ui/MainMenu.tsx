@@ -6,9 +6,13 @@ import {
 } from '@siege/shared';
 import { useState } from 'react';
 import { createBotMatch, createRoom, getRoom } from '../net/api';
+import { signOut, useAuth } from '../auth/supabase';
+import { AuthPanel, NicknameSetup } from './Account';
+import { Matchmaking } from './Matchmaking';
+import { Leaderboard, LeagueBadge, ProfileScreen } from './Social';
 import { Btn } from './Btn';
 
-type Screen = 'main' | 'bot' | 'room' | 'join';
+type Screen = 'main' | 'bot' | 'room' | 'join' | 'auth' | 'mm' | 'profile' | 'leaderboard';
 
 /** Main menu (P9 subset): online bot match, private room (create / join). Full menus are P15. */
 export function MainMenu() {
@@ -18,6 +22,7 @@ export function MainMenu() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { session, profile } = useAuth();
 
   const run = async (fn: () => Promise<string>): Promise<void> => {
     setBusy(true);
@@ -43,8 +48,35 @@ export function MainMenu() {
 
   return (
     <div className="menu" data-testid="menu">
+      <NicknameSetup />
       {screen === 'main' && (
         <>
+          <div className="account" data-testid="account-bar">
+            {session && profile ? (
+              <>
+                <span data-testid="account-name">{profile.nickname}</span>
+                <LeagueBadge elo={profile.elo} />
+                <span className="muted">{profile.elo}</span>
+                <Btn data-testid="logout" onClick={() => void signOut()}>
+                  Log out
+                </Btn>
+              </>
+            ) : (
+              <>
+                <span className="muted">Guest</span>
+                <Btn data-testid="menu-login" onClick={() => setScreen('auth')}>
+                  Log in / Register
+                </Btn>
+              </>
+            )}
+          </div>
+          <Btn
+            className="primary"
+            data-testid="menu-quick"
+            onClick={() => setScreen(session ? 'mm' : 'auth')}
+          >
+            Quick match (ranked)
+          </Btn>
           <Btn className="primary" data-testid="menu-bot" onClick={() => setScreen('bot')}>
             Play vs bot
           </Btn>
@@ -54,8 +86,22 @@ export function MainMenu() {
           <Btn data-testid="menu-join-room" onClick={() => setScreen('join')}>
             Join with code
           </Btn>
+          {session && (
+            <div className="row">
+              <Btn data-testid="menu-profile" onClick={() => setScreen('profile')}>
+                Profile
+              </Btn>
+              <Btn data-testid="menu-leaderboard" onClick={() => setScreen('leaderboard')}>
+                Leaderboard
+              </Btn>
+            </div>
+          )}
         </>
       )}
+      {screen === 'auth' && <AuthPanel onDone={() => setScreen('main')} />}
+      {screen === 'mm' && <Matchmaking onCancel={() => setScreen('main')} />}
+      {screen === 'profile' && <ProfileScreen onBack={() => setScreen('main')} />}
+      {screen === 'leaderboard' && <Leaderboard onBack={() => setScreen('main')} />}
       {screen === 'bot' && (
         <>
           <div className="muted">Bot difficulty</div>
@@ -120,7 +166,9 @@ export function MainMenu() {
           </Btn>
         </>
       )}
-      {screen !== 'main' && <Btn onClick={() => setScreen('main')}>Back</Btn>}
+      {['bot', 'room', 'join', 'auth'].includes(screen) && (
+        <Btn onClick={() => setScreen('main')}>Back</Btn>
+      )}
       {error && (
         <div className="err" data-testid="menu-error">
           {error}

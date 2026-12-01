@@ -170,3 +170,15 @@ needed interpretation. Newest last. Format: `[phase/REQ] decision — reason`.
 - **Menu:** P9 adds only the entry points to the main menu (Play vs bot, Create private room, Join with code); URLs `/?room=<CODE>` and `/?match=<uuid>` open an online match. The complete menus are P15.
 - **Dev:** the client dev server proxies `/api` and `/ws` to `wrangler dev` (:8787). Playwright starts both. `pnpm net:smoke` is the WebSocket integration test (also used against the live URL).
 - **Binary type:** workerd delivers WebSocket messages as `Blob` by default; the DO sets `binaryType = 'arraybuffer'`.
+
+## [P10 accounts, matchmaking, ELO] (2026-12-01)
+
+- **Supabase project:** the existing "siege" project (`figzgsknjaygzcpaudzd`); migrations were applied through the Management API (`tools/db-push.mjs`, versions recorded in `supabase_migrations.schema_migrations`). Seed season 1 = 2026 Q4; seasons exist up to 2028 Q4 (add more before then).
+- **Read access:** `profiles`, `player_stats`, `equipped`, `cosmetics` are readable by every authenticated user (nickname, rating, stats are public; the e-mail lives in `auth.users`). Views are `security_invoker` (no advisor errors). `matches`, `match_players`, `unlocks`, `user_challenges`, `season_rewards` only for the own rows. The `anon` role has no access at all. `profiles` has a column grant: only `nickname` can be updated by users.
+- **Season leaderboard:** instead of joining `match_players` per view query, `profiles.season_games` counts ranked games in the current season (reset on rollover inside `record_match`); the view needs no wider RLS.
+- **JWT check:** `GET /auth/v1/user` with `fetch` (what `supabase-js` `auth.getUser` does) so the Worker needs no extra dependency; once per connection. An invalid token is answered with `error{AUTH}` on an accepted socket (close 4003), also for guests on `/ws/mm` and in ranked matches.
+- **Persistence:** `record_match` runs in the DO via PostgREST RPC with the secret key (3 attempts, 2 s apart); `matchEnd` is sent after the write so it carries `elo` / `eloDelta` / `xpGained`. Aborted matches (both disconnected) are not persisted. Tutorial matches record the match but give no XP until P11. XP, levels, `season_rewards` rollover and the stats of P10 are already in `record_match`; challenge progress and unlock grants are P11.
+- **Stats mapping:** fastest core kill = fewest battle ticks of a round won as attacker; longest defense = most battle ticks of a round won as defender (ticks × 50 ms).
+- **Ranked matches:** created by the `MatchmakerDO` with the two user ids; only they can join (others get FULL), guests get AUTH, first attacker is seeded-random, 60 s to connect. The bot offer after 30 s keeps the player queued.
+- **Secret name:** `SUPABASE_SERVICE_ROLE_KEY` (the README table of P0 said `SUPABASE_SERVICE_KEY`).
+- **Advisors (after migrations):** security: none. Performance: INFO `unused_index` for the 10 indexes (new database; they cover foreign keys and leaderboards and are kept).

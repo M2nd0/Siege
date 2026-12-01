@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GameClient } from '../game/GameClient';
 import { NetworkSource } from '../net/NetworkSource';
 import { guestId } from '../net/api';
+import { authToken } from '../auth/supabase';
 import { GameCtx } from '../ui/context';
 import { Hud } from '../ui/Hud';
 
@@ -19,16 +20,22 @@ export function OnlineGameView({
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const source = new NetworkSource({ matchId, guestId: guestId() });
-    const c = new GameClient(host, source, { roomCode });
-    setClient(c);
-    // A failed connect is shown by the net overlay (status 'error'); nothing else to do.
-    void c.start().then(
-      () => c.ui.bump(),
-      () => c.ui.bump(),
-    );
+    let c: GameClient | null = null;
+    let cancelled = false;
+    void authToken().then((token) => {
+      if (cancelled) return;
+      const source = new NetworkSource({ matchId, guestId: guestId(), token });
+      c = new GameClient(host, source, { roomCode });
+      setClient(c);
+      // A failed connect is shown by the net overlay (status 'error'); nothing else to do.
+      void c.start().then(
+        () => c?.ui.bump(),
+        () => c?.ui.bump(),
+      );
+    });
     return () => {
-      c.close();
+      cancelled = true;
+      c?.close();
       setClient(null);
     };
   }, [matchId, roomCode]);
