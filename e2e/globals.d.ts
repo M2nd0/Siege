@@ -41,6 +41,10 @@ interface Window {
     } | null;
     entityCount(): number;
     battle(): Record<string, number>;
+    audio(): {
+      stats: Record<'played' | 'created' | 'released' | 'voices', number>;
+      log: string[];
+    };
     looks(): [
       { team?: number; skin?: Record<string, number>; wall?: number },
       { team?: number; skin?: Record<string, number>; wall?: number },

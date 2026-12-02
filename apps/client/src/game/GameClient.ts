@@ -23,6 +23,8 @@ import {
 } from '../camera/commanderCamera';
 import { CommanderInput, type CamJump } from '../input/commanderInput';
 import type { GameSource, NetStatus, Unsub, Welcome } from '../net/GameSource';
+import { AudioDirector } from '../audio/AudioDirector';
+import { audio, type AudioStats } from '../audio/AudioManager';
 import { loadModels, setModelsEnabled } from '../assets/models';
 import { initPhysics } from '../fx/physics';
 import { GameRenderer } from '../render/GameRenderer';
@@ -69,6 +71,8 @@ export interface SiegeDebug {
   /** Cosmetic looks of player 0 and 1 (e2e). */
   looks: () => [Look, Look];
   welcome: Welcome | null;
+  /** Audio manager counters and the cue log (e2e, leak checks). */
+  audio: () => { stats: AudioStats; log: string[] };
   shotReady: boolean;
 }
 
@@ -112,7 +116,19 @@ export class GameClient {
     private readonly opts: GameClientOptions = {},
   ) {
     this.state = new MatchState(source.tickMs);
+    this.audioDirector = new AudioDirector(audio, () => ({
+      side: this.state.side,
+      me: this.state.me,
+      typeOf: (id) => this.state.typeOf(id),
+      kindOf: (id) => this.state.kindOf(id),
+      posOf: (id) => this.state.posOf(id),
+    }));
+    this.state.onAnnounce = this.audioDirector.onAnnounce;
+    this.state.onError = () => audio.play('ui_error');
   }
+
+  /** Match audio (TECH_PLAN §14.2). */
+  readonly audioDirector: AudioDirector;
 
   private setCosmetics(p: EquippedPair | null): void {
     this.equipped = p;
@@ -134,8 +150,12 @@ export class GameClient {
         this.state.applyEvents(e);
         this.renderer?.battle.onEvents(e);
         this.hero?.onEvents(e);
+        this.audioDirector.onEvents(e);
       }),
-      this.source.onMatchEnd((m) => this.state.applyMatchEnd(m)),
+      this.source.onMatchEnd((m) => {
+        this.state.applyMatchEnd(m);
+        this.audioDirector.onMatchEnd(m.winner);
+      }),
       this.source.onTemplates((t) => {
         this.savedTemplates = t;
         this.commander?.setTemplates(t);
@@ -146,6 +166,8 @@ export class GameClient {
         this.ui.bump();
       }),
     );
+    audio.unlock();
+    this.audioDirector.start();
     const welcome = await this.source.connect();
     if (this.closed) return;
     this.welcome = welcome;
@@ -292,6 +314,7 @@ export class GameClient {
     if (!this.hero?.cameraActive) this.renderer.applyCamera(this.cam);
     this.commander?.update(now);
     this.renderer.render(this.state, now);
+    this.updateListener();
     // React refresh: at once for UI changes, at most 10 Hz for snapshot-driven fields.
     const cv = (this.commander?.version ?? 0) + (this.hero?.version ?? 0);
     const sv = this.state.version;
@@ -304,6 +327,18 @@ export class GameClient {
     }
     this.raf = requestAnimationFrame(this.frame);
   };
+
+  /** Listener = the ground point under the camera view (commander) or the hero camera. */
+  private updateListener(): void {
+    const r = this.renderer;
+    if (!r) return;
+    const e = r.camera.matrixWorld.elements;
+    const rx = e[0] ?? 1;
+    const rz = e[2] ?? 0;
+    const len = Math.hypot(rx, rz) || 1;
+    const p = this.hero?.cameraActive ? r.camera.position : this.cam;
+    this.audioDirector.setListener(p.x, p.z, rx / len, rz / len);
+  }
 
   private onResize = (): void => this.renderer?.resize();
 
@@ -330,6 +365,7 @@ export class GameClient {
       battle: () => ({ ...r.battle.stats, ...r.battle.live }),
       looks: () => this.looks,
       welcome: this.welcome,
+      audio: () => ({ stats: audio.stats(), log: [...audio.log] }),
       shotReady: false,
     };
   }
@@ -343,6 +379,7 @@ export class GameClient {
     this.hero?.dispose();
     this.commander?.dispose();
     this.renderer?.dispose();
+    this.audioDirector.dispose();
     this.source.close();
     if (window.__siege?.state === this.state) {
       delete window.__siege;

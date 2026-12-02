@@ -23,7 +23,12 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         // Software WebGL in headless Chromium.
         launchOptions: {
-          args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+          args: [
+            '--use-angle=swiftshader',
+            '--enable-unsafe-swiftshader',
+            // Audio starts without a click, so the real Web Audio path runs in the tests (P14).
+            '--autoplay-policy=no-user-gesture-required',
+          ],
           ...(remote && proxy ? { proxy: { server: proxy } } : {}),
         },
       },

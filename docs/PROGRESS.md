@@ -370,3 +370,14 @@ Each failure was investigated from the failure output and the code.
 - **P13-6:** `?bench=1` (`render/bench.ts`), graphics selector in the main menu, `e2e/bench.spec.ts` (3 levels + a real match that must produce staggers and ragdolls).
 - **Frame times (software WebGL / SwiftShader in this container, 1440×900, 8 s sample; NOT the user's PC and therefore not a pass/fail for the 16.7 ms target):** Low p95 2183 ms (avg 718, ≈ 330k tris, 886 draws); Medium p95 2834 ms (avg 1214, ≈ 530k tris, 1675 draws); High p95 2879 ms (avg 1324). Peaks: ragdolls 8–14 (the 1–2 fps frame rate throttles the benchmark's kill rate, so the 40-ragdoll load is only reached on a fast machine), chunks 10–24, particles ≈ 900.
 - **Known issues:** (1) The High p95 ≤ 16.7 ms DoD could not be measured here (software GL); the user should open `/?bench=1&gfx=high` (and `medium`, `low`) on their PC and report the p95 shown on screen. Default stays High until then; if it misses, lower `GFX_DEFAULT`. No tuning attempts were spent on SwiftShader numbers. (2) Chunks do not collide with standing walls or ragdolls. (3) Memcheck: the parallax `memcheck` tool was not run (MCP bridge unavailable); disposal is covered by unit tests (ragdolls, chunks, particles) and `GameRenderer.dispose` frees all of them. (4) Hit sparks/dust are throttled to 24 per event batch.
+
+### P14 — Audio and feedback (2026-12-02)
+
+- **P14-1:** `audio/AudioManager.ts`: mixer (master, music, sfx, voice, UI), 32-voice limit with distance priority, volumes persisted in `siege.audio`, sliders in the main menu ("Audio", `volume-<channel>`).
+- **P14-2:** `audio/music.ts` state machine (prep → battle → overtime, 1.5 s crossfades, victory/defeat stingers), unit-tested.
+- **P14-3:** `audio/events.ts` maps every sound-bearing SimEvent to positional cues (tests per event); UI click on every `Btn`, error sound on rejected commands.
+- **P14-4:** `game/announcer.ts` reducer, once per occurrence (tests). Text in the announcement area plus horn/alarm cue.
+- **Assets:** CC0 samples from OGA (RPG Sound Pack, Kenney RPG Audio), 190 KB; all else and all music generated in code (DECISIONS, CREDITS).
+- **Leak check:** the parallax/threejs devtools bridge was not connected, so no tool run. Instead `audio.test.ts` plays 3 consecutive simulated matches (1200 events, music changes, stingers) and asserts created nodes = released nodes and none alive after `dispose`. Ragdoll, chunk and particle disposal stays covered by the P13 unit tests in `battleFx.test.ts`.
+- **Browser check:** `e2e/audio.spec.ts` (real Web Audio in Chromium): samples load (5 of 16 cues from files in the first seconds), prep→battle music, voices ≤ 32.
+- **End of P14:** `pnpm check` passes. Full `pnpm e2e`: 22 passed, 1 failed: `hero P8-1/P8-4` (the known timing-under-load failure from the E2E triage; passes alone with `--workers=1`; unrelated to audio). The two new audio specs passed; no other flaky test seen in this run.

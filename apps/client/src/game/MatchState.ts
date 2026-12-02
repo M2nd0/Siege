@@ -24,6 +24,13 @@ import {
 } from '@siege/shared';
 import type { SimEvent } from '@siege/sim';
 import { InterpolationBuffer } from '../net/interp';
+import {
+  announceCore,
+  announceEvent,
+  newAnnouncer,
+  type AnnounceOut,
+  type AnnouncerCtx,
+} from './announcer';
 
 export interface HudInfo {
   phase: Phase;
@@ -102,7 +109,16 @@ export class MatchState {
   /** Kill feed of the hero HUD (TECH_PLAN §11.5). */
   killFeed: Announcement[] = [];
   /** Type and side of entities seen this round (death events arrive after removal). */
-  private seenTypes = new Map<number, { type: string; side: Side }>();
+  private seenTypes = new Map<
+    number,
+    { type: string; side: Side; kind: string; x: number; z: number }
+  >();
+  /** Once-per-occurrence announcement bookkeeping (TECH_PLAN §14.2). */
+  readonly announcer = newAnnouncer();
+  /** Called for each §14.2 announcement, to play its cue. */
+  onAnnounce: ((a: AnnounceOut) => void) | null = null;
+  /** Called when a command is rejected (UI error sound). */
+  onError: (() => void) | null = null;
   roundEnd: RoundEndInfo | null = null;
   matchEnd: MatchEndMsg | null = null;
   /** Rounds won per player for the scoreboard (from `round_end`). */
@@ -133,6 +149,7 @@ export class MatchState {
       this.lastAttacked = null;
       this.seenTypes.clear();
       this.killFeed = [];
+      this.announcer.round = s.round;
     }
     if (s.fogFull || this.fog.length !== s.fogDim * s.fogDim) {
       this.fog = new Uint8Array(s.fogDim * s.fogDim);
@@ -155,7 +172,7 @@ export class MatchState {
       if (prev && e.hp < prev.hp) this.lastDamaged.set(e.id, now);
       next.set(e.id, e);
       if (e.kind === 'Unit' || e.kind === 'Hero')
-        this.seenTypes.set(e.id, { type: e.type, side: e.side });
+        this.seenTypes.set(e.id, { type: e.type, side: e.side, kind: e.kind, x: e.x, z: e.z });
       if (e.type === 'core') core = e;
     }
     for (const id of this.lastDamaged.keys()) if (!next.has(id)) this.lastDamaged.delete(id);
@@ -189,6 +206,38 @@ export class MatchState {
       coreMaxHp: core?.maxHp ?? 1,
       tick: s.tick,
     };
+    if (core) this.post(announceCore(this.announcer, core.hp, core.maxHp, s.round), now);
+  }
+
+  /** Type, kind and position of an entity seen this round (events arrive after removal). */
+  typeOf(id: number): string | undefined {
+    return this.latest.get(id)?.type ?? this.seenTypes.get(id)?.type;
+  }
+
+  kindOf(id: number): string | undefined {
+    return this.latest.get(id)?.kind ?? this.seenTypes.get(id)?.kind;
+  }
+
+  posOf(id: number): { x: number; z: number } | undefined {
+    const e = this.latest.get(id) ?? this.seenTypes.get(id);
+    return e ? { x: e.x, z: e.z } : undefined;
+  }
+
+  private announceCtx(): AnnouncerCtx {
+    return {
+      side: this.side,
+      me: this.me,
+      typeOf: (id) => this.typeOf(id),
+      kindOf: (id) => this.kindOf(id),
+      routeName,
+    };
+  }
+
+  private post(outs: AnnounceOut[], now: number): void {
+    for (const a of outs) {
+      this.announce(a.text, a.tone, now);
+      this.onAnnounce?.(a);
+    }
   }
 
   /** Posts a line to the announcements area (TECH_PLAN §11.4). */
@@ -216,7 +265,9 @@ export class MatchState {
    */
   applyEvents(events: readonly SimEvent[], now = performance.now()): void {
     const side = this.side;
+    const actx = this.announceCtx();
     for (const ev of events) {
+      this.post(announceEvent(this.announcer, ev, actx), now);
       switch (ev.t) {
         case 'damage': {
           const e = this.latest.get(ev.id);
@@ -228,7 +279,6 @@ export class MatchState {
         case 'phase':
           if (ev.phase === 'PREP') this.announce(`Round ${ev.round} — prepare`, 'info', now);
           else if (ev.phase === 'BATTLE') this.announce('Battle!', 'info', now);
-          else if (ev.phase === 'OVERTIME') this.announce('Overtime! Core below 25 %', 'bad', now);
           break;
         case 'death': {
           const k = this.seenTypes.get(ev.id);
@@ -247,9 +297,6 @@ export class MatchState {
           this.version++;
           break;
         }
-        case 'wave_incoming':
-          if (side === 'DEF') this.announce(`Wave incoming on ${routeName(ev.route)}`, 'bad', now);
-          break;
         case 'wave_sent':
           if (side === 'ATT')
             this.announce(`Wave sent (${ev.size}) on ${routeName(ev.route)}`, 'info', now);
@@ -260,16 +307,6 @@ export class MatchState {
             side === 'DEF' ? 'good' : 'bad',
             now,
           );
-          break;
-        case 'breach':
-          this.announce(
-            side === 'ATT' ? 'Wall breached!' : 'Our wall is breached!',
-            side === 'ATT' ? 'good' : 'bad',
-            now,
-          );
-          break;
-        case 'tunnel_detected':
-          if (side === 'DEF') this.announce('Tunnel detected!', 'bad', now);
           break;
         case 'tunnel_open':
           if (side === 'ATT') this.announce('Tunnel open', 'good', now);
@@ -300,7 +337,15 @@ export class MatchState {
     }
   }
 
-  applyMatchEnd(m: MatchEndMsg): void {
+  applyMatchEnd(m: MatchEndMsg, now = performance.now()): void {
+    this.post(
+      announceEvent(
+        this.announcer,
+        { t: 'match_end', winner: m.winner, reason: 'score' },
+        this.announceCtx(),
+      ),
+      now,
+    );
     this.matchEnd = m;
     this.version++;
   }

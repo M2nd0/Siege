@@ -4,8 +4,9 @@ import {
   type BotLevel,
   type FirstAttackerChoice,
 } from '@siege/shared';
-import { useState } from 'react';
-import { GFX_LEVELS, type GfxLevel } from '@siege/shared';
+import { useEffect, useState } from 'react';
+import { AUDIO_CHANNELS, GFX_LEVELS, type AudioChannel, type GfxLevel } from '@siege/shared';
+import { audio } from '../audio/AudioManager';
 import { getGfxLevel, setGfxLevel } from '../fx/gfx';
 import { createBotMatch, createRoom, getRoom } from '../net/api';
 import { signOut, useAuth } from '../auth/supabase';
@@ -28,6 +29,19 @@ export function MainMenu() {
   const [gfx, setGfx] = useState<GfxLevel>(getGfxLevel());
   const [error, setError] = useState('');
   const { session, profile } = useAuth();
+  const [vols, setVols] = useState<Record<AudioChannel, number>>(
+    () =>
+      Object.fromEntries(AUDIO_CHANNELS.map((c) => [c, audio.getVolume(c)])) as Record<
+        AudioChannel,
+        number
+      >,
+  );
+
+  // Menu music: the prep loop (the context starts on the first click or key press).
+  useEffect(() => {
+    audio.playLoop('prep');
+    return () => audio.stopMusic();
+  }, []);
 
   const run = async (fn: () => Promise<string>): Promise<void> => {
     setBusy(true);
@@ -111,6 +125,27 @@ export function MainMenu() {
               ))}
             </select>
           </label>
+          <details className="muted" data-testid="audio-settings">
+            <summary>Audio</summary>
+            {AUDIO_CHANNELS.map((c) => (
+              <label key={c} className="row">
+                {c}
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  data-testid={`volume-${c}`}
+                  value={vols[c]}
+                  onChange={(ev) => {
+                    const v = Number(ev.target.value);
+                    audio.setVolume(c, v);
+                    setVols((o) => ({ ...o, [c]: v }));
+                  }}
+                />
+              </label>
+            ))}
+          </details>
           {session && (
             <div className="row">
               <Btn data-testid="menu-profile" onClick={() => setScreen('profile')}>

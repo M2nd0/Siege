@@ -22,6 +22,7 @@ import {
 import { UNIT_STATS, VS_TYPE_MULT } from './units';
 
 export * from './abilities';
+export * from './audio';
 export * from './bot';
 export * from './client';
 export * from './combat';
