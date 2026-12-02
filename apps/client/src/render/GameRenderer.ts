@@ -43,6 +43,9 @@ import { buildMoatWater, buildTerrain, waterMaterial } from './world/terrain';
 import { disposeAssetCaches } from '../assets/AssetRegistry';
 import { Overlays } from './overlays';
 import { HeroFx, ViewModel } from './heroView';
+import { BattleFx } from '../fx/effects';
+import { getGfx } from '../fx/gfx';
+import type { InterpolatedEntity } from '../net/interp';
 
 /** Selection ring radius per entity (m). */
 function ringRadius(e: ViewEntity, size: (e: ViewEntity) => { w: number; d: number }): number {
@@ -79,6 +82,10 @@ export class GameRenderer {
   private readonly disposables: { dispose(): void }[] = [];
   private fogVersion = -1;
   readonly fx: HeroFx;
+  /** Ragdolls, fracture and particle effects (P13). */
+  readonly battle: BattleFx;
+  private readonly gfx = getGfx();
+  private lastFrame = 0;
   private viewModel: ViewModel | null = null;
 
   constructor(
@@ -86,11 +93,11 @@ export class GameRenderer {
     private readonly map: BuiltMap,
   ) {
     const r = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    r.setPixelRatio(Math.min(window.devicePixelRatio, 2) * this.gfx.renderScale);
     r.outputColorSpace = SRGBColorSpace;
     r.toneMapping = ACESFilmicToneMapping;
     r.toneMappingExposure = 1.2;
-    r.shadowMap.enabled = true;
+    r.shadowMap.enabled = this.gfx.shadows;
     r.shadowMap.type = PCFShadowMap;
     r.domElement.className = 'scene-canvas';
     host.appendChild(r.domElement);
@@ -105,8 +112,8 @@ export class GameRenderer {
     // Lights: dusk sun, sky/ground hemisphere.
     this.scene.add(new HemisphereLight(0xb4c6e4, 0x4a3c2c, 1.7));
     const sun = new DirectionalLight(0xffd2a8, 3.4);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(RENDER.shadowMapSize, RENDER.shadowMapSize);
+    sun.castShadow = this.gfx.shadows;
+    sun.shadow.mapSize.set(this.gfx.shadowMapSize, this.gfx.shadowMapSize);
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.4;
     this.scene.add(sun, sun.target);
@@ -125,7 +132,7 @@ export class GameRenderer {
     this.scene.add(moat);
     this.disposables.push(water, moat.geometry);
 
-    this.forest = buildForest(map, patch);
+    this.forest = buildForest(map, patch, this.gfx.treeDensity);
     for (const m of this.forest.meshes) this.scene.add(m);
     this.castle = buildStaticCastle(map, patch);
     this.scene.add(this.castle.group);
@@ -142,6 +149,9 @@ export class GameRenderer {
     this.entities = new EntityRenderer(this.scene, map, { patchStructure: patch });
     this.overlays = new Overlays(this.scene, map);
     this.fx = new HeroFx(this.scene);
+    this.battle = new BattleFx(this.scene, map, this.gfx);
+    this.battle.entities = this.entities;
+    this.entities.fx = this.battle;
     this.scene.add(this.camera);
     this.resize();
   }
@@ -247,6 +257,7 @@ export class GameRenderer {
   }
 
   render(state: MatchState, now: number): void {
+    this.battle.lookup = (id) => state.latest.get(id);
     if (state.fogVersion !== this.fogVersion && state.fogDim > 0) {
       this.fogVersion = state.fogVersion;
       this.fog.update(state.fog, state.explored, state.fogDim);
@@ -264,7 +275,17 @@ export class GameRenderer {
     this.overlays.setRings(rings);
     this.overlays.update(now);
     this.fx.update(now);
+    this.updateBattle(samples, now);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private updateBattle(samples: readonly InterpolatedEntity[], now: number): void {
+    const dt = this.lastFrame > 0 ? (now - this.lastFrame) / 1000 : 0;
+    this.lastFrame = now;
+    this.battle.update(dt, now, samples, {
+      heightPx: this.renderer.domElement.height,
+      fovDeg: this.camera.fov,
+    });
   }
 
   /** Canvas size in CSS pixels. */
@@ -367,6 +388,7 @@ export class GameRenderer {
     this.overlays.dispose();
     this.viewModel?.dispose();
     this.fx.dispose();
+    this.battle.dispose();
     this.forest.dispose();
     this.castle.dispose();
     this.props.dispose();

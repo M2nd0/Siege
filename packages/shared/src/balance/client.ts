@@ -78,6 +78,78 @@ export const RENDER = {
   fogDensity: 0.0035,
 } as const;
 
+/** Graphics levels (TECH_PLAN §11.3). `shadows` off = no shadow pass at all. */
+export const GFX_LEVELS = ['low', 'medium', 'high'] as const;
+export type GfxLevel = (typeof GFX_LEVELS)[number];
+export const GFX = {
+  low: {
+    shadows: false,
+    shadowMapSize: 1024,
+    ragdollCap: 20,
+    treeDensity: 0.5,
+    renderScale: 0.75,
+    particleCap: 1500,
+  },
+  medium: {
+    shadows: true,
+    shadowMapSize: 2048,
+    ragdollCap: 40,
+    treeDensity: 1,
+    renderScale: 1,
+    particleCap: 3000,
+  },
+  high: {
+    shadows: true,
+    shadowMapSize: 4096,
+    ragdollCap: 60,
+    treeDensity: 1,
+    renderScale: 1,
+    particleCap: 5000,
+  },
+} as const satisfies Record<
+  GfxLevel,
+  {
+    shadows: boolean;
+    shadowMapSize: number;
+    ragdollCap: number;
+    treeDensity: number;
+    renderScale: number;
+    particleCap: number;
+  }
+>;
+export const GFX_DEFAULT: GfxLevel = 'high';
+
+/** Battle feel: physics, ragdolls, fracture, stagger (TECH_PLAN §11.8). */
+export const PHYSICS = {
+  stepHz: 60,
+  /** Max physics steps per rendered frame (spiral-of-death guard). */
+  maxStepsPerFrame: 4,
+  gravity: -18,
+  /** Ground collider sampling (m per vertex). */
+  groundStep: 2,
+  /** Ragdoll lifecycle (s): sleeps, starts sinking, removed. */
+  ragdollSleepAfter: 3,
+  ragdollSinkAfter: 10,
+  ragdollRemoveAfter: 12.5,
+  ragdollSinkSpeed: 0.5,
+  /** Death impulse (sim m/s units) is scaled by this and capped (m/s). */
+  impulseScale: 1.2,
+  impulseMax: 14,
+  /** Hit stagger (s, rad) and knockback stumble. */
+  staggerSeconds: 0.25,
+  staggerAngle: 0.35,
+  staggerCooldown: 0.2,
+  knockbackSeconds: 0.7,
+  knockbackAngle: 0.7,
+  /** Wall fracture. */
+  chunksPerStage: [3, 5],
+  chunksOnCollapse: [8, 14],
+  chunkSleepAfter: 4,
+  chunkRemoveAfter: 20,
+  chunkCap: 150,
+  chunkSize: [0.35, 0.8],
+} as const;
+
 /** Hero mode, first person (TECH_PLAN §8.4, §11.5, §11.6). */
 export const HERO_VIEW = {
   /** Commander → eye camera blend (s). */

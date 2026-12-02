@@ -9,6 +9,9 @@ import {
   Color,
   LoopOnce,
   LoopRepeat,
+  Quaternion,
+  Vector3,
+  type Bone,
   Mesh,
   Group,
   MeshBasicMaterial,
@@ -20,7 +23,7 @@ import {
   type Object3D,
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { UnitState, ViewFlag, type ViewEntity } from '@siege/shared';
+import { PHYSICS, UnitState, ViewFlag, type ViewEntity } from '@siege/shared';
 import { getModel, type ModelSource } from './models';
 
 export interface ModelCtx {
@@ -36,7 +39,7 @@ export interface ModelCtx {
 
 /** Everything a rig needs from one frame of `EntityRenderer.sync`. */
 export interface RigFrame {
-  e: Pick<ViewEntity, 'kind' | 'type' | 'state' | 'flags'>;
+  e: Pick<ViewEntity, 'kind' | 'type' | 'state' | 'flags' | 'hp' | 'maxHp'>;
   dt: number;
   now: number;
   /** Distance moved since the previous frame (m) and the speed (m/s). */
@@ -51,6 +54,8 @@ export interface Rig {
   /** Death fallback: plays the clip once (entities leave the snapshot when they die). */
   die?(): void;
   tick?(dt: number): void;
+  /** Hit stagger / knockback stumble in world direction (dx, dz); strength 1 = a normal hit. */
+  stagger?(dirX: number, dirZ: number, kind: 'hit' | 'knockback'): void;
 }
 
 export const RUN_SPEED = 4;
@@ -142,18 +147,31 @@ export function applyVariants(root: Object3D, ctx: Pick<ModelCtx, 'team' | 'skin
 
 // ------------------------------------------------------------------ rigs
 
+const _sq = new Quaternion();
+const _sq2 = new Quaternion();
+const _sv = new Vector3();
+
 class HumanoidRig implements Rig {
   private readonly mixer: AnimationMixer;
   private readonly actions = new Map<string, AnimationAction>();
   private current: AnimationAction | null = null;
   private currentName = '';
+  private readonly spine: Bone | null;
+  private readonly head: Bone | null;
+  /** Active stagger: start / duration (s of `clock`), peak angle and lean axis in world XZ. */
+  private stag: { t0: number; dur: number; angle: number; dx: number; dz: number } | null = null;
+  private clock = 0;
+  private stumbleUntil = 0;
+  private lastStagger = -1;
 
   constructor(
-    root: Object3D,
+    private readonly root: Object3D,
     src: ModelSource,
     private readonly kind: 'Unit' | 'Hero',
   ) {
     this.mixer = new AnimationMixer(root);
+    this.spine = (root.getObjectByName('spine') as Bone | undefined) ?? null;
+    this.head = (root.getObjectByName('head') as Bone | undefined) ?? null;
     for (const c of src.clips) {
       const a = this.mixer.clipAction(c);
       if (c.name === 'hit' || c.name === 'death_fallback') {
@@ -178,12 +196,52 @@ class HumanoidRig implements Rig {
   }
 
   update(f: RigFrame): void {
-    const name = pickClip(this.kind, f.e.type as string, { ...f.e, ...f }, (n) =>
+    this.clock += f.dt;
+    const hitAgo = this.clock < this.stumbleUntil ? 0 : f.hitAgo;
+    const name = pickClip(this.kind, f.e.type as string, { ...f.e, ...f, hitAgo }, (n) =>
       this.actions.has(n),
     );
     // A 'hit' that already played must not restart every frame: it only enters once per hit.
     this.play(name);
     this.mixer.update(f.dt);
+    this.applyStagger();
+  }
+
+  stagger(dirX: number, dirZ: number, kind: 'hit' | 'knockback'): void {
+    const len = Math.hypot(dirX, dirZ);
+    if (len < 1e-4) return;
+    const knock = kind === 'knockback';
+    // Hits do not stack faster than the cooldown; knockbacks always play.
+    if (!knock && this.clock - this.lastStagger < PHYSICS.staggerCooldown) return;
+    this.lastStagger = this.clock;
+    const dur = knock ? PHYSICS.knockbackSeconds : PHYSICS.staggerSeconds;
+    if (knock) this.stumbleUntil = this.clock + dur;
+    this.stag = {
+      t0: this.clock,
+      dur,
+      angle: knock ? PHYSICS.knockbackAngle : PHYSICS.staggerAngle,
+      dx: dirX / len,
+      dz: dirZ / len,
+    };
+  }
+
+  /** Additive pose offset on spine and head: lean in the hit direction and spring back. */
+  private applyStagger(): void {
+    const s = this.stag;
+    if (!s) return;
+    const t = (this.clock - s.t0) / s.dur;
+    if (t >= 1) {
+      this.stag = null;
+      return;
+    }
+    const k = Math.sin(Math.PI * t) * (1 - t * 0.3);
+    // World direction → the model's local frame.
+    const q = this.root.getWorldQuaternion(_sq).invert();
+    _sv.set(s.dx, 0, s.dz).applyQuaternion(q);
+    // Lean toward the local direction: axis = up × dir.
+    _sv.set(_sv.z, 0, -_sv.x).normalize();
+    if (this.spine) this.spine.quaternion.multiply(_sq2.setFromAxisAngle(_sv, s.angle * k * 0.7));
+    if (this.head) this.head.quaternion.multiply(_sq2.setFromAxisAngle(_sv, s.angle * k * 0.5));
   }
 
   die(): void {
@@ -249,6 +307,7 @@ class StructureRig implements Rig {
   private readonly orb: Object3D | null;
   private readonly crystalY: number;
   private readonly hasStages: boolean;
+  private glowMats: { m: MeshStandardMaterial; base: number }[] | null = null;
 
   constructor(
     root: Object3D,
@@ -265,6 +324,26 @@ class StructureRig implements Rig {
     this.crystal = by('crystal');
     this.orb = by('orb');
     this.crystalY = this.crystal?.position.y ?? 0;
+  }
+
+  /** Core crystal glow (P13-5): steady, flickering and dimming below 25 % HP. */
+  private flicker(f: RigFrame): void {
+    if (!this.glowMats) {
+      this.glowMats = [];
+      this.crystal!.traverse((o) => {
+        const m = (o as Mesh).material as MeshStandardMaterial | undefined;
+        if (m && m.emissive) this.glowMats!.push({ m, base: m.emissiveIntensity || 1 });
+      });
+    }
+    const low = f.e.maxHp > 0 && f.e.hp / f.e.maxHp < 0.25;
+    const t = f.now * 0.001;
+    const k = low
+      ? 0.35 +
+        0.65 *
+          Math.abs(Math.sin(t * 17) * Math.sin(t * 5.3 + 1)) *
+          (Math.sin(t * 41) > -0.6 ? 1 : 0.2)
+      : 1 + Math.sin(t * 2) * 0.08;
+    for (const g of this.glowMats) g.m.emissiveIntensity = g.base * k;
   }
 
   update(f: RigFrame): void {
@@ -288,6 +367,7 @@ class StructureRig implements Rig {
     if (this.crystal) {
       this.crystal.rotation.y = f.now * 0.0008;
       this.crystal.position.y = this.crystalY + Math.sin(f.now * 0.002) * 0.25;
+      this.flicker(f);
     }
     if (this.orb) this.orb.rotation.y = f.now * 0.002;
   }
@@ -340,6 +420,7 @@ export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
     if (src.skinned) {
       const kind = prefix === 'hero' ? 'Hero' : 'Unit';
       out.userData.rig = new HumanoidRig(model, src, kind);
+      out.userData.model = model;
     } else if (type === 'ram' || type === 'catapult' || type === 'siegeTower') {
       out.userData.rig = new SiegeRig(model);
     }

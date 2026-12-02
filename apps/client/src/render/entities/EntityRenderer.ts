@@ -30,6 +30,7 @@ import type { Rig } from '../../assets/modelObject';
 import type { InterpolatedEntity } from '../../net/interp';
 import { hpBarVisible } from './hpRules';
 import { EMPTY_LOOK, mixHex, type Look } from '../cosmetics';
+import type { BattleFx, FxEntities } from '../../fx/effects';
 
 /** Height scale per structure damage stage (100–66 %, 66–33 %, 33–0 %), rubble last. */
 const STAGE_SCALE = [1, 0.86, 0.68];
@@ -83,6 +84,10 @@ interface Rec {
   rig: Rig | null;
   lastX: number;
   lastZ: number;
+  lastY: number;
+  /** Velocity (m/s) from the interpolated movement, inherited by a ragdoll. */
+  vx: number;
+  vz: number;
 }
 
 /** A dead unit playing its death clip before it is removed. */
@@ -100,10 +105,15 @@ export interface EntityRendererOptions {
   patchStructure?: <M extends Material>(m: M) => M;
 }
 
-export class EntityRenderer {
+type StructInfo = NonNullable<ReturnType<FxEntities['structureInfo']>>;
+
+export class EntityRenderer implements FxEntities {
   readonly root = new Group();
   private recs = new Map<number, Rec>();
   private ghosts: Ghost[] = [];
+  private structures = new Map<number, ViewEntity>();
+  /** Last info of removed structures (a death event can arrive after the entity left). */
+  private gone = new Map<number, StructInfo>();
   private lastNow = 0;
   private mapByKey = new Map<string, MapStructureDef>();
   selected = new Set<number>();
@@ -111,6 +121,8 @@ export class EntityRenderer {
   look: (side: Side) => Look = () => EMPTY_LOOK;
   /** Entities not drawn (the owner's own hero in first person, TECH_PLAN §11.5). */
   hidden = new Set<number>();
+  /** Battle effects (ragdolls on death, P13); null = ghost fallback only. */
+  fx: BattleFx | null = null;
 
   constructor(
     scene: Scene,
@@ -179,6 +191,9 @@ export class EntityRenderer {
       rig: (obj.userData.rig as Rig | undefined) ?? null,
       lastX: e.x,
       lastZ: e.z,
+      lastY: e.y,
+      vx: 0,
+      vz: 0,
     };
   }
 
@@ -214,6 +229,7 @@ export class EntityRenderer {
         rec = this.create(e, team, barColor);
         this.recs.set(e.id, rec);
       }
+      if (e.kind === 'Structure') this.structures.set(e.id, e);
       const o = rec.obj;
       o.visible = !this.hidden.has(e.id);
       let y = s.y;
@@ -221,8 +237,14 @@ export class EntityRenderer {
       o.position.set(s.x, y, s.z);
       const ago = (now - (lastDamaged.get(e.id) ?? -Infinity)) / 1000;
       const moved = Math.hypot(s.x - rec.lastX, s.z - rec.lastZ);
+      if (rawDt > 0.001) {
+        rec.vx = (s.x - rec.lastX) / rawDt;
+        rec.vz = (s.z - rec.lastZ) / rawDt;
+      }
+      const lastY = rec.lastY;
       rec.lastX = s.x;
       rec.lastZ = s.z;
+      rec.lastY = s.y;
       if (rec.rig) {
         rec.rig.update({
           e,
@@ -237,6 +259,9 @@ export class EntityRenderer {
         const rubble = (e.flags & ViewFlag.RUBBLE) !== 0;
         o.scale.y = rubble ? RUBBLE_SCALE : (STAGE_SCALE[e.state] ?? 1);
         if (e.type === 'ladder') o.rotation.y = s.yaw;
+      } else if (e.kind === 'Projectile') {
+        // Pitch along the flight path (yaw alone made arrows fly flat).
+        o.rotation.set(-Math.atan2(s.y - lastY, Math.max(0.01, moved)), s.yaw, 0, 'YXZ');
       } else {
         o.rotation.y = s.yaw;
       }
@@ -265,6 +290,15 @@ export class EntityRenderer {
       if (seen.has(id)) continue;
       // A unit that was hit just before it left the snapshot died: let it fall.
       const ago = (now - (lastDamaged.get(id) ?? -Infinity)) / 1000;
+      const died = this.fx?.died(id) ?? false;
+      const model = rec.obj.userData.model as Object3D | undefined;
+      if (model && rec.obj.visible && (died || ago < DEATH_WINDOW)) {
+        const yaw = rec.obj.rotation.y;
+        if (this.fx?.spawnRagdoll(id, rec.obj, model, { x: rec.vx, z: rec.vz }, yaw, now)) {
+          this.drop(id, rec, true);
+          continue;
+        }
+      }
       if (rec.rig?.die && rec.obj.visible && ago < DEATH_WINDOW) this.toGhost(rec, now);
       this.drop(id, rec);
     }
@@ -296,14 +330,48 @@ export class EntityRenderer {
     return `${assetIdFor(e)}|${team}|${skin ?? ''}|${wall ?? ''}`;
   }
 
-  private drop(id: number, rec: Rec): void {
-    if (!this.ghosts.some((g) => g.obj === rec.obj)) this.root.remove(rec.obj);
+  private drop(id: number, rec: Rec, keepObject = false): void {
+    if (!keepObject && !this.ghosts.some((g) => g.obj === rec.obj)) this.root.remove(rec.obj);
     if (rec.bar) this.root.remove(rec.bar.group);
+    if (rec.kind === 'Structure') {
+      const info = this.structureInfo(id);
+      if (info) {
+        this.gone.set(id, info);
+        if (this.gone.size > 64) this.gone.delete(this.gone.keys().next().value as number);
+      }
+    }
     this.recs.delete(id);
+    this.structures.delete(id);
   }
 
   get count(): number {
     return this.recs.size;
+  }
+
+  /** Hit stagger / knockback stumble on a drawn humanoid (P13-2); false when it has no rig. */
+  stagger(id: number, dx: number, dz: number, kind: 'hit' | 'knockback'): boolean {
+    const r = this.recs.get(id);
+    if (!r?.rig?.stagger) return false;
+    r.rig.stagger(dx, dz, kind);
+    return true;
+  }
+
+  /** Footprint, ground position and type of a drawn structure (fracture, trap effects). */
+  structureInfo(id: number): StructInfo | null {
+    const r = this.recs.get(id);
+    if (!r) return this.gone.get(id) ?? null;
+    if (r.kind !== 'Structure') return null;
+    const e = this.structures.get(id);
+    if (!e) return null;
+    const s = this.structureSize(e);
+    const info = {
+      x: r.obj.position.x,
+      y: r.obj.position.y,
+      z: r.obj.position.z,
+      ...s,
+      type: e.type as string,
+    };
+    return info;
   }
 
   /** World position of a drawn entity (camera focus, selection rings). */

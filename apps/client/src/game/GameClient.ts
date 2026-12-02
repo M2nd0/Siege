@@ -24,6 +24,7 @@ import {
 import { CommanderInput, type CamJump } from '../input/commanderInput';
 import type { GameSource, NetStatus, Unsub, Welcome } from '../net/GameSource';
 import { loadModels, setModelsEnabled } from '../assets/models';
+import { initPhysics } from '../fx/physics';
 import { GameRenderer } from '../render/GameRenderer';
 import { EMPTY_LOOK, lookOf, type Look } from '../render/cosmetics';
 import { Commander } from './Commander';
@@ -64,6 +65,7 @@ export interface SiegeDebug {
   toScreen: (x: number, y: number, z: number) => { x: number; y: number } | null;
   setFog: (on: boolean) => void;
   entityCount: () => number;
+  battle: () => Record<string, number>;
   /** Cosmetic looks of player 0 and 1 (e2e). */
   looks: () => [Look, Look];
   welcome: Welcome | null;
@@ -130,6 +132,7 @@ export class GameClient {
       this.source.onSnapshot((s) => this.state.applySnapshot(s, performance.now())),
       this.source.onEvents((e) => {
         this.state.applyEvents(e);
+        this.renderer?.battle.onEvents(e);
         this.hero?.onEvents(e);
       }),
       this.source.onMatchEnd((m) => this.state.applyMatchEnd(m)),
@@ -150,6 +153,7 @@ export class GameClient {
     // Real models (P12); `?placeholders=1` or a load failure keeps the P6 placeholders.
     if (new URLSearchParams(location.search).has('placeholders')) setModelsEnabled(false);
     else await loadModels();
+    await initPhysics().catch(() => undefined);
     if (this.closed) return;
     this.renderer = new GameRenderer(this.host, this.map);
     this.renderer.entities.look = (side) => this.lookFor(side);
@@ -323,6 +327,7 @@ export class GameClient {
       },
       setFog: (on) => r.fog.setEnabled(on),
       entityCount: () => r.entities.count,
+      battle: () => ({ ...r.battle.stats, ...r.battle.live }),
       looks: () => this.looks,
       welcome: this.welcome,
       shotReady: false,

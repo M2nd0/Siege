@@ -5,6 +5,8 @@ import {
   type FirstAttackerChoice,
 } from '@siege/shared';
 import { useState } from 'react';
+import { GFX_LEVELS, type GfxLevel } from '@siege/shared';
+import { getGfxLevel, setGfxLevel } from '../fx/gfx';
 import { createBotMatch, createRoom, getRoom } from '../net/api';
 import { signOut, useAuth } from '../auth/supabase';
 import { AuthPanel, NicknameSetup } from './Account';
@@ -23,6 +25,7 @@ export function MainMenu() {
   const [first, setFirst] = useState<FirstAttackerChoice>('random');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [gfx, setGfx] = useState<GfxLevel>(getGfxLevel());
   const [error, setError] = useState('');
   const { session, profile } = useAuth();
 
@@ -90,6 +93,24 @@ export function MainMenu() {
           <Btn data-testid="menu-join-room" onClick={() => setScreen('join')}>
             Join with code
           </Btn>
+          <label className="row muted" data-testid="gfx-setting">
+            Graphics
+            <select
+              data-testid="gfx-select"
+              value={gfx}
+              onChange={(ev) => {
+                const l = ev.target.value as GfxLevel;
+                setGfxLevel(l);
+                setGfx(l);
+              }}
+            >
+              {GFX_LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
           {session && (
             <div className="row">
               <Btn data-testid="menu-profile" onClick={() => setScreen('profile')}>

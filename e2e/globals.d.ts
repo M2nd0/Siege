@@ -40,6 +40,7 @@ interface Window {
       chooseWheel(option: string): Promise<{ ok: boolean }>;
     } | null;
     entityCount(): number;
+    battle(): Record<string, number>;
     looks(): [
       { team?: number; skin?: Record<string, number>; wall?: number },
       { team?: number; skin?: Record<string, number>; wall?: number },
@@ -49,4 +50,8 @@ interface Window {
     toScreen(x: number, y: number, z: number): { x: number; y: number } | null;
     shotReady: boolean;
   };
+}
+
+interface Window {
+  __bench?: Record<string, unknown>;
 }
