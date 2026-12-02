@@ -50,7 +50,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'move',
     round: 1,
     title: 'Move your units',
-    text: 'Press Ready. When the battle starts, select your units (drag a box with the left mouse button) and click the ground toward the castle.',
+    text: 'Press Ready. In battle, select units (drag a box) and click the ground to move them.',
     done: cmd('order', (c) => c.t === 'order' && (c.kind === 'move' || c.kind === 'attackMove')),
   },
   {
