@@ -18,15 +18,15 @@ describe('TutorialDirector (§12.4)', () => {
 
   it('advances only on the step action', () => {
     const { d, cmd } = mk();
-    d.feed({ k: 'route', route: 'R1' });
+    cmd({ t: 'order', unitIds: [E(2)], kind: 'move', point: { x: 1, z: 1 } });
     expect(d.step?.id).toBe('camera');
     d.feed({ k: 'cam' });
     expect(d.step?.id).toBe('buy');
     cmd({ t: 'buyUnits', unitType: 'swordsman', count: 1 }, false);
     expect(d.step?.id).toBe('buy');
     cmd({ t: 'buyUnits', unitType: 'swordsman', count: 1 });
-    d.feed({ k: 'route', route: 'R1' });
-    cmd({ t: 'sendWave' });
+    cmd({ t: 'order', unitIds: [E(2)], kind: 'move', point: { x: 1, z: 1 } });
+    cmd({ t: 'order', unitIds: [E(2)], kind: 'attackTarget', targetId: E(9) });
     expect(d.step?.id).toBe('hero-enter');
   });
 
@@ -34,8 +34,8 @@ describe('TutorialDirector (§12.4)', () => {
     const { d, ctl, cmd } = mk();
     d.feed({ k: 'cam' });
     cmd({ t: 'buyUnits', unitType: 'swordsman', count: 1 });
-    d.feed({ k: 'route', route: 'R1' });
-    cmd({ t: 'sendWave' });
+    cmd({ t: 'order', unitIds: [E(2)], kind: 'move', point: { x: 1, z: 1 } });
+    cmd({ t: 'order', unitIds: [E(2)], kind: 'attackTarget', targetId: E(9) });
     expect(d.waiting).toBe(true);
     expect(ctl).toEqual(['pause']);
     d.dismiss();
@@ -43,13 +43,13 @@ describe('TutorialDirector (§12.4)', () => {
     expect(ctl).toEqual(['pause', 'resume']);
   });
 
-  it('second wave needs route R2 and a ladder bearer', () => {
+  it('the ladder step needs a move order with a ladder bearer', () => {
     const { d, cmd } = mk();
-    while (d.step?.id !== 'wave2') d.advance();
-    cmd({ t: 'sendWave', route: 'R1', unitIds: [E(1)] });
-    cmd({ t: 'sendWave', route: 'R2', unitIds: [E(2)] });
-    expect(d.step?.id).toBe('wave2');
-    cmd({ t: 'sendWave', route: 'R2', unitIds: [E(1), E(2)] });
+    while (d.step?.id !== 'ladder') d.advance();
+    cmd({ t: 'order', unitIds: [E(1)], kind: 'hold' });
+    cmd({ t: 'order', unitIds: [E(2)], kind: 'move', point: { x: 1, z: 1 } });
+    expect(d.step?.id).toBe('ladder');
+    cmd({ t: 'order', unitIds: [E(1), E(2)], kind: 'move', point: { x: 1, z: 1 } });
     expect(d.step?.id).toBe('core');
   });
 

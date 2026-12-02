@@ -18,8 +18,8 @@ export const ECONOMY = {
     StructureBountyClass,
     number
   >,
-  /** DEF bounty when a wave is repelled (§5.7). */
-  waveRepelBounty: 25,
+  /** DEF earns `gold` for every `every` ATT units killed (replaces the wave repel bounty). */
+  defKillBounty: { every: 8, gold: 25 },
   /** Repair: gold per HP and HP per second as a fraction of maxHp. */
   repairCostPerHp: 0.08,
   repairRateFrac: 0.1,

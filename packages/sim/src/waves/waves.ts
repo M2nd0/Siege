@@ -1,11 +1,11 @@
 import {
   ATT_UNIT_TYPES,
   CellFlag,
-  ECONOMY,
   GLOBAL,
   LADDER,
   ROUTE_IDS,
   SIEGE_TOWER,
+  TUNNEL,
   UNIT_STATS,
   WAVES,
   reject,
@@ -19,7 +19,7 @@ import {
   type WaveTemplate,
   inRect,
 } from '@siege/shared';
-import { canAfford, earn, spend } from '../economy/economy';
+import { canAfford, spend } from '../economy/economy';
 import { isStructureTargetable } from '../structures/structures';
 import { isKnownToAtt } from '../fog/reveal';
 import { enterTunnel } from '../tunnel/tunnel';
@@ -69,8 +69,25 @@ export interface Wave {
   done: boolean;
 }
 
+/**
+ * A group of ATT units given one commander order (human players, DECISIONS "No human waves").
+ * Only used for the DEF incoming banner; the units follow their normal orders.
+ */
+export interface OrderGroup {
+  id: number;
+  unitIds: EntityId[];
+  /** Route nearest to the group when ordered (banner arrow direction only). */
+  route: RouteId;
+  banner: boolean;
+  bannerShown: boolean;
+  done: boolean;
+}
+
 export interface WavesState {
   list: Wave[];
+  groups: OrderGroup[];
+  /** ATT units killed by DEF this round (kill bounty, ECONOMY.defKillBounty). */
+  attKilled: number;
   nextId: number;
   lastSendTick: number;
   /** Saved per player per match (max 6 slots); persist between rounds. */
@@ -82,6 +99,8 @@ export function newWaves(templates?: WavesState['templates']): WavesState {
     Array.from({ length: WAVES.templateSlots }, () => null);
   return {
     list: [],
+    groups: [],
+    attKilled: 0,
     nextId: 1,
     lastSendTick: -1e9,
     templates: templates ?? { 0: empty(), 1: empty() },
@@ -602,7 +621,7 @@ export function updateWaves(world: World): void {
         // Emptied (partly) by direct orders: dissolved, never repelled.
         world.events.push({ t: 'wave_dissolved', waveId: wave.id });
       } else if (!wave.breached) {
-        earn(world, 'DEF', ECONOMY.waveRepelBounty, 'wave_repelled');
+        // No repel bounty any more: DEF earns per kills instead (ECONOMY.defKillBounty).
         world.events.push({ t: 'wave_repelled', waveId: wave.id });
       }
       continue;
@@ -613,7 +632,167 @@ export function updateWaves(world: World): void {
     if (world.tick >= wave.pausedUntil) {
       for (const u of units) stepUnit(world, wave, u, units);
     }
-    updateBanner(world, wave, units);
+    updateBanner(world, wave, units, false);
   }
   if (ws.list.some((w) => w.done)) ws.list = ws.list.filter((w) => !w.done);
+  updateOrderGroups(world);
+  for (const e of world.entities.values()) {
+    if (e.kind === 'Unit' && e.alive && e.side === 'ATT' && e.waveId === 0) stepTask(world, e);
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// Human commander orders: order groups (banner) and order tasks (ladder, tunnel)
+// ---------------------------------------------------------------------------------------
+
+function nearestRoute(world: World, p: Vec2): RouteId {
+  let best: RouteId = ROUTE_IDS[0]!;
+  let bestD = Infinity;
+  for (const r of ROUTE_IDS) {
+    const pts = world.map.def.routes[r];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const l2 = (b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1;
+      const f = Math.max(
+        0,
+        Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / l2),
+      );
+      const d = Math.hypot(a.x + (b.x - a.x) * f - p.x, a.z + (b.z - a.z) * f - p.z);
+      if (d < bestD) {
+        bestD = d;
+        best = r;
+      }
+    }
+  }
+  return best;
+}
+
+/** The units given one commander order form a new order group (they leave older groups). */
+export function formOrderGroup(world: World, units: readonly UnitEntity[]): void {
+  const free = units.filter((u) => u.side === 'ATT' && u.waveId === 0);
+  if (free.length === 0) return;
+  const ids = new Set(free.map((u) => u.id));
+  for (const g of world.waves.groups) g.unitIds = g.unitIds.filter((id) => !ids.has(id));
+  world.waves.groups.push({
+    id: world.waves.nextId++,
+    unitIds: free.map((u) => u.id),
+    route: nearestRoute(world, free[0]!.pos),
+    banner: false,
+    bannerShown: false,
+    done: false,
+  });
+}
+
+function updateOrderGroups(world: World): void {
+  const ws = world.waves;
+  for (const g of ws.groups) {
+    const units: UnitEntity[] = [];
+    for (const id of g.unitIds) {
+      const u = world.entities.get(id);
+      if (u && u.kind === 'Unit' && u.alive && u.waveId === 0) units.push(u);
+    }
+    if (units.length === 0) {
+      g.done = true;
+      g.banner = false;
+      continue;
+    }
+    updateBanner(world, g, units, true);
+  }
+  if (ws.groups.some((g) => g.done)) ws.groups = ws.groups.filter((g) => !g.done);
+}
+
+/** Outer wall segment whose footprint is within `LADDER.orderSnapDist` of the point. */
+function outerSegmentAt(world: World, p: Vec2): StructureEntity | null {
+  let best: StructureEntity | null = null;
+  let bestD: number = LADDER.orderSnapDist;
+  for (const e of world.entities.values()) {
+    if (e.kind !== 'Structure' || !isOuterSegment(e) || !e.alive || e.rubble) continue;
+    const r = e.rect;
+    const dx = Math.max(r.x0 - p.x, 0, p.x - r.x1);
+    const dz = Math.max(r.z0 - p.z, 0, p.z - r.z1);
+    const d = Math.hypot(dx, dz);
+    if (d <= bestD) {
+      bestD = d;
+      best = e;
+    }
+  }
+  return best;
+}
+
+/** Clears an order task (any new order on the unit). */
+export function clearOrderTask(u: UnitEntity): void {
+  if (u.waveId !== 0 || u.underground) return;
+  u.wv = { stage: 'route', until: -1, segmentId: 0, spot: -1, linkId: -1 };
+}
+
+/**
+ * Move order of a human commander on a free ATT unit (TECH_PLAN §5.7): a ladder bearer sent to
+ * an outer wall segment builds a ladder there; a sapper (or any unit once the tunnel exists)
+ * sent to the tunnel entrance goes underground and digs.
+ */
+export function assignOrderTask(world: World, u: UnitEntity, p: Vec2): void {
+  clearOrderTask(u);
+  if (u.waveId !== 0 || u.side !== 'ATT') return;
+  const nav = world.nav;
+  if (u.type === 'ladderBearer') {
+    const seg = outerSegmentAt(world, p);
+    const spot = seg ? ladderSpot(world, seg) : null;
+    if (seg && spot && orderMove(world, u, nav.centerX(spot.bottom), nav.centerZ(spot.bottom))) {
+      u.wv.stage = 'ladder';
+      u.wv.segmentId = seg.id;
+      u.wv.spot = spot.bottom;
+    }
+    return;
+  }
+  const entry = world.map.def.tunnelPath[0]!;
+  if (Math.hypot(p.x - entry.x, p.z - entry.z) > TUNNEL.orderSnapDist) return;
+  if (u.type !== 'sapper' && !world.tunnel.started) return;
+  if (orderMove(world, u, entry.x, entry.z)) u.wv.stage = 'dig';
+}
+
+/** Per-tick order task of a free ATT unit (ladder building, tunnel entry). */
+function stepTask(world: World, u: UnitEntity): void {
+  const w = u.wv;
+  const nav = world.nav;
+  switch (w.stage) {
+    case 'ladder': {
+      const seg = segmentAlive(world, w.segmentId);
+      if (!seg) return clearOrderTask(u);
+      const d = Math.hypot(nav.centerX(w.spot) - u.pos.x, nav.centerZ(w.spot) - u.pos.z);
+      const tol = LADDER.standTolerance;
+      if (d <= tol || (u.move.mode === 'idle' && d < 2 * tol)) {
+        orderHold(u);
+        w.stage = 'placing';
+        w.until = world.tick + secondsToTicks(LADDER.placeSeconds);
+      } else if (u.move.mode === 'idle' || u.move.mode === 'arrived') {
+        if (!orderMove(world, u, nav.centerX(w.spot), nav.centerZ(w.spot))) clearOrderTask(u);
+      }
+      return;
+    }
+    case 'placing': {
+      const seg = segmentAlive(world, w.segmentId);
+      if (!seg) return clearOrderTask(u);
+      if (world.tick >= w.until) {
+        createLadder(world, seg);
+        clearOrderTask(u);
+      }
+      return;
+    }
+    case 'dig': {
+      const entry = world.map.def.tunnelPath[0]!;
+      const d = Math.hypot(entry.x - u.pos.x, entry.z - u.pos.z);
+      if (d <= TUNNEL.entryRadius) enterTunnel(world, u);
+      else if (u.move.mode !== 'path') clearOrderTask(u);
+      return;
+    }
+    case 'tunnel':
+      if (!u.underground) {
+        clearOrderTask(u);
+        orderHold(u);
+      }
+      return;
+    default:
+      return;
+  }
 }

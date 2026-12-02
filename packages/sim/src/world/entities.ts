@@ -120,6 +120,8 @@ export type WaveStage =
   | 'dock'
   | 'docked'
   | 'tunnel'
+  /** Free unit ordered to the tunnel entrance (human order task). */
+  | 'dig'
   | 'target'
   | 'core'
   | 'return';

@@ -8,7 +8,6 @@ import type { Command } from '@siege/shared';
 export type TutorialEvent =
   | { k: 'cmd'; cmd: Command; ok: boolean }
   | { k: 'cam' }
-  | { k: 'route'; route: string }
   | { k: 'cast'; key: string }
   | { k: 'roundEnd'; round: number; won: boolean };
 
@@ -48,18 +47,18 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     done: cmd('buyUnits'),
   },
   {
-    id: 'route',
+    id: 'move',
     round: 1,
-    title: 'Choose a route',
-    text: 'Three routes lead to the castle. Click R1 in the route picker.',
-    done: (e) => e.k === 'route' && e.route === 'R1',
+    title: 'Move your units',
+    text: 'Press Ready. When the battle starts, select your units (drag a box with the left mouse button) and click the ground toward the castle.',
+    done: cmd('order', (c) => c.t === 'order' && (c.kind === 'move' || c.kind === 'attackMove')),
   },
   {
-    id: 'wave',
+    id: 'attack',
     round: 1,
-    title: 'Send a wave',
-    text: 'Press Ready. When the battle starts, press Send wave to launch your units along the route.',
-    done: cmd('sendWave'),
+    title: 'Attack',
+    text: 'With units selected, click an enemy to attack it. Units only shoot at enemies your side can see.',
+    done: cmd('order', (c) => c.t === 'order' && c.kind === 'attackTarget'),
   },
   {
     id: 'hero-enter',
@@ -84,16 +83,15 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     done: cmd('heroMode', (c) => c.t === 'heroMode' && !c.on),
   },
   {
-    id: 'wave2',
+    id: 'ladder',
     round: 1,
-    title: 'Second wave',
-    text: 'Buy a ladder bearer, select route R2 and send another wave. Ladders let units climb walls.',
+    title: 'Ladders',
+    text: 'Buy a ladder bearer, select it and click an outer wall segment: it builds a ladder there that your units can climb.',
     pause: true,
     done: (e, ctx) =>
-      cmd('sendWave', (c) => {
-        if (c.t !== 'sendWave' || c.route !== 'R2') return false;
-        // A template send cannot be inspected here; unit lists must contain a ladder bearer.
-        return !c.unitIds || c.unitIds.some((id) => ctx.typeOf(id) === 'ladderBearer');
+      cmd('order', (c) => {
+        if (c.t !== 'order' || c.kind !== 'move') return false;
+        return c.unitIds.some((id) => ctx.typeOf(id) === 'ladderBearer');
       })(e),
   },
   {

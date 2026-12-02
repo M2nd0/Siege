@@ -67,7 +67,10 @@ export type WheelKind = 'command' | 'purchase';
 /** Options of the command (G) and purchase (B) wheel of a side (TECH_PLAN §11.6). */
 export function wheelOptions(side: Side, kind: WheelKind): WheelOption[] {
   const all = WHEEL_OPTIONS[side] as readonly WheelOption[];
-  return kind === 'command' ? all.slice(0, 4) : all.slice(4);
+  // Wave templates are bot-only (DECISIONS "No human waves"): not on the human wheel.
+  return kind === 'command'
+    ? all.slice(0, 4)
+    : all.slice(4).filter((o) => !o.startsWith('sendTemplate'));
 }
 
 /** Option under the pointer offset (dx, dy px from the centre); the first sits at the top. */

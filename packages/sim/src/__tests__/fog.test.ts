@@ -10,7 +10,7 @@ const ATT = 0;
 const DEF = 1;
 
 function battle(): Match {
-  const m = createMatch({ seed: 21, firstAttacker: 0 });
+  const m = createMatch({ seed: 21, firstAttacker: 0, humanWaves: true });
   m.start();
   return m;
 }

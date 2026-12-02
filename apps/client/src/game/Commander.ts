@@ -10,11 +10,8 @@ import { keyOf } from '../settings/keys';
 import {
   ABILITIES,
   BUILT_STRUCTURE_TYPES,
-  GLOBAL,
   STRUCTURE_STATS,
   UI,
-  UNIT_STATS,
-  WAVES,
   anchorForPoint,
   rectOfBuilt,
   staticPlacement,
@@ -28,11 +25,8 @@ import {
   type DefGuardType,
   type EntityId,
   type Rect,
-  type RouteId,
   type UpgradeId,
   type ViewEntity,
-  type WaveTarget,
-  type WaveTemplate,
 } from '@siege/shared';
 import type { GameRenderer, GroundPick } from '../render/GameRenderer';
 import type { GhostPiece } from '../render/overlays';
@@ -44,8 +38,7 @@ export type Mode =
   | { k: 'none' }
   | { k: 'attackMove' }
   | { k: 'build'; type: BuiltStructureType; rot: number; moveId: EntityId | null }
-  | { k: 'ability'; ability: AbilityId }
-  | { k: 'pickTarget' };
+  | { k: 'ability'; ability: AbilityId };
 
 export interface Toast {
   id: number;
@@ -69,10 +62,7 @@ const REASONS: Record<string, string> = {
   units: 'Units are in the way',
   cooldown: 'On cooldown',
   pop_limit: 'Army limit reached',
-  wave_too_large: `A wave has at most ${GLOBAL.maxWaveSize} units`,
-  tunnel_needs_sapper: 'A tunnel wave needs a sapper',
-  empty: 'No idle units to send',
-  template: 'Empty template slot',
+  bot_only: 'Waves are bot-only: command your units directly',
   no_vision: 'No vision there',
   point: 'Invalid target point',
   target: 'Invalid target',
@@ -96,13 +86,6 @@ export class Commander {
   mode: Mode = { k: 'none' };
   /** Box being dragged (CSS px relative to the canvas). */
   box: ScreenRect | null = null;
-  attRoute: RouteId = 'R1';
-  attTarget: WaveTarget = 'core';
-  /** Local copy of the saved templates (TECH_PLAN §5.7, persists for the match). */
-  templates: (WaveTemplate | null)[] = Array.from(
-    { length: WAVES.templateSlots as number },
-    () => null,
-  );
   guardSpawn: 'core' | EntityId = 'core';
   menuOpen = false;
   /** Hero mode owns mouse and keys (TECH_PLAN §11.5): the commander ignores them. */
@@ -271,7 +254,6 @@ export class Commander {
     if (m.k === 'build') void this.buildAt(m, d.ground, this.r.pickGround(p.x, p.y), ev.shiftKey);
     else if (m.k === 'attackMove') void this.attackMoveAt(p.x, p.y);
     else if (m.k === 'ability') void this.castAt(m.ability, p.x, p.y);
-    else if (m.k === 'pickTarget') this.pickTargetAt(p.x, p.y);
   }
 
   /** Own units / hero currently selected (structures are never mixed into a unit selection). */
@@ -502,10 +484,6 @@ export class Commander {
     this.setMode({ k: 'ability', ability: a });
   }
 
-  startPickTarget(): void {
-    this.setMode({ k: 'pickTarget' });
-  }
-
   // ------------------------------------------------------------------ build (DEF)
 
   /** Ghost pieces for the current build mode at the cursor (validity per §5.2). */
@@ -635,108 +613,8 @@ export class Commander {
 
   // ------------------------------------------------------------------ ATT
 
-  /** Tutorial hook: the player picked a route. */
-  onRoute: ((r: RouteId) => void) | null = null;
-
-  setRoute(r: RouteId): void {
-    this.set(() => (this.attRoute = r));
-    this.onRoute?.(r);
-  }
-
-  setTarget(t: WaveTarget): void {
-    this.set(() => (this.attTarget = t));
-  }
-
-  private pickTargetAt(x: number, y: number): void {
-    const id = this.r.pickEntity(x, y);
-    const e = id !== null ? this.ent(id) : undefined;
-    this.cancelMode();
-    if (!e || e.kind !== 'Structure' || e.side === this.side) {
-      this.toast('Click an enemy structure');
-      return;
-    }
-    this.setTarget({ structureId: e.id as EntityId });
-  }
-
   buyUnits(type: AttUnitType, count: number): void {
     void this.cmd({ t: 'buyUnits', unitType: type, count });
-  }
-
-  /** Units the "Send wave" button sends: selected idle units, else the staging group. */
-  waveUnits(): EntityId[] {
-    const staging = this.state.stagingUnits();
-    const ids = new Set<number>(staging.map((u) => u.id));
-    const sel = [...this.selection].filter((id) => ids.has(id));
-    const pick = sel.length > 0 ? sel : staging.map((u) => u.id);
-    return pick.slice(0, GLOBAL.maxWaveSize) as EntityId[];
-  }
-
-  sendWave(): void {
-    const unitIds = this.waveUnits();
-    if (unitIds.length === 0) {
-      this.toast(reasonText('empty'));
-      return;
-    }
-    void this.cmd({ t: 'sendWave', unitIds, route: this.attRoute, target: this.attTarget }).then(
-      (r) => {
-        if (r.ok) this.set(() => (this.selection = new Set()));
-      },
-    );
-  }
-
-  /** Saves the staging composition with the picked route and target into a slot. */
-  /** Server copy of the saved templates (welcome, reconnect, after each save). */
-  setTemplates(t: (WaveTemplate | null)[]): void {
-    this.set(() => {
-      this.templates = this.templates.map((_, i) => t[i] ?? null);
-    });
-  }
-
-  saveTemplate(slot: number): void {
-    const units: Partial<Record<AttUnitType, number>> = {};
-    for (const id of this.waveUnits()) {
-      const t = this.ent(id)?.type as AttUnitType | undefined;
-      if (t && t in UNIT_STATS) units[t] = (units[t] ?? 0) + 1;
-    }
-    if (Object.keys(units).length === 0) {
-      this.toast('Stage units first');
-      return;
-    }
-    const template: WaveTemplate = { units, route: this.attRoute, target: this.attTarget };
-    void this.cmd({ t: 'saveTemplate', slot, template }).then((r) => {
-      if (r.ok) {
-        this.templates[slot] = template;
-        this.toast(`Template ${slot + 1} saved`);
-      }
-    });
-  }
-
-  /** Sends a template (buys the missing units; TECH_PLAN §5.7). */
-  sendTemplate(slot: number): void {
-    const tpl = this.templates[slot];
-    if (!tpl) {
-      this.toast(reasonText('template'));
-      return;
-    }
-    this.set(() => {
-      this.attRoute = tpl.route;
-      this.attTarget = tpl.target;
-    });
-    void this.cmd({ t: 'sendWave', templateSlot: slot });
-  }
-
-  redirectWave(waveId: number): void {
-    void this.cmd({ t: 'redirectWave', waveId, route: this.attRoute, target: this.attTarget });
-  }
-
-  cancelWave(waveId: number): void {
-    void this.cmd({ t: 'cancelWave', waveId });
-  }
-
-  selectWave(unitIds: readonly number[]): void {
-    this.selection = new Set(unitIds.filter((id) => this.ent(id)));
-    this.focusIds(unitIds);
-    this.changed();
   }
 
   private async castAt(a: AbilityId, x: number, y: number): Promise<void> {
@@ -806,7 +684,7 @@ export class Commander {
             : 2;
       o.setAbilityRing(g ? { x: g.x, z: g.z, r } : null);
     } else o.setAbilityRing(null);
-    o.setRoute(this.side === 'ATT' && playing ? this.attRoute : null, now);
+    o.setRoute(null, now);
     o.setBanners(hud && this.side === 'DEF' ? hud.banners : []);
     o.setTunnel(hud?.tunnel ?? null, now);
   }

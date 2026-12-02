@@ -64,7 +64,7 @@ export function announceEvent(s: AnnouncerState, ev: SimEvent, ctx: AnnouncerCtx
       return [
         {
           key: 'wave_incoming',
-          text: `Wave incoming on ${ctx.routeName(ev.route)}`,
+          text: `Attackers incoming near ${ctx.routeName(ev.route)}`,
           tone: 'bad',
           cue: 'horn',
         },

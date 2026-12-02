@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, type EntityId, type PlayerIdx } from '@siege/shared';
+import { type EntityId, type PlayerIdx } from '@siege/shared';
 import { createMatch, type Match } from '../match/match';
 import { spawnUnit } from '../units/spawn';
 import { getWave } from '../waves/waves';
@@ -7,7 +7,7 @@ import type { UnitEntity } from '../world/entities';
 import { setPhase } from './helpers';
 
 function started(): Match {
-  const m = createMatch({ seed: 9, firstAttacker: 0 });
+  const m = createMatch({ seed: 9, firstAttacker: 0, humanWaves: true });
   m.start();
   return m;
 }
@@ -114,13 +114,13 @@ describe('waves emptied by direct orders (TECH_PLAN §5.7)', () => {
     expect(w.units[0]!.waveId).toBe(0);
   });
 
-  it('every unit died: repelled with the bounty', () => {
+  it('every unit died: repelled, no repel bounty any more (kill bounty instead)', () => {
     const m = started();
     const w = waveOf(m, 3);
     for (const u of w.units) u.alive = false;
     const { ev, bounty } = stepAndCollect(m);
     expect(ev.some((e) => e.t === 'wave_repelled' && e.waveId === w.id)).toBe(true);
     expect(ev.some((e) => e.t === 'wave_dissolved')).toBe(false);
-    expect(bounty).toBe(ECONOMY.waveRepelBounty);
+    expect(bounty).toBe(0);
   });
 });

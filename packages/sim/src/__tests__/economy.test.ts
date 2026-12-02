@@ -52,28 +52,27 @@ describe('economy (TECH_PLAN §5.8, §6.2)', () => {
     expect(w.economy.ATT.gold).toBe(g + 40 + 15);
   });
 
-  it('wave repelled bounty only when the wave never got onto the wall or inside', () => {
+  it('DEF earns the kill bounty for every 8 ATT units killed (no wave repel bounty)', () => {
     const w = newWorld();
-    const a = spawnUnit(w, 'swordsman', 'ATT', 200, 128);
-    expect(sendWave(w, { unitIds: [a.id], route: 'R1' }).ok).toBe(true);
-    run(w, 5);
+    const kb = ECONOMY.defKillBounty;
+    const unit = ECONOMY.unitKillBounty.DEF;
+    const units = Array.from({ length: kb.every * 2 }, (_, i) =>
+      spawnUnit(w, 'swordsman', 'ATT', 200, 100 + i * 2),
+    );
+    expect(sendWave(w, { unitIds: units.slice(0, 4).map((u) => u.id), route: 'R1' }).ok).toBe(true);
+    run(w, 1);
+    w.economy.DEF.incomeAcc = -1e9;
     const g = w.economy.DEF.gold;
-    applyDamage(w, a, 1000, { id: 0, side: null, x: 0, z: 0 }, 'other');
-    const ev = run(w, 1);
-    expect(ev.some((e) => e.t === 'wave_repelled')).toBe(true);
-    expect(w.economy.DEF.gold).toBe(g + ECONOMY.waveRepelBounty);
-
-    const w2 = newWorld();
-    const b = spawnUnit(w2, 'swordsman', 'ATT', 200, 128);
-    expect(sendWave(w2, { unitIds: [b.id], route: 'R1' }).ok).toBe(true);
-    run(w2, 5);
-    b.pos = { x: 120, y: 0, z: 100 }; // inside the outer wall
-    run(w2, 2);
-    const g2 = w2.economy.DEF.gold;
-    applyDamage(w2, b, 1000, { id: 0, side: null, x: 0, z: 0 }, 'other');
-    const ev2 = run(w2, 1);
-    expect(ev2.some((e) => e.t === 'wave_repelled')).toBe(false);
-    expect(w2.economy.DEF.gold).toBe(g2);
+    for (let i = 0; i < kb.every - 1; i++)
+      applyDamage(w, units[i]!, 1000, { id: 0, side: 'DEF', x: 0, z: 0 }, 'melee');
+    run(w, 1);
+    expect(w.economy.DEF.gold).toBe(g + (kb.every - 1) * unit);
+    applyDamage(w, units[kb.every - 1]!, 1000, { id: 0, side: 'DEF', x: 0, z: 0 }, 'melee');
+    run(w, 1);
+    expect(w.economy.DEF.gold).toBe(g + kb.every * unit + kb.gold);
+    // A unit dying without a DEF killer does not count.
+    applyDamage(w, units[kb.every]!, 1000, { id: 0, side: null, x: 0, z: 0 }, 'other');
+    expect(w.waves.attKilled).toBe(kb.every);
   });
 
   it('resets per round; the opponent sees the spent fraction in quarters', () => {

@@ -40,8 +40,7 @@ function draw(
   ctx.lineWidth = 1.5;
   for (const id of ROUTE_IDS) {
     const line = map.def.routes[id];
-    ctx.strokeStyle =
-      g.commander?.attRoute === id && st.side === 'ATT' ? '#ffd36b' : 'rgba(220,200,150,0.45)';
+    ctx.strokeStyle = 'rgba(220,200,150,0.45)';
     ctx.beginPath();
     line.forEach((p, i) => (i ? ctx.lineTo(p.x * k, p.z * k) : ctx.moveTo(p.x * k, p.z * k)));
     ctx.stroke();

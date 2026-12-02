@@ -7,9 +7,9 @@ describe('hero wheels (P8-5)', () => {
   it('command and purchase wheels cover every option of both sides', () => {
     for (const side of ['ATT', 'DEF'] as const) {
       const all = [...wheelOptions(side, 'command'), ...wheelOptions(side, 'purchase')];
-      expect(all).toEqual([...WHEEL_OPTIONS[side]]);
+      expect(all).toEqual([...WHEEL_OPTIONS[side]].filter((o) => !o.startsWith('sendTemplate')));
       expect(wheelOptions(side, 'command')).toHaveLength(4);
-      expect(wheelOptions(side, 'purchase')).toHaveLength(5);
+      expect(wheelOptions(side, 'purchase')).toHaveLength(side === 'ATT' ? 2 : 5);
       for (const o of all) expect(WHEEL_LABELS[o]).toBeTruthy();
     }
   });

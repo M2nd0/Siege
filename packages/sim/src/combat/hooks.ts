@@ -18,6 +18,11 @@ export function onUnitKilled(world: World, u: UnitEntity | HeroEntity, killer: S
     else {
       const mult = u.type === 'troll' ? ECONOMY.trollBountyMult : 1;
       earn(world, killer, ECONOMY.unitKillBounty[killer] * mult, 'unit');
+      if (u.side === 'ATT') {
+        // DEF kill bounty: every N attacker units killed (humans and bots alike).
+        const b = ECONOMY.defKillBounty;
+        if (++world.waves.attKilled % b.every === 0) earn(world, 'DEF', b.gold, 'kills');
+      }
     }
   }
   if (u.kind === 'Hero') onHeroKilled(world, u);

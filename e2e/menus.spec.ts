@@ -119,27 +119,39 @@ test('P15-3: the tutorial is played to the completion screen with test hooks', a
   });
   await waitStep(page, 'buy');
   await page.getByTestId('buy-swordsman').click();
-  await waitStep(page, 'route');
-  await page.getByTestId('route-R1').click();
-  await waitStep(page, 'wave');
+  await waitStep(page, 'move');
   await page.getByTestId('ready-btn').click({ timeout: 30_000 });
   await expect.poll(() => phase(page), { timeout: 90_000 }).toBe('BATTLE');
-  await page.getByTestId('send-wave').click();
+  const own = await page.evaluate(() => window.__siege!.state.stagingUnits().map((u) => u.id));
+  await t.send({ t: 'order', unitIds: own, kind: 'move', point: { x: 200, z: 128 } });
+  await waitStep(page, 'attack');
+  const gateId = await page.evaluate(
+    () => [...window.__siege!.state.latest.values()].find((e) => e.type === 'map_gate')?.id ?? 0,
+  );
+  await t.send({ t: 'order', unitIds: own, kind: 'attackTarget', targetId: gateId });
   await waitStep(page, 'hero-enter');
   expect(await page.evaluate(() => window.__siegeTest!.tutorial.waiting())).toBe(true);
   await t.dismiss();
   await t.skip(); // hero-enter
   await t.skip(); // hero-q (needs pointer lock and a real-time cast)
   await t.skip(); // hero-exit
-  await waitStep(page, 'wave2');
+  await waitStep(page, 'ladder');
   await t.dismiss();
   await t.send({ t: 'buyUnits', unitType: 'ladderBearer', count: 1 });
-  const ids = await page.evaluate(() => window.__siege!.state.stagingUnits().map((u) => u.id));
-  // The wave cooldown of the first wave may still run.
   await expect
-    .poll(async () => (await t.send({ t: 'sendWave', route: 'R2', unitIds: ids })).ok, {
-      timeout: 90_000,
-    })
+    .poll(
+      async () => {
+        const ids = await page.evaluate(() =>
+          [...window.__siege!.state.latest.values()]
+            .filter((e) => e.type === 'ladderBearer' && e.side === 'ATT')
+            .map((e) => e.id),
+        );
+        if (ids.length === 0) return false;
+        return (await t.send({ t: 'order', unitIds: ids, kind: 'move', point: { x: 200, z: 128 } }))
+          .ok;
+      },
+      { timeout: 90_000 },
+    )
     .toBe(true);
   await waitStep(page, 'core');
   await page.evaluate(() => window.__siegeTest!.tutorial.winRound());

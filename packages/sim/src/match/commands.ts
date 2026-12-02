@@ -25,8 +25,11 @@ import { isStructureTargetable } from '../structures/structures';
 import { buyGuards, callReinforcements } from '../units/guards';
 import { orderAttackTarget, orderHold, orderMove, orderStop } from '../units/orders';
 import {
+  assignOrderTask,
   buyUnits,
+  clearOrderTask,
   detachFromWave,
+  formOrderGroup,
   cancelWave,
   getWave,
   redirectWave,
@@ -100,9 +103,12 @@ function applyOrder(
       if (orderMove(world, u, p.x, p.z, layer, cmd.kind === 'attackMove')) {
         u.combat.forced = false;
         detachFromWave(world, u);
+        if (side === 'ATT' && layer === 0) assignOrderTask(world, u, p);
+        else clearOrderTask(u);
         n++;
       }
     }
+    if (side === 'ATT') formOrderGroup(world, units);
     return n > 0 ? { ok: true } : reject('no_path');
   }
   if (cmd.kind === 'attackTarget') {
@@ -112,9 +118,11 @@ function applyOrder(
     for (const u of units) {
       if (orderAttackTarget(world, u, t.id)) {
         detachFromWave(world, u);
+        clearOrderTask(u);
         n++;
       }
     }
+    if (side === 'ATT') formOrderGroup(world, units);
     return n > 0 ? { ok: true } : reject('cannot_attack');
   }
   if (cmd.kind === 'hold' || cmd.kind === 'stop') {
@@ -122,6 +130,7 @@ function applyOrder(
       if (cmd.kind === 'hold') orderHold(u);
       else orderStop(u);
       detachFromWave(world, u);
+      clearOrderTask(u);
     }
     return { ok: true };
   }

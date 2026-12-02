@@ -224,7 +224,6 @@ export class GameClient {
       }),
       this.source.onTemplates((t) => {
         this.savedTemplates = t;
-        this.commander?.setTemplates(t);
       }),
       this.source.onCosmetics((p) => this.setCosmetics(p)),
       ...(this.source.onOpponent
@@ -266,7 +265,6 @@ export class GameClient {
       (c) => this.send(c),
       (x, z) => this.focus(x, z),
     );
-    this.commander.onRoute = (route) => this.feedTutorial({ k: 'route', route });
     this.hero = new HeroMode(
       this.host,
       this.renderer,
@@ -277,7 +275,6 @@ export class GameClient {
       this.commander,
     );
     this.hero.onCast = (key) => this.feedTutorial({ k: 'cast', key });
-    if (this.savedTemplates) this.commander.setTemplates(this.savedTemplates);
     const cmdr = this.commander;
     this.input.blockKey = (code) => cmdr.blocksKey(code);
     window.addEventListener('resize', this.onResize);

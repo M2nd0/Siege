@@ -17,6 +17,8 @@ export const LADDER = {
   standTolerance: 1,
   /** Units per second that may start climbing. */
   throughput: 1,
+  /** A bearer's move order within this distance (m) of an outer wall segment builds a ladder. */
+  orderSnapDist: 4,
 } as const;
 
 export const SIEGE_TOWER = {
@@ -36,6 +38,10 @@ export const TUNNEL = {
   /** Metres per second per live sapper underground (max `maxSappers` count). */
   digSpeed: 1.1,
   maxSappers: 2,
+  /** A move order within this distance (m) of the tunnel entrance sends the unit underground. */
+  orderSnapDist: 8,
+  /** Ordered units enter the tunnel within this distance (m) of the entrance. */
+  entryRadius: 2.5,
   /** Speed multiplier through an open tunnel. */
   openSpeedMult: 0.8,
   /** DEF hero Thief/Mage detection radius (m). The listening post radius is its `listenRadius`. */

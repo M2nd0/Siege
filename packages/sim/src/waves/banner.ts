@@ -1,7 +1,7 @@
 import { NAV, WAVES, type RouteId, type Vec2 } from '@siege/shared';
 import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
-import type { Wave } from './waves';
+import type { OrderGroup, Wave } from './waves';
 
 /** Calls `visit` for points every `step` m along a polyline, up to `max` m; stops on true. */
 function walk(
@@ -70,13 +70,24 @@ export function remainingPath(world: World, u: UnitEntity, max: number): Vec2[] 
 }
 
 /**
- * Wave banner (TECH_PLAN §5.7): while the leader is within 5 s of travel (along its path at the
+ * Incoming banner (TECH_PLAN §5.7) for bot waves and human order groups: while the leader is within 5 s of travel (along its path at the
  * wave's slowest base speed) of a DEF-visible cell and not underground, DEF sees a banner;
  * `wave_incoming` fires once when it first appears.
  */
-export function updateBanner(world: World, wave: Wave, units: readonly UnitEntity[]): void {
+export function updateBanner(
+  world: World,
+  wave: Wave | OrderGroup,
+  units: readonly UnitEntity[],
+  ordered: boolean,
+): void {
   const leader = units[0];
-  if (!leader || leader.underground || leader.move.link) {
+  // Order groups only count while moving on an ordered path (standing units do not approach).
+  if (
+    !leader ||
+    leader.underground ||
+    leader.move.link ||
+    (ordered && leader.move.mode !== 'path')
+  ) {
     wave.banner = false;
     return;
   }
@@ -99,7 +110,7 @@ export function bannersFor(
   world: World,
 ): { waveId: number; route: RouteId; x: number; z: number }[] {
   const out: { waveId: number; route: RouteId; x: number; z: number }[] = [];
-  for (const w of world.waves.list) {
+  for (const w of [...world.waves.list, ...world.waves.groups]) {
     if (!w.banner || w.done) continue;
     const id = w.unitIds.find((i) => world.entities.get(i)?.alive);
     const leader = id !== undefined ? world.entities.get(id) : undefined;

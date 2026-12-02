@@ -420,6 +420,10 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   "ECONOMY": {
     "coreRepairCostPerHp": "number",
     "coreRepairHpPerSec": "number",
+    "defKillBounty": {
+      "every": "number",
+      "gold": "number",
+    },
     "heroKillBounty": {
       "ATT": "number",
       "DEF": "number",
@@ -456,7 +460,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "ATT": "number",
       "DEF": "number",
     },
-    "waveRepelBounty": "number",
   },
   "FOG": {
     "att": {
@@ -479,6 +482,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   },
   "GLOBAL": {
     "battleSeconds": "number",
+    "breachBonusSeconds": "number",
     "countdownSeconds": "number",
     "disconnectGrace": "number",
     "heroExitDelay": "number",
@@ -723,6 +727,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     },
   },
   "LADDER": {
+    "orderSnapDist": "number",
     "placeSeconds": "number",
     "standTolerance": "number",
     "throughput": "number",
@@ -1413,9 +1418,11 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   },
   "TUNNEL": {
     "digSpeed": "number",
+    "entryRadius": "number",
     "heroDetectRadius": "number",
     "maxSappers": "number",
     "openSpeedMult": "number",
+    "orderSnapDist": "number",
     "undergroundY": "number",
   },
   "UI": {

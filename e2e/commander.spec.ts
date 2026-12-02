@@ -53,25 +53,40 @@ test('P7-2: DEF places an arrow tower in PREP', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('P7-3: ATT buys and sends a wave', async ({ page }) => {
+test('P7-3: ATT buys units and commands them directly (no human waves)', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/?dev=local&bot=easy&side=att&seed=22');
   await expect(page.getByTestId('att-panel')).toBeVisible({ timeout: 30_000 });
+  // The wave UI is gone for humans (DECISIONS "No human waves").
+  await expect(page.getByTestId('send-wave')).toHaveCount(0);
+  await expect(page.getByTestId('route-R1')).toHaveCount(0);
   // Shift+click buys several at once.
   await page.getByTestId('buy-swordsman').click({ modifiers: ['Shift'] });
   await page.waitForFunction(() => window.__siege!.state.stagingUnits().length >= 4, null, {
     timeout: 30_000,
   });
-  await page.getByTestId('route-R1').click();
   await readyIfPrep(page);
   await page.waitForFunction(() => window.__siege?.state.hud?.phase === 'BATTLE', null, {
     timeout: 60_000,
   });
-  await page.getByTestId('send-wave').click();
-  await page.waitForFunction(() => (window.__siege!.state.hud!.waves.length ?? 0) > 0, null, {
-    timeout: 30_000,
-  });
-  await expect(page.getByTestId('wave-list')).toBeVisible();
+  const ids = await page.evaluate(() => window.__siege!.state.stagingUnits().map((u) => u.id));
+  const x0 = await page.evaluate((id) => window.__siege!.state.latest.get(id)!.x, ids[0]!);
+  const res = await page.evaluate(
+    (unitIds) =>
+      window.__siege!.commander()!.cmd({
+        t: 'order',
+        unitIds,
+        kind: 'move',
+        point: { x: 200, z: 128 },
+      }),
+    ids,
+  );
+  expect(res.ok).toBe(true);
+  await page.waitForFunction(
+    ([id, x]) => Math.abs(window.__siege!.state.latest.get(id)!.x - x) > 3,
+    [ids[0]!, x0] as const,
+    { timeout: 30_000 },
+  );
   expect(errors).toEqual([]);
 });
 
