@@ -232,6 +232,7 @@ A placement is valid when every footprint cell is in an allowed zone and free of
 
 ### 5.4 Combat model
 - **Targeting:** each combat entity has `aggroRange` (= its attack range + 6 m for melee, = its attack range for ranged). Every 5 ticks it picks the nearest valid enemy in aggroRange, preferring the target type in its `priority` list (§6). Units under a commander order `attack-target` keep that target.
+- **Line of sight (§18):** units, towers and heroes under AI control only acquire and fire at enemies that are currently visible to their own side (§5.10; a structure counts as visible when any footprint cell is, and for ATT it must also be known). No shooting into the unseen. An ordered `attack-target` stays assigned while the target is out of sight (the unit walks toward it) but is only shot at once it is visible; an auto-acquired target that leaves vision is dropped.
 - **Attacks:** cooldown-based. Melee damage is applied instantly at the end of a 0.3 s wind-up if the target is still within range + 0.5 m. Ranged attacks spawn a `Projectile` (arrow 45 m/s, bolt 55 m/s, catapult stone ballistic with 2.2 s flight, magic bolt 30 m/s). Projectiles hit the first enemy entity whose radius they cross, or the ground or a structure.
 - **Damage formula:** `final = base × attackerMult × vsTypeMult × (1 − armor) × statusMults`. `vsTypeMult` comes from §6 (for example, ram vs gate ×1.0, arrows vs ram ×0.3).
 - **Knockback:** `applyImpulse(entity, dir, meters)` moves the entity over 0.3 s, ignoring steering. Siege machines are immune. The event `knockback` is emitted so the client can play the stagger or ragdoll.
@@ -247,11 +248,12 @@ A placement is valid when every footprint cell is in an allowed zone and free of
 - **Selling/moving:** in PREP, DEF may sell any built structure for a 100 % refund or move it (sell + place). In BATTLE, built structures cannot be moved or sold.
 
 ### 5.6 Attacker special mechanics
-- **Ladder bearer:** when it reaches the end of route R2 (or any outer wall segment that is the target of its wave), it walks to the nearest outer wall segment on its side of the moat and places a ladder in 4 s. This creates a `ladder` structure (ATT, HP from §6) with a link from the outer moat edge to the wall-walk cell above. The bearer then fights as infantry. Each ladder lets 1 unit climb per 1.0 s. When it is destroyed, the link is removed.
+- **Ladder bearer:** a human commander gives it a move order onto (within `LADDER.orderSnapDist` = 4 m of) an outer wall segment; bots use the wave logic (end of route R2, or an outer wall segment that is the wave target). It walks to the nearest outer wall segment on its side of the moat and places a ladder in 4 s. This creates a `ladder` structure (ATT, HP from §6) with a link from the outer moat edge to the wall-walk cell above. The bearer then fights as infantry. Each ladder lets 1 unit climb per 1.0 s. When it is destroyed, the link is removed.
 - **Siege tower:** drives to the outer wall segment nearest to its wave target and docks (it must touch the moat edge). Docked, it creates a ramp link with throughput 2 units/s. It is destroyed when its HP reaches 0. Units on the ramp fall off and take 30 damage.
 - **Ram:** attacks only structures (gate ×1.0, walls ×0.4 of its damage). It knocks back enemy infantry in front (2 m) on each hit.
 - **Catapult:** range 45 m, minimum range 12 m. Its AoE stone hits structures fully and units ×0.5. It auto-targets the nearest structure on its wave's route; a commander order can override.
 - **Sapper and tunnel:**
+  - **Human commanders:** a move order on a sapper within `TUNNEL.orderSnapDist` (8 m) of the tunnel entrance sends it to the entrance; there it goes underground and digs. Other units ordered there follow underground once the tunnel exists. The R3 wave rules below apply to bots.
   - A wave whose route is R3 must contain ≥1 sapper; otherwise the UI rejects the send.
   - The wave walks the surface part of R3 to the tunnel entrance. If the tunnel is not yet dug, the wave goes underground (`layer = UNDERGROUND`, not targetable, not visible to DEF) and the tunnel head advances `digSpeed` m/s per live sapper (max 2 sappers count).
   - When the head reaches the cellar exit, the tunnel is **open**: the wave emerges at (106,134) and follows `FF_ATT_CORE`.
@@ -261,19 +263,22 @@ A placement is valid when every footprint cell is in an allowed zone and free of
 - **Sniper:** if it stands in a forest cell and has not fired in the last 3 s, it is invisible to DEF. Priority targets: hero > crossbowman/archer > priest > other.
 - **Fantasy abilities:** see §6.6. They are cast by the commander with a target point (and, for freeze, a wall segment). Before PREP ends, ATT picks **2 of the 3** abilities as the round loadout (§18). If none is picked, the loadout is Fire Rain + Summon Troll.
 
-### 5.7 Waves
+### 5.7 Waves (bots only) and human orders
+- **Humans have no waves (§18):** human attackers buy units (they spawn in the deploy zone) and command them with the normal `order` command (§5.9). `saveTemplate`, `sendWave`, `redirectWave`, `cancelWave` and the `sendTemplate` wheel options are rejected for humans (`bot_only`); the client has no route/target/template/Send-wave UI. Bots keep using waves internally, as described below.
+- **Incoming banner (any group):** every ATT `order` (move, attack-move, attack-target) forms an **order group**. The banner rule below applies to bot waves and to order groups alike (an order group counts while its leader moves on its ordered path); its arrow uses the route nearest to the group.
 - **Wave template** (`WaveTemplate`): `{ units: Record<UnitType, count>, route: R1|R2|R3, target: 'core'|'nearest_structure'|{structureId} }`. Templates are saved per player per match (max 6 slots) and persist between rounds of the same match.
 - **Composing:** units are bought into a **staging group** in the deploy zone. Bought units spawn immediately in the deploy zone and stand idle.
 - **Sending:** `sendWave{templateSlot | unitIds[], route, target}` turns the selected idle units into a wave. Each wave has a leader and follows its route polyline to the route end, then `FF_ATT_CORE` (target `core`), the nearest enemy structure along the remaining path (`nearest_structure`), or an A* path to the chosen structure. Units engage enemies within aggroRange and resume afterwards.
 - **Limits:** max 24 units per wave; send cooldown 8 s (global for ATT); max 140 live ATT units (troll counts 5, siege machines count 3).
 - **Redirect/cancel:** `redirectWave{waveId, route, target}` or `cancelWave{waveId}`. The wave stops for 3 s (the "loss of time"), then follows the new instructions. A cancelled wave returns to the deploy zone and becomes idle units.
 - **Wave banner:** while a wave's leader is within 5 s of travel (along its path, at the wave's slowest unit speed) of any cell visible to DEF, and the wave is not underground, DEF sees a banner marker at the leader position with an arrow along the route. Event `wave_incoming{waveId, route}` fires once per wave when the banner first appears.
-- **Wave repelled:** when every unit of a wave dies, and no unit of it reached layer 1 or entered the area inside the outer wall, DEF receives `waveRepelBounty` (§6). Starting forces count as waves once sent.
+- **Wave repelled:** when every unit of a wave dies, and no unit of it reached layer 1 or entered the area inside the outer wall, the event `wave_repelled` fires (stats only; no bounty any more).
+- **DEF kill bounty (replaces the repel bounty):** DEF receives `defKillBounty.gold` (25) for every `defKillBounty.every` (8) ATT units killed by DEF in the round, for humans and bots alike.
 
 ### 5.8 Economy
 - Each side has `gold` (int) and `incomeAcc` (float).
 - Every tick, `incomeAcc += passiveIncome × TICK_DT`; the whole gold part moves into `gold`.
-- Bounties are paid immediately. Kills: per unit, troll ×5, hero (§6.5). ATT structure bounties: wall segment, tower, gate (§6.5). DEF: wave repelled.
+- Bounties are paid immediately. Kills: per unit, troll ×5, hero (§6.5). ATT structure bounties: wall segment, tower, gate (§6.5). DEF: 25 gold per 8 ATT units killed (`defKillBounty`).
 - Gold resets each round to the start budget (§6.5). Nothing carries over.
 - **Opponent gold display:** each side sees the opponent's `spentFraction = spentThisRound / (startBudget + earnedThisRound)`, shown in quarters: "0–25 %", "25–50 %", "50–75 %", "75–100 %". The UI label is "Enemy has spent: …".
 
@@ -286,8 +291,8 @@ All commands are validated against side, phase, gold, zone, cooldowns and entity
 | `ready{}` | both | PREP |
 | `pickAbilities{a,b}` | ATT | PREP |
 | `buyUnits{type,count}` | ATT | PREP, BATTLE, OVERTIME |
-| `saveTemplate{slot, template}` | ATT | any |
-| `sendWave{...}` / `redirectWave` / `cancelWave` | ATT | BATTLE, OVERTIME (in PREP they only stage) |
+| `saveTemplate{slot, template}` | ATT (bots only) | any |
+| `sendWave{...}` / `redirectWave` / `cancelWave` | ATT (bots only) | BATTLE, OVERTIME (in PREP they only stage) |
 | `castAbility{ability, point, structureId?}` | ATT | BATTLE, OVERTIME |
 | `place{structureType, cell, rot}` | DEF | PREP; BATTLE (all); OVERTIME (traps only) |
 | `sell{id}` / `move{id, cell, rot}` | DEF | PREP |
@@ -317,7 +322,7 @@ Phases: `LOBBY → PREP → COUNTDOWN → BATTLE → (OVERTIME) → ROUND_END �
 |---|---|---|
 | PREP | 45 s | hero pick panel, building/buying. Ends early when both players send `ready` |
 | COUNTDOWN | 3 s | hero picks revealed, all input locked |
-| BATTLE | 180 s | realtime |
+| BATTLE | 360 s | realtime. The first time in a round that an outer wall segment or the main gate is destroyed, +180 s (`breachBonusSeconds`, once per round, event `battle_extended`) |
 | OVERTIME | 30 s | starts only if core HP < 25 % maxHp at BATTLE 0:00. Building towers/walls/gates/reinforcement gates and rebuilding are blocked; traps, repairs and guards allowed. Happens at most once per round |
 | ROUND_END | 6 s | result, round stats, next roles |
 
@@ -340,7 +345,8 @@ All values are **defaults for tuning**. They are exported as typed `const` objec
 ### 6.1 Global
 | Key | Value |
 |---|---|
-| prepSeconds / countdownSeconds / battleSeconds / overtimeSeconds / roundEndSeconds | 45 / 3 / 180 / 30 / 6 |
+| prepSeconds / countdownSeconds / battleSeconds / overtimeSeconds / roundEndSeconds | 45 / 3 / 360 / 30 / 6 |
+| breachBonusSeconds (once per round, first outer wall / main gate destroyed in BATTLE) | 180 |
 | overtimeCoreThreshold | 0.25 |
 | maxRounds / winLead | 5 / 2 |
 | waveSendCooldown / maxWaveSize / maxAttackerPop / maxDefenderGuards | 8 s / 24 / 140 / 40 |
@@ -357,7 +363,7 @@ All values are **defaults for tuning**. They are exported as typed `const` objec
 | bounty per enemy unit killed | 4 | 4 |
 | bounty per enemy hero killed | 60 | 60 |
 | bounty wall segment / tower / gate destroyed | 15 / 40 / 60 | – |
-| waveRepelBounty | – | 25 |
+| defKillBounty (gold per N ATT units killed) | – | 25 per 8 |
 | repairCostPerHp | – | 0.08 gold |
 | rebuild map wall segment / gate | – | 100 g, 5 s / 250 g, 8 s |
 | core repair | – | 0.25 g per HP, 60 HP/s |
@@ -1174,3 +1180,4 @@ These fill gaps in the design document. They keep its intent. Each was needed to
 11. **Guests:** can play vs bot and private rooms without an account; ranked matchmaking requires login.
 12. **Tie-break after round 5 (design §3.2):** implemented as specified (core damage, then P0) even though it cannot occur with 5 rounds.
 13. **Hero hotkey:** F toggles hero mode (design §5.2 "stejná klávesa").
+14. **Designer rule change (2026-12-02):** (1) humans have no waves: they buy units and command them with orders; bearers ordered onto an outer wall build a ladder, sappers ordered to the tunnel entrance dig; bots keep waves; the incoming banner covers any approaching group of ATT units; the wave repel bounty is replaced by 25 gold per 8 ATT units killed. (2) BATTLE 6 min, +3 min once per round on the first outer wall / main gate destruction; overtime unchanged. (3) Line of sight: AI units, towers and AI heroes only target enemies visible to their side (§5.4, §5.6, §5.7, §6.1, §6.2).
