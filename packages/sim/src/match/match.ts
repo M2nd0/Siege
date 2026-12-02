@@ -65,6 +65,8 @@ export interface MatchConfig {
   phaseSeconds?: Partial<Record<Phase, number>>;
   /** Tests/tools only: let non-bot players use wave commands (humans normally cannot). */
   humanWaves?: boolean;
+  /** Tests only: false turns off the v1.1 tech tree (start buildings, tech locks). */
+  techLocks?: boolean;
 }
 
 export interface RoundResult {
@@ -424,6 +426,7 @@ export class Match {
       phase: this.phase,
       sideOf,
       templates: prev?.waves.templates,
+      techLocks: this.cfg.techLocks,
     });
   }
 

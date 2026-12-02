@@ -20,6 +20,7 @@ import { newWaves, type WavesState } from '../waves/waves';
 import { FlowField } from '../nav/flowfield';
 import { NavGrid } from '../nav/grid';
 import { createStructure } from '../structures/structures';
+import { spawnStartBuildings } from '../economy/tech';
 import { newHeroes, type HeroesState } from '../hero/state';
 import type { Entity, HeroEntity, StructureEntity, UnitEntity } from './entities';
 import type { SimEvent } from './events';
@@ -36,6 +37,8 @@ export interface WorldConfig {
   phase?: Phase;
   sideOf?: Record<PlayerIdx, Side>;
   templates?: WavesState['templates'];
+  /** v1.1 tech tree (§4): start buildings + tech locks; default on. Legacy unit tests turn it off. */
+  techLocks?: boolean;
 }
 
 /** Authoritative world state (TECH_PLAN §5.1). */
@@ -70,6 +73,13 @@ export interface World {
   waves: WavesState;
   tunnel: TunnelState;
   abilities: AbilitiesState;
+  /** v1.1 §4: units, structures and abilities need their unlocking building. */
+  techLocks: boolean;
+  /** Tick from which the next "camp under attack" alarm may fire (v1.1 §5.3). */
+  campAlarmTick: number;
+  /** Bumped when structures appear, die or finish construction (tech state cache key). */
+  techVersion: number;
+  techCache: { version: number; ATT: Set<string>; DEF: Set<string> } | null;
   /** Per-side visible cells (TECH_PLAN §5.10). */
   vis: Visibility;
   /** Hidden DEF entities ATT has revealed this round (TECH_PLAN §5.10). */
@@ -104,6 +114,10 @@ export function createWorld(cfg: WorldConfig): World {
     waves: newWaves(cfg.templates),
     tunnel: newTunnel(map),
     abilities: newAbilities(),
+    techLocks: cfg.techLocks ?? true,
+    campAlarmTick: 0,
+    techVersion: 0,
+    techCache: null,
     vis: new Visibility(map),
     reveal: newReveal(),
     clock: cfg.clock ?? (() => 0),
@@ -116,6 +130,7 @@ export function createWorld(cfg: WorldConfig): World {
     });
     if (def.type === 'core') world.coreId = s.id;
   }
+  if (world.techLocks) spawnStartBuildings(world);
   for (const st of map.stairs) {
     nav.addLink(st.ground, nav.n + st.wall, 'stairs');
     nav.addLink(nav.n + st.wall, st.ground, 'stairs');

@@ -1,3 +1,4 @@
+import { canBuyUnit } from '../economy/tech';
 import {
   ATT_UNIT_TYPES,
   CellFlag,
@@ -132,6 +133,7 @@ export function buyUnits(
   if (!BUYABLE.includes(type)) return reject('type');
   if (!Number.isInteger(count) || count < 1) return reject('count');
   const t = type as AttUnitType;
+  if (!canBuyUnit(world, 'ATT', t)) return reject('locked');
   if (livePop(world) + UNIT_STATS[t].pop * count > GLOBAL.maxAttackerPop) {
     return reject('pop_limit');
   }

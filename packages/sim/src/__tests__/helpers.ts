@@ -8,8 +8,9 @@ import { stepWorld } from '../world/step';
 import type { Match } from '../match/match';
 import type { Phase } from '@siege/shared';
 
-export function newWorld(seed = 1): World {
-  return createWorld({ seed, clock: () => performance.now() });
+/** Test world; tech locks (v1.1 §4) are off unless asked for (legacy tests predate them). */
+export function newWorld(seed = 1, techLocks = false): World {
+  return createWorld({ seed, clock: () => performance.now(), techLocks });
 }
 
 export function mapStructure(world: World, key: string): StructureEntity {

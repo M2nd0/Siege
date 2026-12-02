@@ -1,3 +1,4 @@
+import { isUnlocked } from '../economy/tech';
 import {
   ABILITIES,
   ABILITY_IDS,
@@ -98,6 +99,7 @@ export function castAbility(
   if (!IDS.includes(ability)) return reject('ability');
   const id = ability as AbilityId;
   if (!loadoutOf(world).includes(id)) return reject('not_in_loadout');
+  if (!isUnlocked(world, 'ATT', id)) return reject('locked');
   if (world.tick < world.abilities.readyTick[id]) return reject('cooldown');
   const cfg = ABILITIES[id];
   if (world.economy.ATT.gold < cfg.cost) return reject('gold');

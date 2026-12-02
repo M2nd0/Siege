@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BUILDINGS,
+  ECONOMY,
+  UNIT_STATS,
+  type BuildingType,
+  type EntityId,
+  type Side,
+} from '@siege/shared';
+import { castAbility, pickAbilities } from '../abilities/abilities';
+import { applyDamage } from '../combat/damage';
+import { processQueues, queuedCount } from '../economy/queue';
+import { finishedBuildingTypes, isUnlocked } from '../economy/tech';
+import { createMatch } from '../match/match';
+import { checkPlacement, placeStructure, upgradeStructure } from '../structures/build';
+import { buyGuards } from '../units/guards';
+import { buyUnits } from '../waves/waves';
+import type { StructureEntity, UnitEntity } from '../world/entities';
+import type { World } from '../world/world';
+import { newWorld, run } from './helpers';
+
+/** World with the v1.1 tech tree on (start buildings + locks). */
+const techWorld = (phase: World['phase'] = 'BATTLE'): World => {
+  const w = newWorld(1, true);
+  w.phase = phase;
+  w.economy.ATT.gold = 10_000;
+  w.economy.DEF.gold = 10_000;
+  return w;
+};
+
+/** Places a building at the valid anchor nearest to (nx, nz). */
+export function placeNear(
+  w: World,
+  type: BuildingType,
+  side: Side,
+  nx: number,
+  nz: number,
+): StructureEntity {
+  const d = BUILDINGS[type];
+  const N = w.map.size;
+  let best: { x: number; z: number } | null = null;
+  let bestD = Infinity;
+  for (let z = 0; z + d.footprint[1] <= N; z++) {
+    for (let x = 0; x + d.footprint[0] <= N; x++) {
+      const dd = Math.hypot(x - nx, z - nz);
+      if (dd >= bestD) continue;
+      if (!(w.map.zones[z * N + x]! & d.zones)) continue;
+      if (!checkPlacement(w, type, x, z, 0).ok) continue;
+      best = { x, z };
+      bestD = dd;
+    }
+  }
+  if (!best) throw new Error(`no anchor for ${type}`);
+  const r = placeStructure(w, type, best.x, best.z, 0, side);
+  expect(r).toMatchObject({ ok: true });
+  return w.entities.get((r as { id: EntityId }).id) as StructureEntity;
+}
+
+const kill = (w: World, s: StructureEntity): void => {
+  applyDamage(w, s, s.hp + 1, { id: 0, side: s.side === 'ATT' ? 'DEF' : 'ATT', x: 0, z: 0 }, 'other');
+};
+
+const ofType = (w: World, type: string): StructureEntity[] =>
+  [...w.entities.values()].filter(
+    (e): e is StructureEntity => e.kind === 'Structure' && e.alive && e.type === type,
+  );
+
+describe('C2-1 start buildings and tech requirements (v1.1 §4)', () => {
+  it('War Camp and Guardhouse are placed each round at their cells', () => {
+    const m = createMatch({ seed: 2, firstAttacker: 0 });
+    m.start();
+    for (const t of ['warCamp', 'guardhouse'] as const) {
+      const [s] = ofType(m.world, t);
+      expect(s, t).toBeDefined();
+      expect(s!.side).toBe(BUILDINGS[t].side);
+      expect(s!.rect.x0).toBe(BUILDINGS[t].startCell!.x);
+      expect(s!.rect.z0).toBe(BUILDINGS[t].startCell!.z);
+      expect(s!.construction).toBeNull();
+    }
+    expect(ofType(m.world, 'warCamp')[0]!.destructible).toBe(false);
+    expect(ofType(m.world, 'guardhouse')[0]!.destructible).toBe(true);
+    expect(finishedBuildingTypes(m.world, 'ATT')).toEqual(['warCamp']);
+    expect(finishedBuildingTypes(m.world, 'DEF')).toEqual(['guardhouse']);
+  });
+
+  it('start buildings unlock the basic units and structures only', () => {
+    const w = techWorld();
+    expect(buyUnits(w, 'swordsman', 1)).toMatchObject({ ok: true });
+    expect(buyUnits(w, 'archer', 1)).toMatchObject({ ok: true });
+    for (const t of ['shieldbearer', 'ladderBearer', 'sniper', 'ram', 'siegeTower', 'sapper'])
+      expect(buyUnits(w, t, 1), t).toEqual({ ok: false, reason: 'locked' });
+    expect(buyGuards(w, 'footman', 1)).toMatchObject({ ok: true });
+    expect(buyGuards(w, 'crossbowman', 1)).toEqual({ ok: false, reason: 'locked' });
+    expect(buyGuards(w, 'priest', 1)).toEqual({ ok: false, reason: 'locked' });
+    for (const t of ['ballista', 'magicTower', 'iceRune', 'stoneWall', 'gate', 'trapdoor'])
+      expect(placeStructure(w, t, 120, 120, 0, 'DEF'), t).toEqual({ ok: false, reason: 'locked' });
+  });
+
+  it('a locked unit is rejected with `locked`, unlocks once its building finishes', () => {
+    const w = techWorld();
+    expect(buyUnits(w, 'shieldbearer', 1)).toEqual({ ok: false, reason: 'locked' });
+    const armory = placeNear(w, 'armory', 'ATT', 230, 120);
+    expect(armory.construction).not.toBeNull();
+    expect(buyUnits(w, 'shieldbearer', 1)).toEqual({ ok: false, reason: 'locked' });
+    run(w, Math.ceil(BUILDINGS.armory.buildSeconds * 20) + 2);
+    expect(armory.construction).toBeNull();
+    expect(buyUnits(w, 'shieldbearer', 1)).toMatchObject({ ok: true });
+  });
+
+  it('a destroyed building relocks its purchases (and drops queued items)', () => {
+    const w = techWorld('PREP');
+    const armory = placeNear(w, 'armory', 'ATT', 230, 120);
+    expect(armory.construction).toBeNull(); // PREP: instant
+    w.phase = 'BATTLE';
+    w.economy.ATT.gold = 0;
+    expect(buyUnits(w, 'shieldbearer', 2)).toMatchObject({ ok: true, queued: 2 });
+    kill(w, armory);
+    expect(buyUnits(w, 'shieldbearer', 1)).toEqual({ ok: false, reason: 'locked' });
+    w.economy.ATT.gold = 10_000;
+    processQueues(w);
+    expect(queuedCount(w, 'ATT')).toBe(0);
+    expect([...w.entities.values()].some((e) => e.kind === 'Unit' && e.type === 'shieldbearer')).toBe(
+      false,
+    );
+  });
+
+  it('buildings need their required building (Siege Workshop needs a finished Armory)', () => {
+    const w = techWorld('PREP');
+    const r = placeStructure(w, 'siegeWorkshop', 222, 140, 0, 'ATT');
+    expect(r).toEqual({ ok: false, reason: 'locked' });
+    placeNear(w, 'armory', 'ATT', 230, 120);
+    placeNear(w, 'siegeWorkshop', 'ATT', 225, 140);
+    expect(buyUnits(w, 'ram', 1)).toMatchObject({ ok: true });
+  });
+
+  it('structures, traps and upgrades need their unlocking building', () => {
+    const w = techWorld('PREP');
+    const wall = placeStructure(w, 'woodWall', 120, 126, 0, 'DEF');
+    expect(wall).toMatchObject({ ok: true });
+    const wallId = (wall as { id: EntityId }).id;
+    expect(upgradeStructure(w, wallId, 'stone')).toEqual({ ok: false, reason: 'locked' });
+    placeNear(w, 'forge', 'DEF', 110, 135);
+    expect(upgradeStructure(w, wallId, 'stone')).toMatchObject({ ok: true });
+    for (const t of ['ballista', 'stoneWall', 'burningOil', 'gate'] as const)
+      expect(isUnlocked(w, 'DEF', t), t).toBe(true);
+    expect(isUnlocked(w, 'DEF', 'magicTower')).toBe(false);
+    placeNear(w, 'mageTower', 'DEF', 110, 112);
+    expect(isUnlocked(w, 'DEF', 'magicTower')).toBe(true);
+    expect(isUnlocked(w, 'DEF', 'iceRune')).toBe(true);
+  });
+
+  it('fantasy abilities need the Shrine', () => {
+    const w = techWorld('PREP');
+    expect(pickAbilities(w, 'fireRain', 'freezeWall')).toMatchObject({ ok: true });
+    w.phase = 'BATTLE';
+    expect(castAbility(w, 'fireRain', { x: 150, z: 128 })).toEqual({ ok: false, reason: 'locked' });
+    w.phase = 'PREP';
+    placeNear(w, 'archeryRange', 'ATT', 230, 140);
+    placeNear(w, 'shrine', 'ATT', 230, 110);
+    w.phase = 'BATTLE';
+    expect(castAbility(w, 'fireRain', { x: 150, z: 128 })).toMatchObject({ ok: true });
+  });
+});
+
+describe('C2-2 unit spawning at buildings (v1.1 §4)', () => {
+  const unitOf = (w: World, id: EntityId): UnitEntity => w.entities.get(id) as UnitEntity;
+  const dist = (u: UnitEntity, s: StructureEntity): number =>
+    Math.hypot(u.pos.x - s.pos.x, u.pos.z - s.pos.z);
+
+  it('a unit spawns at the nearest finished building that unlocks it', () => {
+    const w = techWorld('PREP');
+    const far = placeNear(w, 'armory', 'ATT', 212, 95);
+    const near = placeNear(w, 'armory', 'ATT', 232, 138);
+    const r = buyUnits(w, 'shieldbearer', 1) as { ok: true; ids: EntityId[] };
+    const u = unitOf(w, r.ids[0]!);
+    expect(dist(u, near)).toBeLessThan(dist(u, far));
+    expect(dist(u, near)).toBeLessThan(7);
+    // Swordsmen come from the War Camp.
+    const camp = ofType(w, 'warCamp')[0]!;
+    const s = buyUnits(w, 'swordsman', 1) as { ok: true; ids: EntityId[] };
+    expect(dist(unitOf(w, s.ids[0]!), camp)).toBeLessThan(9);
+  });
+
+  it('a construction site is not a spawn building; an explicit building must unlock the unit', () => {
+    const w = techWorld();
+    const site = placeNear(w, 'armory', 'ATT', 232, 138);
+    expect(buyUnits(w, 'swordsman', 1, site.id)).toEqual({ ok: false, reason: 'spawn' });
+    run(w, Math.ceil(BUILDINGS.armory.buildSeconds * 20) + 2);
+    expect(buyUnits(w, 'swordsman', 1, site.id)).toEqual({ ok: false, reason: 'spawn' });
+    expect(buyUnits(w, 'shieldbearer', 1, site.id)).toMatchObject({ ok: true });
+  });
+
+  it('Guardhouse destroyed: footmen are bought at the core for +20 %', () => {
+    const w = techWorld();
+    const gh = ofType(w, 'guardhouse')[0]!;
+    const cost = UNIT_STATS.footman.cost;
+    let gold = w.economy.DEF.gold;
+    const a = buyGuards(w, 'footman', 1) as { ok: true; ids: EntityId[] };
+    expect(w.economy.DEF.gold).toBe(gold - cost);
+    expect(dist(unitOf(w, a.ids[0]!), gh)).toBeLessThan(5);
+    kill(w, gh);
+    expect(isUnlocked(w, 'DEF', 'footman')).toBe(false);
+    gold = w.economy.DEF.gold;
+    const b = buyGuards(w, 'footman', 1) as { ok: true; ids: EntityId[] };
+    expect(w.economy.DEF.gold).toBe(gold - Math.round(cost * ECONOMY.guardhouseFallbackCostMult));
+    const sp = w.map.def.defenderSpawn;
+    const u = unitOf(w, b.ids[0]!);
+    expect(Math.hypot(u.pos.x - sp.x, u.pos.z - sp.z)).toBeLessThan(4);
+    // Other Guardhouse tech stays locked.
+    expect(placeStructure(w, 'arrowTower', 120, 126, 0, 'DEF')).toEqual({
+      ok: false,
+      reason: 'locked',
+    });
+  });
+});

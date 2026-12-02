@@ -16,6 +16,7 @@ import { openSpotNear, spawnGroup } from '../units/guards';
 import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { isFinishedBuilding, spend } from './economy';
+import { buildingUnlocks, canBuyUnit, nearestUnlocker, unitCost } from './tech';
 
 /**
  * Purchase queue (v1.1 §3.3). Units have no production time: with enough gold they spawn at
@@ -77,6 +78,21 @@ const popRoom = (world: World, side: Side, type: UnitType): boolean =>
     ? popOf(world, 'ATT') + UNIT_STATS[type].pop <= GLOBAL.maxAttackerPop
     : popOf(world, 'DEF') + 1 <= GLOBAL.maxDefenderGuards;
 
+/**
+ * `spawnBuilding` that can also produce `type`: a production building must unlock it (with tech
+ * locks on); a reinforcement gate takes any guard.
+ */
+export function spawnBuildingFor(
+  world: World,
+  side: Side,
+  id: EntityId,
+  type: UnitType,
+): StructureEntity | null {
+  const s = spawnBuilding(world, side, id);
+  if (!s || s.type === 'reinforcementGate' || !world.techLocks) return s;
+  return buildingUnlocks(s, type) ? s : null;
+}
+
 /** Where a unit bought at `buildingId` appears. */
 function spawnPoint(world: World, side: Side, buildingId: EntityId | 0): { x: number; z: number } {
   const def = world.map.def;
@@ -92,8 +108,25 @@ function spawnPoint(world: World, side: Side, buildingId: EntityId | 0): { x: nu
   return openSpotNear(world, s.pos.x + (dx / len) * reach, s.pos.z + (dz / len) * reach, side);
 }
 
+/**
+ * v1.1 §4: with tech locks on, a unit bought at the default spawn appears at the nearest
+ * finished building that unlocks it (measured from the side's default spawn point); without one
+ * (Guardhouse fallback) at the default spawn.
+ */
+function resolveSpawn(
+  world: World,
+  side: Side,
+  type: UnitType,
+  buildingId: EntityId | 0,
+): EntityId | 0 {
+  if (buildingId !== 0 || !world.techLocks) return buildingId;
+  const def = world.map.def;
+  const from = side === 'ATT' ? def.attackerSpawn : def.defenderSpawn;
+  return nearestUnlocker(world, side, type, from)?.id ?? 0;
+}
+
 function spawnOne(world: World, side: Side, type: UnitType, buildingId: EntityId | 0): EntityId {
-  const p = spawnPoint(world, side, buildingId);
+  const p = spawnPoint(world, side, resolveSpawn(world, side, type, buildingId));
   const spread = side === 'ATT' ? WAVES.stagingSpread : REINFORCEMENTS.spawnSpread;
   return spawnGroup(world, type, side, p.x, p.z, 1, spread)[0]!.id;
 }
@@ -111,8 +144,9 @@ export function purchase(
   buildingId: EntityId | 0,
 ): CommandResult {
   if (!Number.isInteger(count) || count < 1) return reject('count');
-  if (buildingId !== 0 && !spawnBuilding(world, side, buildingId)) return reject('spawn');
-  const cost = UNIT_STATS[type].cost;
+  if (!canBuyUnit(world, side, type)) return reject('locked');
+  if (buildingId !== 0 && !spawnBuildingFor(world, side, buildingId, type)) return reject('spawn');
+  const cost = unitCost(world, side, type);
   const ids: EntityId[] = [];
   let queued = 0;
   let fail = '';
@@ -160,15 +194,18 @@ export function processQueues(world: World): void {
   const q = world.queue;
   if (q.items.length === 0) return;
   // Items of buildings that are gone (or no longer finished production) are dropped.
+  // Items whose type got locked again (unlocking building destroyed) are dropped too (v1.1 §4).
   q.items = q.items.filter(
-    (it) => it.buildingId === 0 || spawnBuilding(world, it.side, it.buildingId),
+    (it) =>
+      (it.buildingId === 0 || spawnBuilding(world, it.side, it.buildingId)) &&
+      canBuyUnit(world, it.side, it.unitType),
   );
   for (const side of ['ATT', 'DEF'] as const) {
     for (;;) {
       const idx = q.items.findIndex((it) => it.side === side);
       if (idx < 0) break;
       const it = q.items[idx]!;
-      const cost = UNIT_STATS[it.unitType].cost;
+      const cost = unitCost(world, side, it.unitType);
       if (world.economy[side].gold < cost || !popRoom(world, side, it.unitType)) break;
       spend(world, side, cost);
       q.items.splice(idx, 1);

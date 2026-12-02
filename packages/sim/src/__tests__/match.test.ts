@@ -30,7 +30,7 @@ function playRound(m: Match, winner: PlayerIdx): void {
 }
 
 function newMatch(): Match {
-  const m = createMatch({ seed: 3, firstAttacker: 0, humanWaves: true });
+  const m = createMatch({ seed: 3, firstAttacker: 0, humanWaves: true, techLocks: false });
   m.start();
   return m;
 }

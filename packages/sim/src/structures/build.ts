@@ -22,6 +22,7 @@ import {
 } from '@siege/shared';
 import { refund, spend } from '../economy/economy';
 import { clearQueueOf } from '../economy/queue';
+import { isUnlocked, requirementMet } from '../economy/tech';
 import { secondsToTicks } from '../time';
 import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
@@ -142,6 +143,9 @@ export function placeStructure(
   if (building ? building.side !== side || building.start : side !== 'DEF') return reject('side');
   const ph = phaseAllowsPlace(world, type);
   if (ph) return reject(ph);
+  // v1.1 §4: structures and traps need their unlocking building, buildings their requirement.
+  if (building ? !requirementMet(world, side, type as BuildingType) : !isUnlocked(world, side, type as BuiltStructureType))
+    return reject('locked');
   if (
     building &&
     building.limit > 0 &&
@@ -180,6 +184,7 @@ export function updateConstruction(world: World): void {
     e.hp = Math.min(e.maxHp, e.hp + c.hpPerTick);
     if (world.tick + 1 >= c.endTick) {
       e.construction = null;
+      world.techVersion++;
       world.events.push({ t: 'building_done', id: e.id, side: e.side });
     }
   }
@@ -256,6 +261,9 @@ export function upgradeStructure(world: World, id: EntityId, upgrade: UpgradeId)
   if (!s || !isBuiltType(s.type)) return reject('not_found');
   const def = STRUCTURE_STATS[s.type].upgrades[upgrade];
   if (!def || s.upgrades.includes(upgrade)) return reject('upgrade');
+  if (!isUnlocked(world, 'DEF', upgrade === 'stone' ? 'stoneWall' : upgrade)) {
+    return reject('locked');
+  }
   if (!spend(world, 'DEF', def.cost)) return reject('gold');
   if (def.toType) {
     const to = STRUCTURE_STATS[def.toType];

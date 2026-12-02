@@ -81,6 +81,7 @@ export function createStructure(
   };
   if (layer === 1) s.pos.y = world.nav.wallWalkHeight;
   world.entities.set(s.id, s);
+  world.techVersion++;
   if (s.blocks) world.nav.setStructureCells(layer, s.cells, s.id);
   return s;
 }
@@ -132,6 +133,7 @@ export function destroyStructure(
   cause: DeathCause,
 ): void {
   if (s.rubble || !s.alive) return;
+  world.techVersion++;
   s.hp = 0;
   updateStage(world, s);
   const nav = world.nav;
@@ -177,5 +179,6 @@ export function setGateOpen(world: World, s: StructureEntity, open: boolean): vo
 export function removeStructure(world: World, s: StructureEntity): void {
   if (s.blocks && !s.rubble) world.nav.setStructureCells(s.layer, s.cells, 0);
   s.alive = false;
+  world.techVersion++;
   world.nav.markDirty();
 }
