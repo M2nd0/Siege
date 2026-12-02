@@ -12,15 +12,29 @@ Node 20+ and pnpm 10 (`corepack enable`).
 
 ## Scripts
 
-| Command           | What it does                                                                           |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| `pnpm install`    | install all workspaces                                                                 |
-| `pnpm dev`        | client (Vite, :5173) + Worker (`wrangler dev`, :8787)                                  |
-| `pnpm dev:client` | client only                                                                            |
-| `pnpm check`      | typecheck + lint + test + build                                                        |
-| `pnpm e2e`        | Playwright smoke tests (`pnpm exec playwright install chromium` once on a new machine) |
-| `pnpm deploy`     | build and `wrangler deploy`                                                            |
-| `pnpm net:smoke`  | online integration test against `--base=<url>` (default: `wrangler dev` on :8787)      |
+| Command            | What it does                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `pnpm install`     | install all workspaces                                                                       |
+| `pnpm dev`         | client (Vite, :5173) + Worker (`wrangler dev`, :8787)                                        |
+| `pnpm dev:client`  | client only                                                                                  |
+| `pnpm check`       | typecheck + lint + test + build                                                              |
+| `pnpm e2e`         | Playwright smoke tests (`pnpm exec playwright install chromium` once on a new machine)       |
+| `pnpm deploy`      | build and `wrangler deploy`                                                                  |
+| `pnpm net:smoke`   | online integration test against `--base=<url>` (default: `wrangler dev` on :8787)            |
+| `pnpm load:check`  | N concurrent bot matches to MATCH_END (`--base=<url> --matches=3`): tick time, request cost  |
+| `pnpm sim:balance` | headless Hard vs Hard batch (`--rounds=200 --difficulty=hard`) → `reports/balance-<date>.md` |
+
+## Tuning
+
+All gameplay numbers live in `packages/shared/src/balance/` (heroes, units, structures, economy,
+global timings, bot). Change a value, then run `pnpm sim:balance --rounds=200 --difficulty=hard`
+and compare the report with the targets (ATT win rate 40–60 %, every hero class 40–60 % in both
+roles). Run `pnpm test` afterwards: `balance.test.ts` snapshots the config shape (`-u` after adding
+a key) and the hero tests read their numbers from the config. Record each change in
+`docs/DECISIONS.md`.
+
+The project `siege` on Cloudflare auto-deploys from `main` (root `apps/server`); `pnpm deploy` is
+only needed for a manual deploy.
 
 ## Layout
 

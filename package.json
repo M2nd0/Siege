@@ -25,7 +25,8 @@
     "db:push": "node tools/db-push.mjs",
     "db:test": "node tools/db-integration.mjs",
     "mm:smoke": "tsx tools/mm-smoke.ts",
-    "net:smoke": "tsx tools/net-smoke.ts"
+    "net:smoke": "tsx tools/net-smoke.ts",
+    "load:check": "tsx tools/load-check.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
