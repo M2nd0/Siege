@@ -353,3 +353,9 @@ Each failure was investigated from the failure output and the code.
   - It passes when run alone (`--workers=1`, about 1.4 min), so the game code is fine. Failure only happens with 2 workers, where hero mode is exposed to the real-time battle for too long.
   - Next step if wanted: make the hero invulnerable or the bot passive with a dev URL option, or do the DOM checks in the first frames after F.
 - `pnpm check` and `pnpm e2e` at the end: check passes; e2e 16 passed, 1 failed (P8-1/P8-4 as above).
+
+### Meshy upgrade pass (2026-12-02) — blocked, nothing spent
+
+- Device login succeeded (balance 185). Asset list and estimates were shown; the user approved a knight-only pilot with shared animation clips.
+- First paid call failed: HTTP 402 `plan_upgrade_required` (task creation is not supported on the Meshy free plan). No models, rigs or animations were generated; all models stay generated (§14.3). Details and the ready plan are in `docs/DECISIONS.md`.
+- Next step once the Meshy account is on a paid plan: rerun the knight pilot, then decide on the other heroes / troll.

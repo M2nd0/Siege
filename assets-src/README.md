@@ -18,7 +18,7 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 - **Kenney Nature Kit 2.1** (CC0, checked), OpenGameArt: `kenney-nature-kit/`. Mapped: `env.tree_pine` ← tree_pineTallA, `env.tree_oak` ← tree_oak, `env.tree_birch` ← tree_default, `env.rock_a/b/c` ← stone_largeA / stone_tallB / stone_largeC (the kit's rock_* models have grass tops). `env.torch` stays generated (no torch model in the kit).
 - **KayKit Adventurers 2.0 FREE** (CC0, `License.txt` checked) from itch.io: `kaykit-adventurers/` (untracked except the licence). **Not used:** its rig (`Rig_Medium`: hips, upperarm.l, handslot.l, …) is not `humanoid_v1`, and the free animation files only have idle, walk, run, hit, death and jump clips: there are no attack, cast, block, climb or carry clips that the game needs. The 4 heroes and the soldiers keep the generated `humanoid_v1` models.
 - **Quaternius:** the downloadable packs (itch.io) are under the "Quaternius Asset License v1.0", which is **not CC0** (no redistribution as assets), so they were deleted and not used; the free Bestiary kit has only an imp and a puglin (no troll). The troll stays generated.
-- **Meshy:** not retried (not requested).
+- **Meshy:** retried 2026-12-02: login OK (185 credits) but task creation returns 402 `plan_upgrade_required` (free plan). No task IDs, 0 credits spent. See `docs/DECISIONS.md`.
 - **Generated (§14.3):** every other ID below.
 
 | Asset ID | Source | Description |
