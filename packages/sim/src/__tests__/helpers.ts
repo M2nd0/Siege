@@ -1,4 +1,7 @@
 import { performance } from 'node:perf_hooks';
+import { expect } from 'vitest';
+import { BUILDINGS, type BuildingType, type EntityId } from '@siege/shared';
+import { checkPlacement, placeStructure } from '../structures/build';
 import { sampleHeight, type HeroClass, type MapStructureType, type Side } from '@siege/shared';
 import { createWorld, drainEvents, playerOf, type World } from '../world/world';
 import { spawnHero } from '../hero/state';
@@ -100,3 +103,32 @@ export function setPhase(m: Match, phase: Phase): void {
     m.spawnHeroes();
   }
 }
+
+/** Places a building at the valid anchor nearest to (nx, nz). */
+export function placeNear(
+  w: World,
+  type: BuildingType,
+  side: Side,
+  nx: number,
+  nz: number,
+): StructureEntity {
+  const d = BUILDINGS[type];
+  const N = w.map.size;
+  let best: { x: number; z: number } | null = null;
+  let bestD = Infinity;
+  for (let z = 0; z + d.footprint[1] <= N; z++) {
+    for (let x = 0; x + d.footprint[0] <= N; x++) {
+      const dd = Math.hypot(x - nx, z - nz);
+      if (dd >= bestD) continue;
+      if (!(w.map.zones[z * N + x]! & d.zones)) continue;
+      if (!checkPlacement(w, type, x, z, 0).ok) continue;
+      best = { x, z };
+      bestD = dd;
+    }
+  }
+  if (!best) throw new Error(`no anchor for ${type}`);
+  const r = placeStructure(w, type, best.x, best.z, 0, side);
+  expect(r).toMatchObject({ ok: true });
+  return w.entities.get((r as { id: EntityId }).id) as StructureEntity;
+}
+

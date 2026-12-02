@@ -3,21 +3,19 @@ import {
   BUILDINGS,
   ECONOMY,
   UNIT_STATS,
-  type BuildingType,
   type EntityId,
-  type Side,
 } from '@siege/shared';
 import { castAbility, pickAbilities } from '../abilities/abilities';
 import { applyDamage } from '../combat/damage';
 import { processQueues, queuedCount } from '../economy/queue';
 import { finishedBuildingTypes, isUnlocked } from '../economy/tech';
 import { createMatch } from '../match/match';
-import { checkPlacement, placeStructure, upgradeStructure } from '../structures/build';
+import { placeStructure, upgradeStructure } from '../structures/build';
 import { buyGuards } from '../units/guards';
 import { buyUnits } from '../waves/waves';
 import type { StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
-import { newWorld, run } from './helpers';
+import { newWorld, placeNear, run } from './helpers';
 
 /** World with the v1.1 tech tree on (start buildings + locks). */
 const techWorld = (phase: World['phase'] = 'BATTLE'): World => {
@@ -27,34 +25,6 @@ const techWorld = (phase: World['phase'] = 'BATTLE'): World => {
   w.economy.DEF.gold = 10_000;
   return w;
 };
-
-/** Places a building at the valid anchor nearest to (nx, nz). */
-export function placeNear(
-  w: World,
-  type: BuildingType,
-  side: Side,
-  nx: number,
-  nz: number,
-): StructureEntity {
-  const d = BUILDINGS[type];
-  const N = w.map.size;
-  let best: { x: number; z: number } | null = null;
-  let bestD = Infinity;
-  for (let z = 0; z + d.footprint[1] <= N; z++) {
-    for (let x = 0; x + d.footprint[0] <= N; x++) {
-      const dd = Math.hypot(x - nx, z - nz);
-      if (dd >= bestD) continue;
-      if (!(w.map.zones[z * N + x]! & d.zones)) continue;
-      if (!checkPlacement(w, type, x, z, 0).ok) continue;
-      best = { x, z };
-      bestD = dd;
-    }
-  }
-  if (!best) throw new Error(`no anchor for ${type}`);
-  const r = placeStructure(w, type, best.x, best.z, 0, side);
-  expect(r).toMatchObject({ ok: true });
-  return w.entities.get((r as { id: EntityId }).id) as StructureEntity;
-}
 
 const kill = (w: World, s: StructureEntity): void => {
   applyDamage(w, s, s.hp + 1, { id: 0, side: s.side === 'ATT' ? 'DEF' : 'ATT', x: 0, z: 0 }, 'other');

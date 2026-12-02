@@ -7,6 +7,7 @@ import {
   type Side,
 } from '@siege/shared';
 import { clearQueueOf } from '../economy/queue';
+import { campAlarm } from '../structures/camp';
 import type { HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { earn } from '../economy/economy';
@@ -45,6 +46,7 @@ export function onStructureDamaged(
   _amount: number,
 ): void {
   if (by !== s.side) s.lastHitTick = world.tick;
+  if (by === 'DEF' && s.side === 'ATT' && isBuilding(s.type)) campAlarm(world, s);
   if (s.repair && by !== null && by !== s.side) {
     s.repair.pausedUntil = world.tick + secondsToTicks(ECONOMY.repairPauseOnHit);
   }

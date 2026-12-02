@@ -22,6 +22,7 @@ import {
 } from '../structures/structures';
 import { secondsToTicks } from '../time';
 import { onStructureDamaged, onUnitKilled } from './hooks';
+import { campDamageMult } from '../structures/camp';
 import { applyStatus, statusA, statusB } from './status';
 
 /** What a hit carries: damage after attacker multipliers and the per-target-type multipliers. */
@@ -76,6 +77,7 @@ export function finalDamage(world: World, target: Damageable, src: HitSource): n
   if (src.vsTargetMult && target.kind !== 'Hero') vsType *= src.vsTargetMult[target.type] ?? 1;
   const vulnerable = statusA(target.statuses, 'vulnerable', world.tick);
   let dmg = src.damage * vsType * (1 - target.armor) * (1 + vulnerable);
+  if (target.kind === 'Structure') dmg *= campDamageMult(world, target, src.side);
   if (target.kind === 'Hero') dmg *= heroBlockFactor(target, src.x, src.z);
   if (src.ranged && target.kind === 'Unit' && hasShieldAura(world, target)) {
     dmg *= 1 - UNIT_RULES.shieldbearer.rangedReduction;

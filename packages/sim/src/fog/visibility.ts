@@ -1,4 +1,6 @@
 import {
+  CAMP,
+  isBuildingType,
   CellFlag,
   FOG,
   SIEGE_UNIT_TYPES,
@@ -102,6 +104,9 @@ export class Visibility {
       } else if (e.kind === 'Structure' && e.side === 'DEF' && !e.rubble) {
         const tower = STRUCTURE_STATS[e.type].range > 0 && e.turret !== null;
         this.stamp(def, e.pos.x, e.pos.z, tower ? FOG.def.tower : FOG.def.structure);
+      } else if (e.kind === 'Structure' && e.side === 'ATT' && isBuildingType(e.type)) {
+        // v1.1 §5.3: ATT buildings see as far as the camp watch shoots.
+        this.stamp(att, e.pos.x, e.pos.z, CAMP.watchRange);
       }
     }
   }

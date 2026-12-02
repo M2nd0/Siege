@@ -9,6 +9,7 @@ import { updateConstruction } from '../structures/build';
 import { updateVisibility } from '../fog/visibility';
 import { updateRepairs } from '../structures/repair';
 import { updateTowers } from '../structures/towers';
+import { updateCampWatch } from '../structures/camp';
 import { updateTraps } from '../structures/traps';
 import { updateHeroes } from '../hero/update';
 import { updateTunnel } from '../tunnel/tunnel';
@@ -21,6 +22,7 @@ import { cleanupDead, collectUnits, updateNav, type World } from './world';
  * Advances the world by one fixed 50 ms tick (TECH_PLAN §4, §5.1). Order: statuses →
  * construction → income → purchase queue →
  * nav recompute → spatial hash → visibility → waves → unit specials → targeting → towers →
+ * camp watch →
  * attacks → movement → heroes → tunnel → projectiles → traps → area effects → repairs →
  * cleanup.
  */
@@ -37,6 +39,7 @@ export function stepWorld(world: World): void {
   updateUnitSpecials(world);
   updateTargeting(world);
   updateTowers(world);
+  updateCampWatch(world);
   updateAttacks(world);
   updateMovement(world);
   updateHeroes(world);

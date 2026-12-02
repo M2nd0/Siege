@@ -56,6 +56,8 @@ export type SimEvent =
   | { t: 'queue_spawn'; side: Side; id: EntityId; unitType: UnitType }
   /** A construction site finished (v1.1 §3.4). */
   | { t: 'building_done'; id: EntityId; side: Side }
+  /** DEF damaged an ATT building: "Camp under attack" + minimap ping, ATT only (v1.1 §5.3). */
+  | { t: 'camp_alarm'; id: EntityId; x: number; z: number }
   | { t: 'bounty'; side: Side; amount: number; reason: string }
   | { t: 'wave_sent'; waveId: number; route: RouteId; size: number }
   | { t: 'wave_incoming'; waveId: number; route: RouteId }
