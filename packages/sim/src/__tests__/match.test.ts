@@ -163,20 +163,20 @@ describe('match flow (TECH_PLAN §5.11)', () => {
     expect(m.sideOf(0)).toBe('DEF');
   });
 
-  it('hero pick: hidden from the enemy in PREP, revealed in COUNTDOWN, kept for the next round', () => {
+  it('hero pick: hidden from the enemy in PREP, revealed in COUNTDOWN, bought again each round', () => {
     const m = newMatch();
     expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'mage' }).ok).toBe(true);
     expect(m.viewFor(0).heroPicks.own).toBe('mage');
     expect(m.viewFor(1).heroPicks.enemy).toBeNull();
     m.applyCommand(0, { t: 'ready' });
     m.applyCommand(1, { t: 'ready' });
-    expect(m.viewFor(1).heroPicks).toEqual({ own: 'knight', enemy: 'mage' });
+    expect(m.viewFor(1).heroPicks).toEqual({ own: null, enemy: 'mage' });
     m.phaseTicksLeft = 1;
     m.step();
     m.phaseTicksLeft = 1;
     m.step();
     stepUntil(m, () => m.phase === 'PREP');
-    expect(m.viewFor(0).heroPicks.own).toBe('mage');
+    expect(m.viewFor(0).heroPicks.own).toBeNull();
     expect(m.viewFor(1).heroPicks.enemy).toBeNull();
   });
 });

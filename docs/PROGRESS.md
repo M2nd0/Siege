@@ -446,3 +446,8 @@ User overrides: Free plan; 3 concurrent bot matches instead of 10 and one full m
 - **Kept generated:** castle walls/gates/towers/keep/bridge/stairs (no pack piece with 3 damage stages on the 4 m grid), torch (KayKit dungeon torch tried, rejected), traps, projectiles, core. Siege machines, trees and rocks stay Kenney.
 - **Checked:** `?dev=gallery` single views of heroes/units and a local bot match (Playwright screenshots).
 - **Known issues:** the KayKit look is stylised (big heads) next to the generated castle; no attempt spent on custom climb keyframes beyond the arm overlay; ragdolls on the new rig not checked visually.
+
+### Change — hero nerf (2026-12-02)
+
+- Heroes cost 300 gold, keep only Q, have soldier-level stats (see DECISIONS 2026-12-02). Tooltips show the price and only LMB/Q.
+- Bots buy a hero each round (they already sent `pickHero` in PREP). Known issue: with soldier-level heroes the Medium/Hard bot pilots rarely enter hero mode in short test matches; `bot.test.ts` now asserts hero purchases instead of piloting. E/R keys and HUD slots still exist on the client but do nothing.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, GLOBAL, HERO, HERO_AI, type HeroClass } from '@siege/shared';
+import { ECONOMY, GLOBAL, HERO, HERO_AI, HERO_CLASS_STATS, type HeroClass } from '@siege/shared';
 import { applyDamage } from '../combat/damage';
 import { castHeroAbility, swordAttack } from '../hero/abilities';
 import { heroOf, respawnSeconds } from '../hero/state';
@@ -53,7 +53,11 @@ describe('hero death and respawn (TECH_PLAN §6.1, §7.1)', () => {
     const evs = run(w, secondsToTicks(GLOBAL.respawnBase) + 1);
     const n = heroOf(w, 1)!;
     expect(n.id).not.toBe(h.id);
-    expect(n).toMatchObject({ heroClass: 'mage', hp: 450, pos: { x: 112, z: 122 } });
+    expect(n).toMatchObject({
+      heroClass: 'mage',
+      hp: HERO_CLASS_STATS.mage.hp,
+      pos: { x: 112, z: 122 },
+    });
     expect(evs).toContainEqual(
       expect.objectContaining({
         t: 'hero_spawn',
@@ -80,7 +84,7 @@ describe('hero death and respawn (TECH_PLAN §6.1, §7.1)', () => {
     expect(v.respawnIn).toBeCloseTo(12 - 0.05, 6);
   });
 
-  it('a new round resets the death count; the class persists', () => {
+  it('a new round resets the death count and the hero purchase', () => {
     const m = createMatch({ seed: 2, firstAttacker: 0 });
     m.start();
     m.heroPick = ['thief', 'mage'];
@@ -90,10 +94,10 @@ describe('hero death and respawn (TECH_PLAN §6.1, §7.1)', () => {
     m.applyCommand(0, { t: 'surrenderRound' });
     for (let i = 0; i < secondsToTicks(GLOBAL.roundEndSeconds) + 1; i++) m.step();
     expect(m.phase).toBe('PREP');
+    // Round 2: picks reset in PREP; the hero has to be bought again.
+    expect(m.heroPick).toEqual([null, null]);
     setPhase(m, 'BATTLE');
     expect(m.world.heroes.slots[0].deaths).toBe(0);
-    // Round 2: P0 defends with the persisted thief pick.
-    expect(heroOf(m.world, 0)).toMatchObject({ heroClass: 'thief', side: 'DEF' });
   });
 });
 
@@ -123,7 +127,7 @@ describe('hero AI (TECH_PLAN §7.3)', () => {
     const h = heroStub(w, 'knight', 'ATT', 236, 128);
     const near = guard(w, 226, 128, false);
     const far = guard(w, 210, 128, false);
-    run(w, secondsToTicks(8));
+    run(w, secondsToTicks(16));
     expect(near.alive).toBe(false);
     expect(far.hp).toBe(150);
     run(w, secondsToTicks(8));
@@ -137,7 +141,7 @@ describe('hero AI (TECH_PLAN §7.3)', () => {
     h.hc.lastDamageTick = w.tick;
     run(w, 1);
     expect(h.ai.mode).toBe('retreat');
-    run(w, secondsToTicks(8));
+    run(w, secondsToTicks(14));
     expect(Math.hypot(h.pos.x - HERO.spawn.ATT.x, h.pos.z - HERO.spawn.ATT.z)).toBeLessThan(2);
     // Regenerates 2 %/s after 5 s without damage; leaves Retreat above 60 %.
     run(w, secondsToTicks(25));
@@ -148,13 +152,14 @@ describe('hero AI (TECH_PLAN §7.3)', () => {
   it('regenerates 2 % maxHp per second only after 5 s without damage', () => {
     const w = newWorld();
     const h = heroStub(w, 'knight', 'ATT', 236, 128);
-    h.hp = 500;
+    const hp0 = h.maxHp / 2;
+    h.hp = hp0;
     h.hc.lastDamageTick = w.tick;
     run(w, secondsToTicks(4));
-    expect(h.hp).toBe(500);
+    expect(h.hp).toBe(hp0);
     run(w, secondsToTicks(2));
-    expect(h.hp).toBeGreaterThan(500);
-    expect(h.hp).toBeLessThanOrEqual(500 + 1000 * HERO.regenPerSec * 1.1);
+    expect(h.hp).toBeGreaterThan(hp0);
+    expect(h.hp).toBeLessThanOrEqual(hp0 + h.maxHp * HERO.regenPerSec * 1.1);
   });
 
   it('follows a commander move order (FollowOrder), then holds there', () => {
@@ -196,14 +201,14 @@ describe('hero AI (TECH_PLAN §7.3)', () => {
 });
 
 describe('hero events (TECH_PLAN §8.3)', () => {
-  it('ability casts, hits and planted charges carry positions', () => {
+  it('ability casts and hits carry positions', () => {
     const w = newWorld();
     const h = heroStub(w, 'knight', 'ATT', 236, 120);
     h.controlled = true;
     h.rot = h.body.yaw = 0;
     const v = guard(w, 236, 122, false);
     swordAttack(w, h);
-    castHeroAbility(w, h, 'E', { x: 0, y: 0, z: 0 });
+    castHeroAbility(w, h, 'Q', { x: 0, y: 0, z: 0 });
     const evs = run(w, 1);
     expect(evs).toContainEqual({
       t: 'hero_ability',
@@ -216,20 +221,10 @@ describe('hero events (TECH_PLAN §8.3)', () => {
       tz: 122.5,
     });
     expect(evs).toContainEqual(
-      expect.objectContaining({ t: 'hero_ability', ability: 'warCry', x: 236, z: 120 }),
+      expect.objectContaining({ t: 'hero_ability', ability: 'shieldBash', x: 236, z: 120 }),
     );
     expect(evs).toContainEqual(
       expect.objectContaining({ t: 'hero_hit', heroId: h.id, targetId: v.id, x: 236, z: 122 }),
-    );
-    const th = heroStub(w, 'thief', 'ATT', 112, 133);
-    th.controlled = true;
-    castHeroAbility(w, th, 'R', { x: 0, y: 0, z: 0 });
-    const evs2 = run(w, secondsToTicks(3));
-    expect(evs2).toContainEqual(
-      expect.objectContaining({ t: 'hero_ability', ability: 'plantCharge', x: 112, z: 133 }),
-    );
-    expect(evs2).toContainEqual(
-      expect.objectContaining({ t: 'charge_planted', heroId: th.id, x: 112, z: 133 }),
     );
   });
 });

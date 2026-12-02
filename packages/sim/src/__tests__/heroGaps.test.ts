@@ -103,7 +103,7 @@ describe('heroes collide with units', () => {
     for (let i = 0; i < 11; i++) line.push(dummy(w, 'swordsman', 'ATT', 231 + i * 0.9, 130));
     const start = line.map((u) => ({ x: u.pos.x, z: u.pos.z }));
     const h = controlled(w, 'knight', 'ATT', 235.5, 124);
-    play(w, h, fwd(0), secondsToTicks(3));
+    play(w, h, fwd(0), secondsToTicks(4));
     expect(h.pos.z).toBeGreaterThan(135);
     for (const u of line) {
       expect(Math.hypot(u.pos.x - h.pos.x, u.pos.z - h.pos.z)).toBeGreaterThanOrEqual(
@@ -113,15 +113,6 @@ describe('heroes collide with units', () => {
     expect(
       line.some((u, i) => Math.hypot(u.pos.x - start[i]!.x, u.pos.z - start[i]!.z) > 0.3),
     ).toBe(true);
-  });
-
-  it('the Knight Charge ploughs through enemy units', () => {
-    const w = newWorld();
-    const h = controlled(w, 'knight', 'ATT', 236, 120);
-    for (let i = 0; i < 7; i++) dummy(w, 'footman', 'DEF', 233.3 + i * 0.9, 124);
-    castHeroAbility(w, h, 'R', { x: 0, y: 0, z: 0 });
-    play(w, h, { ...fwd(0), moveZ: 0 }, secondsToTicks(1.3));
-    expect(h.pos.z).toBeGreaterThan(130);
   });
 });
 
@@ -230,7 +221,7 @@ describe('heroes receive knockback (only siege machines are immune)', () => {
     expect(moved(h, 236, 122)).toBeCloseTo(2, 1);
   });
 
-  it('Shield Bash and Charge knock enemy heroes; siege machines stay put; the troll moves', () => {
+  it('Shield Bash knocks enemy heroes; siege machines stay put; the troll moves', () => {
     const w = newWorld();
     const k = controlled(w, 'knight', 'ATT', 236, 120);
     const d = controlled(w, 'mage', 'DEF', 236.3, 121.6);
@@ -238,19 +229,12 @@ describe('heroes receive knockback (only siege machines are immune)', () => {
     const troll = dummy(w, 'troll', 'DEF', 238, 122.3);
     castHeroAbility(w, k, 'Q', { x: 0, y: 0, z: 0 });
     run(w, secondsToTicks(0.5));
-    expect(moved(d, 236.3, 121.6)).toBeGreaterThan(3);
+    expect(moved(d, 236.3, 121.6)).toBeGreaterThan(1.5);
     expect(Math.hypot(ram.pos.x - 234.2, ram.pos.z - 122.3)).toBeLessThan(0.05);
-    expect(Math.hypot(troll.pos.x - 238, troll.pos.z - 122.3)).toBeGreaterThan(2);
-    // Charge.
-    const w2 = newWorld();
-    const k2 = controlled(w2, 'knight', 'ATT', 236, 120);
-    const d2 = controlled(w2, 'mage', 'DEF', 236, 124);
-    castHeroAbility(w2, k2, 'R', { x: 0, y: 0, z: 0 });
-    const evs = play(w2, k2, { ...fwd(0), moveZ: 0 }, secondsToTicks(1.3));
-    expect(evs).toContainEqual(expect.objectContaining({ t: 'knockback', id: d2.id }));
+    expect(Math.hypot(troll.pos.x - 238, troll.pos.z - 122.3)).toBeGreaterThan(1);
   });
 
-  it('explosions knock heroes and units away: Fireball, Meteor, catapult stone', () => {
+  it('explosions knock heroes and units away: Fireball, catapult stone', () => {
     const w = newWorld();
     const m = controlled(w, 'mage', 'ATT', 236, 105);
     const d = controlled(w, 'knight', 'DEF', 236, 121);
@@ -261,9 +245,6 @@ describe('heroes receive knockback (only siege machines are immune)', () => {
     let evs = run(w, 20);
     expect(evs).toContainEqual(expect.objectContaining({ t: 'knockback', id: d.id, meters: 2 }));
     expect(evs).toContainEqual(expect.objectContaining({ t: 'knockback', id: f.id, meters: 2 }));
-    castHeroAbility(w, m, 'R', { x: d.pos.x, y: 0, z: d.pos.z - 1 });
-    evs = run(w, secondsToTicks(3));
-    expect(evs).toContainEqual(expect.objectContaining({ t: 'knockback', id: d.id, meters: 4 }));
     // Catapult stone at a DEF wall with the hero beside it.
     const N = w.map.size;
     const wall = createStructure(w, 'stoneWall', 'DEF', [140 * N + 230, 140 * N + 231], {

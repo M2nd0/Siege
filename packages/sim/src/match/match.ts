@@ -2,6 +2,7 @@ import {
   COMMAND_RULES,
   ECONOMY,
   GLOBAL,
+  HERO,
   HERO_CLASSES,
   createRng,
   otherPlayer,
@@ -20,7 +21,7 @@ import {
   type Side,
 } from '@siege/shared';
 import { loadoutOf } from '../abilities/abilities';
-import { spentFraction, spentQuarter } from '../economy/economy';
+import { spend, spentFraction, spentQuarter } from '../economy/economy';
 import { updateVisibility } from '../fog/visibility';
 import { visibleEntitiesFor } from '../fog/view';
 import { secondsToTicks, TICK_DT } from '../time';
@@ -368,6 +369,9 @@ export class Match {
     switch (cmd.t) {
       case 'pickHero':
         if (!HERO_CLASSES.includes(cmd.heroClass)) return reject('class');
+        // The first pick of a round buys the hero; switching class afterwards is free.
+        if (this.heroPick[player] === null && !spend(this.world, this.sideOf(player), HERO.cost))
+          return reject('gold');
         this.heroPick[player] = cmd.heroClass;
         return { ok: true };
       case 'ready':
@@ -431,6 +435,7 @@ export class Match {
     );
     if (phase === 'PREP') {
       this.ready = [false, false];
+      this.heroPick = [null, null];
       this.overtimeUsed = false;
       this.breachBonusUsed = false;
       this.roundCoreDamage = 0;
@@ -441,8 +446,7 @@ export class Match {
     } else if (phase === 'BATTLE') {
       this.spawnHeroes();
     } else if (phase === 'COUNTDOWN') {
-      // Hero picks are revealed; a player who picked nothing gets the first class.
-      for (const p of [0, 1] as const) this.heroPick[p] ??= HERO_CLASSES[0];
+      // Hero picks are revealed; a player who bought no hero plays without one.
     }
     this.events.push({ t: 'phase', phase, round: this.round });
   }

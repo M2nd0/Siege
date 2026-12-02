@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HERO, HeroButton, type HeroInput } from '@siege/shared';
+import { HERO, HERO_CLASS_STATS, HeroButton, type HeroInput } from '@siege/shared';
 import { stepHeroBody, newHeroBody, type HeroEnv, cloneHeroBody } from '../hero/controller';
 import { worldHeroEnv } from '../hero/env';
 import { processHeroInput } from '../hero/update';
@@ -71,12 +71,12 @@ describe('hero controller (TECH_PLAN §7.1)', () => {
     const wz = nav.centerZ(nav.n + st.wall);
     const yaw = yawTo(gx, gz, wx, wz);
     const h = heroStub(w, 'archer', 'DEF', gx - Math.sin(yaw) * 2, gz - Math.cos(yaw) * 2);
-    drive(w, h, input(yaw), 60 * 2);
+    drive(w, h, input(yaw), 60 * 3);
     expect(h.layer).toBe(1);
     expect(h.pos.y).toBeCloseTo(w.nav.wallWalkHeight, 5);
     // Walking back toward the courtyard from the stair top descends.
     placeHero(w, h, wx, wz, 1);
-    drive(w, h, input(yaw + Math.PI), 60 * 2);
+    drive(w, h, input(yaw + Math.PI), 60 * 3);
     expect(h.layer).toBe(0);
     expect(h.pos.y).toBeLessThan(1);
   });
@@ -107,17 +107,18 @@ describe('hero controller (TECH_PLAN §7.1)', () => {
     const w = newWorld();
     const h = heroStub(w, 'knight', 'ATT', 236.5, 100.5);
     drive(w, h, input(0), 60);
-    expect(h.pos.z - 100.5).toBeCloseTo(4.5, 1);
+    const ks = HERO_CLASS_STATS.knight;
+    expect(h.pos.z - 100.5).toBeCloseTo(ks.speed, 1);
     const z0 = h.pos.z;
     drive(w, h, input(0, { buttons: HeroButton.SPRINT }), 60);
-    expect(h.pos.z - z0).toBeCloseTo(6.5, 1);
-    // In the moat (east moat x 152–158 except the bridge): 4.5 × 0.4 = 1.8 m/s.
+    expect(h.pos.z - z0).toBeCloseTo(ks.sprintSpeed, 1);
+    // In the moat (east moat x 152–158 except the bridge): speed × 0.4.
     placeHero(w, h, 155.5, 100.5);
     h.pos.y = h.body.y;
     drive(w, h, input(0), 10);
     const z2 = h.pos.z;
     drive(w, h, input(0), 60);
-    expect(h.pos.z - z2).toBeCloseTo(1.8, 1);
+    expect(h.pos.z - z2).toBeCloseTo(ks.speed * 0.4, 1);
   });
 
   it('ATT hero climbs a ladder (holding W); DEF hero cannot use it', () => {

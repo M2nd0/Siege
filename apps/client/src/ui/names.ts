@@ -1,5 +1,5 @@
 /** Display names and tooltips (presentation only; numbers come from the balance config). */
-import { HERO_ABILITIES, HERO_CLASS_STATS, type HeroClass } from '@siege/shared';
+import { HERO, HERO_ABILITIES, HERO_CLASS_STATS, type HeroClass } from '@siege/shared';
 
 const OVERRIDES: Record<string, string> = {
   map_wall: 'Wall segment',
@@ -27,7 +27,7 @@ export function fmtTime(s: number): string {
 /** Hero tooltip lines (TECH_PLAN §7.2). */
 export function heroTooltip(c: HeroClass): string[] {
   const st = HERO_CLASS_STATS[c];
-  const head = `HP ${st.hp}${st.armor ? ` · armor ${Math.round(st.armor * 100)} %` : ''} · speed ${st.speed}`;
+  const head = `${HERO.cost} gold · HP ${st.hp}${st.armor ? ` · armor ${Math.round(st.armor * 100)} %` : ''} · speed ${st.speed}`;
   switch (c) {
     case 'knight': {
       const a = HERO_ABILITIES.knight;
@@ -35,8 +35,6 @@ export function heroTooltip(c: HeroClass): string[] {
         head,
         `LMB sword ${a.sword.damage} dmg · RMB block −${Math.round(a.block.reduction * 100)} %`,
         `Q Shield Bash ${a.shieldBash.damage} dmg, stun ${a.shieldBash.stun} s (cd ${a.shieldBash.cooldown} s)`,
-        `E War Cry +${Math.round(a.warCry.damage * 100)} % dmg r${a.warCry.radius} (cd ${a.warCry.cooldown} s)`,
-        `R Charge ${a.charge.unitDamage} dmg, ${a.charge.structureDamage} vs walls (cd ${a.charge.cooldown} s)`,
       ];
     }
     case 'archer': {
@@ -45,8 +43,6 @@ export function heroTooltip(c: HeroClass): string[] {
         head,
         `LMB charged bow ${a.bow.minDamage}–${a.bow.maxDamage} dmg · RMB aim`,
         `Q Volley ${a.volley.arrows}×${a.volley.damage} (cd ${a.volley.cooldown} s)`,
-        `E Fire Arrow ${a.fireArrow.damage} + burn (cd ${a.fireArrow.cooldown} s)`,
-        `R Arrow Rain r${a.arrowRain.radius}, ${a.arrowRain.dps} dps (cd ${a.arrowRain.cooldown} s)`,
       ];
     }
     case 'mage': {
@@ -55,8 +51,6 @@ export function heroTooltip(c: HeroClass): string[] {
         head,
         `LMB magic bolt ${a.bolt.damage} dmg · RMB aim reticle`,
         `Q Fireball ${a.fireball.damage} dmg r${a.fireball.radius} (cd ${a.fireball.cooldown} s)`,
-        `E Ice Blast slow ${Math.round(a.iceBlast.slow * 100)} %, stun (cd ${a.iceBlast.cooldown} s)`,
-        `R Meteor ${a.meteor.unitDamage}/${a.meteor.structureDamage} dmg (cd ${a.meteor.cooldown} s)`,
       ];
     }
     case 'thief': {
@@ -65,8 +59,6 @@ export function heroTooltip(c: HeroClass): string[] {
         head,
         `LMB dagger ${a.dagger.damage} dmg, backstab ×${a.dagger.backstab} · RMB focus (traps)`,
         `Q ATT Disarm Traps / DEF Lay Trap (cd ${a.disarmTraps.cooldown}/${a.layTrap.cooldown} s)`,
-        `E Sabotage tower/gate or siege machine (cd ${a.sabotage.cooldown} s)`,
-        `R Smoke Bomb ${a.smokeBomb.seconds} s; near the core: Plant Charge ${a.plantCharge.coreDamage} dmg`,
       ];
     }
   }

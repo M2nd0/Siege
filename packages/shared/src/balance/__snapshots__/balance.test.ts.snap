@@ -505,6 +505,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
   "HERO": {
     "aiDamageMult": "number",
     "aimRayStep": "number",
+    "cost": "number",
     "dodgeCooldown": "number",
     "dodgeDistance": "number",
     "dodgeIframes": "number",

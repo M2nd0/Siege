@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type EntityId, type PlayerIdx } from '@siege/shared';
+import { HERO, type EntityId, type PlayerIdx } from '@siege/shared';
 import { createMatch, type Match } from '../match/match';
 import { spawnUnit } from '../units/spawn';
 import { getWave } from '../waves/waves';
@@ -30,22 +30,17 @@ const toCountdown = (m: Match): void => {
 };
 
 describe('hero pick persistence (TECH_PLAN §5.11)', () => {
-  it('Knight is the default only for a player who never picked in this match', () => {
+  it('no hero without a purchase; the purchase lasts one round (DECISIONS 2026-12-02)', () => {
     const m = started();
     m.applyCommand(0, { t: 'pickHero', heroClass: 'thief' });
     toCountdown(m);
-    expect(m.heroPick).toEqual(['thief', 'knight']);
+    expect(m.heroPick).toEqual(['thief', null]);
     finishRound(m);
-    expect(m.viewFor(0).heroPicks.own).toBe('thief');
-    // Round 2: P1 picks for the first time; P0 picks nothing and keeps the preselected class.
-    m.applyCommand(1, { t: 'pickHero', heroClass: 'mage' });
+    expect(m.viewFor(0).heroPicks.own).toBeNull();
+    m.world.economy[m.sideOf(1)].gold = HERO.cost - 1;
+    expect(m.applyCommand(1, { t: 'pickHero', heroClass: 'mage' }).ok).toBe(false);
     toCountdown(m);
-    expect(m.heroPick).toEqual(['thief', 'mage']);
-    finishRound(m);
-    // Round 3: nobody picks; both keep their round-2 class (no fallback to Knight).
-    expect(m.viewFor(1).heroPicks.own).toBe('mage');
-    toCountdown(m);
-    expect(m.heroPick).toEqual(['thief', 'mage']);
+    expect(m.heroPick).toEqual([null, null]);
   });
 
   it('a class changed in a later PREP replaces the preselection', () => {

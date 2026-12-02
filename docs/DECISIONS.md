@@ -306,3 +306,11 @@ Baseline (rule change, 50 rounds): ATT 38 %. Three tuning attempts at 200 rounds
 - **Textures:** world-space triplanar detail (`render/worldTextures.ts`) on generated `body` materials: luminance of the stone texture over grey vertex colours, plank colour where the vertex colour is brown; roof tiles on the keep roof. Terrain: texture splat via a `splat` vertex attribute (dirt road, mud, rock, cobble; grass the rest) and the vertex colour as a tint. Moat ripples reuse the Ground054 normal map (ambientCG has no water texture).
 - **Low preset:** `lowTextures` loads 512 px copies; textures start as a grey pixel so missing files keep the game playable.
 - **Budget:** total assets 6.8 MiB, within the existing 25 MiB (no raise needed). `sharp` is now a root devDependency (it was not resolvable, so model textures were not recompressed before).
+
+## 2026-12-02 — Heroes nerfed and bought for gold (user request)
+
+- User request: heroes are much weaker, keep only one basic ability (Q), otherwise play like ordinary units with slightly more HP, and cost 300 gold.
+- `HERO.cost = 300`: the first `pickHero` of a round spends 300 gold (rejected `gold` if unaffordable); switching class in the same PREP is free. Picks reset each PREP; a player who bought nothing has no hero (no default pick). Respawn after death stays free within the round.
+- E and R are disabled in `castInner` (this also removes Plant Charge / Smoke Bomb, Charge, Meteor, Arrow Rain).
+- Stats cut to soldier level: HP 160/95/90/90 (knight/archer/mage/thief, vs swordsman 120, archer 70), no armour, speed ≈ 3.3–3.6, basic attacks 6–15 dmg, Q damage lowered, regen kept (AI heroes need it to leave Retreat), player/AI damage multipliers 1.
+- This overrides the hero intent in SIEGE_game_design.md / TECH_PLAN §7 at the user's explicit instruction.

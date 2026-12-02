@@ -440,6 +440,8 @@ export function castHeroAbility(world: World, h: HeroEntity, slot: Slot, aim: Ve
 }
 
 function castInner(world: World, h: HeroEntity, slot: Slot, aim: Vec3): boolean {
+  // Heroes keep only their basic Q ability (user change 2026-12-02); E and R are disabled.
+  if (slot !== 'Q') return false;
   switch (h.heroClass) {
     case 'knight':
       if (slot === 'Q') return shieldBash(world, h);

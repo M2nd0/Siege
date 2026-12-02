@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GLOBAL, HERO, type HeroInput, type PlayerIdx } from '@siege/shared';
+import { GLOBAL, HERO, HERO_CLASS_STATS, type HeroInput, type PlayerIdx } from '@siege/shared';
 import { applyDamage } from '../combat/damage';
 import { heroModeMult } from '../hero/abilities';
 import { heroOf } from '../hero/state';
@@ -35,15 +35,22 @@ describe('hero inputs and hero mode (TECH_PLAN §7.1, §11.5)', () => {
   it('heroes spawn at BATTLE start at their spawn points', () => {
     const m = createMatch({ seed: 5, firstAttacker: 0 });
     m.start();
-    m.applyCommand(0, { t: 'pickHero', heroClass: 'archer' });
+    const gold = m.world.economy.ATT.gold;
+    expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'archer' }).ok).toBe(true);
+    expect(m.world.economy.ATT.gold).toBe(gold - HERO.cost);
+    // Switching class in the same PREP is free.
+    expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'knight' }).ok).toBe(true);
+    expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'archer' }).ok).toBe(true);
+    expect(m.world.economy.ATT.gold).toBe(gold - HERO.cost);
     m.applyCommand(0, { t: 'ready' });
     m.applyCommand(1, { t: 'ready' });
     steps(m, secondsToTicks(GLOBAL.countdownSeconds) + 1);
     expect(m.phase).toBe('BATTLE');
     const a = heroOf(m.world, 0)!;
-    const d = heroOf(m.world, 1)!;
+    const d = heroOf(m.world, 1);
     expect(a).toMatchObject({ heroClass: 'archer', side: 'ATT', pos: { x: 240, z: 128 } });
-    expect(d).toMatchObject({ heroClass: 'knight', side: 'DEF', pos: { x: 112, z: 122 } });
+    // P1 bought no hero.
+    expect(d).toBeFalsy();
   });
 
   it('applies queued inputs at 60 Hz in seq order and acknowledges them', () => {
@@ -54,11 +61,11 @@ describe('hero inputs and hero mode (TECH_PLAN §7.1, §11.5)', () => {
     m.applyHeroInputs(ATT, [fwd(1), fwd(2), fwd(3)]);
     m.step();
     expect(m.heroAck(ATT)).toBe(3);
-    expect(h.pos.z - z0).toBeCloseTo(3 * HERO.inputDt * 6.0, 6);
+    expect(h.pos.z - z0).toBeCloseTo(3 * HERO.inputDt * HERO_CLASS_STATS[h.heroClass].speed, 6);
     // Stale and duplicate seqs are dropped.
     m.applyHeroInputs(ATT, [fwd(2), fwd(3)]);
     m.step();
-    expect(h.pos.z - z0).toBeCloseTo(3 * HERO.inputDt * 6.0, 6);
+    expect(h.pos.z - z0).toBeCloseTo(3 * HERO.inputDt * HERO_CLASS_STATS[h.heroClass].speed, 6);
     expect(m.viewFor(ATT).ownHero).toMatchObject({ heroMode: true, ack: 3, alive: true });
   });
 
@@ -114,17 +121,17 @@ describe('hero inputs and hero mode (TECH_PLAN §7.1, §11.5)', () => {
     });
   });
 
-  it('the damage multiplier switches between 1.15 (player) and 0.6 (AI)', () => {
+  it('the damage multiplier follows HERO.playerDamageMult / aiDamageMult', () => {
     const m = battle();
     const h = heroOf(m.world, ATT)!;
-    expect(heroModeMult(h)).toBe(0.6);
+    expect(heroModeMult(h)).toBe(HERO.aiDamageMult);
     m.applyCommand(ATT, { t: 'heroMode', on: true });
-    expect(heroModeMult(h)).toBe(1.15);
+    expect(heroModeMult(h)).toBe(HERO.playerDamageMult);
     steps(m, secondsToTicks(GLOBAL.heroToggleCooldown));
     m.applyCommand(ATT, { t: 'heroMode', on: false });
-    expect(heroModeMult(h)).toBe(1.15);
+    expect(heroModeMult(h)).toBe(HERO.playerDamageMult);
     steps(m, secondsToTicks(GLOBAL.heroExitDelay) + 1);
-    expect(heroModeMult(h)).toBe(0.6);
+    expect(heroModeMult(h)).toBe(HERO.aiDamageMult);
   });
 
   it('entering is denied while the hero is dead; death forces commander mode', () => {
