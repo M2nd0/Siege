@@ -402,3 +402,8 @@ Not tuned against container numbers (software WebGL); measures are standard savi
 - **d) FPS counter** toggle in Settings (`?fps=1` too); `?bench=1` prints one copy-paste line `BENCH gfx=… p95=…ms …` (click copies, also in the console and `window.__bench.line`).
 - **Unit tests:** `perf.test.ts` (presets, probe thresholds, HP bar rule, animation LOD, bench line).
 - **Needs measurement on a real low-end PC: open /?bench=1&gfx=low** (then `gfx=medium`, `gfx=high`) and paste the `BENCH …` line. Also check on that PC: the probe's choice (Settings shows the measured ms), whether the Low look is acceptable at 0.6 scale, and whether the 24 / 18.5 ms thresholds and the LOD distances need adjusting. No tuning attempts were spent.
+
+### Matchmaking "No profile" (2026-12-02)
+
+- **Cause:** the live Worker `siege` has no secrets (checked via Cloudflare API). `SUPABASE_SERVICE_ROLE_KEY` is missing, so `fetchRating` threw, the error was swallowed and the client showed "No profile" (profiles exist in the DB, 3 users / 3 profiles).
+- **Code:** `fetchRating` now throws on a DB error; `MatchmakerDO` rejects with "Server not configured (database access)" and logs the cause. **User action:** `pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY` (the `sb_secret_…` key) in `apps/server`, then redeploy.

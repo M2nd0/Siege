@@ -79,7 +79,13 @@ export class MatchmakerDO extends DurableObject<Env> {
     } catch {
       return this.reject(ws, 'BAD_REQUEST', 'No hello received');
     }
-    const rating = await fetchRating(this.env, id.userId).catch(() => null);
+    let rating: Awaited<ReturnType<typeof fetchRating>>;
+    try {
+      rating = await fetchRating(this.env, id.userId);
+    } catch (e) {
+      console.error('matchmaker: fetchRating failed', e);
+      return this.reject(ws, 'BAD_REQUEST', 'Server not configured (database access)');
+    }
     if (!rating) return this.reject(ws, 'NOT_FOUND', 'No profile');
     const old = this.queue.get(id.userId);
     if (old) {

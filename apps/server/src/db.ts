@@ -22,7 +22,7 @@ export interface PlayerRating {
 
 export async function fetchRating(env: Env, userId: string): Promise<PlayerRating | null> {
   const res = await rest(env, `profiles?id=eq.${encodeURIComponent(userId)}&select=nickname,elo`);
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`profiles HTTP ${res.status}: ${await res.text()}`);
   const rows = (await res.json()) as PlayerRating[];
   return rows[0] ?? null;
 }
