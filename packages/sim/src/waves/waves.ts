@@ -132,7 +132,9 @@ export function buyUnits(
   if (!BUYABLE.includes(type)) return reject('type');
   if (!Number.isInteger(count) || count < 1) return reject('count');
   const t = type as AttUnitType;
-  if (livePop(world) + UNIT_STATS[t].pop > GLOBAL.maxAttackerPop) return reject('pop_limit');
+  if (livePop(world) + UNIT_STATS[t].pop * count > GLOBAL.maxAttackerPop) {
+    return reject('pop_limit');
+  }
   return purchase(world, 'ATT', t, count, buildingId);
 }
 

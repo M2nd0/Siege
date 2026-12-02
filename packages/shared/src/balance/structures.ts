@@ -258,7 +258,7 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
     footprint: [4, 1],
     height: 4,
     gate: true,
-    breachCostFactor: 0.3,
+    breachCostFactor: 0.18,
     upgrades: { reinforce: { cost: 100, toType: null, maxHpBonusFrac: 0.5 } },
   },
   reinforcementGate: {
@@ -275,9 +275,10 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   // ---- map (§6.4) ----
   map_wall: { ...s, hp: 1500, height: 8 },
   map_wall_weak: { ...s, hp: 900, height: 8 },
-  map_gate: { ...s, hp: 8000, height: 8, gate: true, breachCostFactor: 0.3 },
+  // Gate breach factors keep the pre-v1.1 path cost (HP × factor) so units still pick the gate.
+  map_gate: { ...s, hp: 8000, height: 8, gate: true, breachCostFactor: 0.1125 },
   map_inner_wall: { ...s, hp: 2000, height: 10 },
-  map_inner_gate: { ...s, hp: 5000, height: 10, gate: true, breachCostFactor: 0.3 },
+  map_inner_gate: { ...s, hp: 5000, height: 10, gate: true, breachCostFactor: 0.15 },
   core: { ...s, hp: 6000, height: 4 },
   // ---- v1.1 buildings (balance/buildings.ts) ----
   supplyCamp: buildingStats('supplyCamp'),

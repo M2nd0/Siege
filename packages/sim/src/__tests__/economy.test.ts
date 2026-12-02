@@ -19,17 +19,17 @@ describe('economy (TECH_PLAN §5.8, §6.2)', () => {
   it('passive income over 10 s = rate × 10', () => {
     const w = newWorld();
     run(w, secondsToTicks(10));
-    expect(w.economy.ATT.gold).toBe(800 + 10 * 10);
-    expect(w.economy.DEF.gold).toBe(1200 + 3 * 10);
+    expect(w.economy.ATT.gold).toBe(600 + 2 * 10);
+    expect(w.economy.DEF.gold).toBe(900 + 1 * 10);
     expect(Number.isInteger(w.economy.DEF.gold)).toBe(true);
-    expect(w.economy.ATT.earned).toBe(100);
+    expect(w.economy.ATT.earned).toBe(20);
   });
 
   it('pays kill bounties to the killer side: unit 4, troll ×5', () => {
     const w = newWorld();
     const foot = spawnUnit(w, 'footman', 'DEF', 200, 200);
     applyDamage(w, foot, 1000, { id: 0, side: 'ATT', x: 0, z: 0 }, 'melee');
-    expect(w.economy.ATT.gold).toBe(800 + 4);
+    expect(w.economy.ATT.gold).toBe(600 + 4);
     const troll = spawnUnit(w, 'troll', 'ATT', 210, 200);
     applyDamage(w, troll, 5000, { id: 0, side: 'DEF', x: 0, z: 0 }, 'projectile');
     expect(w.economy.DEF.gold).toBe(1200 + 20);
@@ -78,15 +78,15 @@ describe('economy (TECH_PLAN §5.8, §6.2)', () => {
   it('resets per round; the opponent sees the spent fraction in quarters', () => {
     const w = newWorld();
     expect(spentQuarter(w, 'ATT')).toBe(0);
-    spend(w, 'ATT', 300); // 300 / 800 = 0.375
+    spend(w, 'ATT', 225); // 225 / 600 = 0.375
     expect(spentFraction(w, 'ATT')).toBeCloseTo(0.375);
     expect(enemySpentLabel(w, 'DEF')).toBe('25–50 %');
-    run(w, secondsToTicks(20)); // +200 earned → 300 / 1000
+    run(w, secondsToTicks(150)); // +300 earned → 225 / 900
     expect(spentQuarter(w, 'ATT')).toBe(1);
-    spend(w, 'ATT', 500); // 800 / 1000
+    spend(w, 'ATT', 500); // 725 / 900
     expect(spentQuarter(w, 'ATT')).toBe(3);
     resetEconomies(w);
-    expect(w.economy.ATT).toEqual({ gold: 800, incomeAcc: 0, spent: 0, earned: 0 });
-    expect(w.economy.DEF.gold).toBe(1200);
+    expect(w.economy.ATT).toEqual({ gold: 600, incomeAcc: 0, spent: 0, earned: 0 });
+    expect(w.economy.DEF.gold).toBe(900);
   });
 });

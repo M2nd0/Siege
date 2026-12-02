@@ -110,7 +110,7 @@ export function buyGuards(
   if (!GUARD_PHASES.includes(world.phase)) return reject('phase');
   if (!GUARDS.includes(type)) return reject('type');
   if (!Number.isInteger(count) || count < 1) return reject('count');
-  if (liveGuards(world) + 1 > GLOBAL.maxDefenderGuards) return reject('guard_limit');
+  if (liveGuards(world) + count > GLOBAL.maxDefenderGuards) return reject('guard_limit');
   let buildingId: EntityId | 0 = 0;
   if (spawn !== 'core') {
     if (!spawnBuilding(world, 'DEF', spawn)) return reject('spawn');

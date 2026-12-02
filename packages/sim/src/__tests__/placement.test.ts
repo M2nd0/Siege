@@ -119,7 +119,7 @@ describe('sell / move (PREP only)', () => {
 });
 
 describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
-  it('repair heals 10 % maxHp/s for 0.08 gold per HP and is paused 2 s by an enemy hit', () => {
+  it('repair heals 10 % maxHp/s for 0.08 gold per HP and is paused 10 s by an enemy hit', () => {
     const w = newWorld();
     const r = placeStructure(w, 'arrowTower', 85, 100);
     const t = w.entities.get(r.ok ? r.id! : (0 as never)) as StructureEntity;
@@ -129,13 +129,13 @@ describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
     run(w, secondsToTicks(1));
     expect(t.hp).toBeCloseTo(360);
     applyDamage(w, t, 10, { id: 0, side: 'ATT', x: 0, z: 0 }, 'melee');
-    run(w, secondsToTicks(1.9));
+    run(w, secondsToTicks(9.9));
     expect(t.hp).toBeCloseTo(350);
     run(w, secondsToTicks(10));
     expect(t.hp).toBe(600);
     expect(t.repair).toBeNull();
-    // Income during 12.9 s is 3 g/s × 12.9 = 38 (whole gold); repaired 310 HP × 0.08 = 24.8.
-    const income = Math.floor(3 * 12.9 + 1e-9);
+    // Income during 20.9 s is 1 g/s × 20.9 = 20 (whole gold); repaired 310 HP × 0.08 = 24.8.
+    const income = Math.floor(1 * 20.9 + 1e-9);
     expect(g0 + income - w.economy.DEF.gold).toBeGreaterThanOrEqual(24);
     expect(g0 + income - w.economy.DEF.gold).toBeLessThanOrEqual(25);
   });
@@ -168,7 +168,7 @@ describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
     expect(1000 - w.economy.DEF.gold).toBe(30);
   });
 
-  it('rebuild of a map segment: blocked with an ATT unit within 4 m, then 100 g and 5 s', () => {
+  it('rebuild of a map segment: blocked with an ATT unit within 4 m, then 250 g and 12 s', () => {
     const w = newWorld();
     const seg = mapStructure(w, 'outer_north_5');
     destroyStructure(w, seg, 'ATT', 'melee');
@@ -181,7 +181,7 @@ describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
     const g = w.economy.DEF.gold;
     expect(startRebuild(w, seg.id).ok).toBe(true);
     expect(w.economy.DEF.gold).toBe(g - ECONOMY.rebuildWall.cost);
-    run(w, secondsToTicks(4.9));
+    run(w, secondsToTicks(ECONOMY.rebuildWall.seconds - 0.1));
     expect(seg.rubble).toBe(true);
     const ev = run(w, secondsToTicks(0.2));
     expect(ev.some((e) => e.t === 'rebuilt' && e.id === seg.id)).toBe(true);

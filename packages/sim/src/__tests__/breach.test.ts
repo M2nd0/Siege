@@ -9,14 +9,14 @@ import { mapStructure, newWorld, run, tracePath } from './helpers';
 
 describe('breach cost factor and ram gate targeting', () => {
   it('gates use breachCostFactor 0.3, walls and other structures 1.0', () => {
-    expect(STRUCTURE_STATS.map_gate.breachCostFactor).toBe(0.3);
-    expect(STRUCTURE_STATS.map_inner_gate.breachCostFactor).toBe(0.3);
-    expect(STRUCTURE_STATS.gate.breachCostFactor).toBe(0.3);
+    expect(STRUCTURE_STATS.map_gate.breachCostFactor * STRUCTURE_STATS.map_gate.hp).toBeCloseTo(900);
+    expect(STRUCTURE_STATS.map_inner_gate.breachCostFactor * 5000).toBeCloseTo(750);
+    expect(STRUCTURE_STATS.gate.breachCostFactor * 2500).toBeCloseTo(450);
     expect(STRUCTURE_STATS.map_wall.breachCostFactor).toBe(1);
     expect(STRUCTURE_STATS.stoneWall.breachCostFactor).toBe(1);
     const w = newWorld();
     const gate = mapStructure(w, 'outer_gate');
-    expect(w.nav.entryCost(gate.cells[0]!, 'ATT')).toBeCloseTo(1 + (3000 / 150) * 0.3);
+    expect(w.nav.entryCost(gate.cells[0]!, 'ATT')).toBeCloseTo(1 + (8000 / 150) * 0.1125);
     const wall = mapStructure(w, 'outer_east_8');
     expect(w.nav.entryCost(wall.cells[0]!, 'ATT')).toBeCloseTo(1 + 1500 / 150);
   });

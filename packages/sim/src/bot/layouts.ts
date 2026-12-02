@@ -36,7 +36,6 @@ export const LAYOUTS: Record<'A' | 'B' | 'C', readonly LayoutItem[]> = {
     it('magicTower', 77, 126),
     it('listeningPost', 112, 152),
     it('spikes', 160, 127),
-    it('trapdoor', 76, 120),
   ],
 };
 

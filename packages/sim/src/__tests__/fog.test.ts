@@ -170,8 +170,8 @@ describe('fog of war and viewFor (TECH_PLAN §5.10)', () => {
     expect(av.fog).toEqual(m.world.vis.vis.ATT);
     expect(dv.fog).toEqual(m.world.vis.vis.DEF);
     expect(av.fogDim * av.fogDim).toBe(av.fog.length);
-    expect(av.gold).toBe(800);
-    expect(dv.gold).toBe(1200);
+    expect(av.gold).toBe(600);
+    expect(dv.gold).toBe(900);
     expect(av.abilities).not.toBeNull();
     expect(dv.abilities).toBeNull();
   });

@@ -32,9 +32,9 @@ describe('balance config (TECH_PLAN §6)', () => {
 
   it('contains every value from §6.1 and §6.2', () => {
     expect([GLOBAL.prepSeconds, GLOBAL.battleSeconds, GLOBAL.overtimeSeconds]).toEqual([
-      45, 360, 30,
+      90, 600, 30,
     ]);
-    expect(GLOBAL.breachBonusSeconds).toBe(180);
+    expect(GLOBAL.breachBonusSeconds).toBe(120);
     expect(ECONOMY.defKillBounty).toEqual({ every: 8, gold: 25 });
     expect([GLOBAL.waveSendCooldown, GLOBAL.maxWaveSize, GLOBAL.maxAttackerPop]).toEqual([
       8, 24, 140,

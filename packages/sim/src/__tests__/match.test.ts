@@ -36,13 +36,13 @@ function newMatch(): Match {
 }
 
 describe('match flow (TECH_PLAN §5.11)', () => {
-  it('runs PREP 45 s → COUNTDOWN 3 s → BATTLE 360 s → ROUND_END 6 s with the right durations', () => {
+  it('runs PREP 90 s → COUNTDOWN 3 s → BATTLE 600 s → ROUND_END 6 s with the right durations', () => {
     const m = newMatch();
     expect(m.phase).toBe('PREP');
     const seen: [Phase, number][] = [];
     let last = m.phase;
     let since = 0;
-    for (let i = 0; i < secondsToTicks(45 + 3 + 360 + 6) + 5 && m.round === 1; i++) {
+    for (let i = 0; i < secondsToTicks(90 + 3 + 600 + 6) + 5 && m.round === 1; i++) {
       m.step();
       since++;
       if (m.phase !== last) {
@@ -157,8 +157,8 @@ describe('match flow (TECH_PLAN §5.11)', () => {
     );
     expect(getCore(w).hp).toBe(getCore(w).maxHp);
     expect(Math.min(...w.entities.keys())).toBeGreaterThan(maxId);
-    expect(w.economy.ATT.gold).toBe(800);
-    expect(w.economy.DEF.gold).toBe(1200);
+    expect(w.economy.ATT.gold).toBe(600);
+    expect(w.economy.DEF.gold).toBe(900);
     expect(w.waves.templates[0][0]).toEqual(tpl);
     expect(m.sideOf(0)).toBe('DEF');
   });

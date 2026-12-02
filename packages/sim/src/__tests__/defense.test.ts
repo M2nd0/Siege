@@ -173,7 +173,7 @@ describe('defender structures and guards (TECH_PLAN §5.5, §6.4)', () => {
     expect(w.nav.isOpen(node, 'DEF')).toBe(true);
     expect(w.nav.isOpen(node, 'ATT')).toBe(false);
     expect(upgradeStructure(w, g.id, 'reinforce').ok).toBe(true);
-    expect(g.maxHp).toBe(2250);
+    expect(g.maxHp).toBe(3750);
     expect(g.invested).toBe(250);
   });
 

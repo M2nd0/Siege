@@ -96,7 +96,7 @@ describe('structures', () => {
 
   it('map structures start with the HP from the balance table', () => {
     const w = newWorld();
-    expect(mapStructure(w, 'outer_gate').hp).toBe(3000);
+    expect(mapStructure(w, 'outer_gate').hp).toBe(8000);
     expect(mapStructure(w, 'outer_west_10').hp).toBe(900);
     expect(mapStructure(w, 'outer_north_0').hp).toBe(1500);
     expect(mapStructure(w, 'inner_gate').hp).toBe(2500);
