@@ -119,14 +119,17 @@ describe('sell / move (PREP only)', () => {
 });
 
 describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
-  it('repair heals 10 % maxHp/s for 0.08 gold per HP and is paused 10 s by an enemy hit', () => {
+  it('repair heals 10 % maxHp/s for 0.08 gold per HP and waits 10 s after an enemy hit', () => {
     const w = newWorld();
     const r = placeStructure(w, 'arrowTower', 85, 100);
     const t = w.entities.get(r.ok ? r.id! : (0 as never)) as StructureEntity;
     applyDamage(w, t, 300, { id: 0, side: 'ATT', x: 0, z: 0 }, 'melee');
     const g0 = w.economy.DEF.gold;
     expect(startRepair(w, t.id).ok).toBe(true);
-    run(w, secondsToTicks(1));
+    // v1.1 §6: blocked while hit within the last 10 s.
+    run(w, secondsToTicks(9.9));
+    expect(t.hp).toBe(300);
+    run(w, secondsToTicks(1.1));
     expect(t.hp).toBeCloseTo(360);
     applyDamage(w, t, 10, { id: 0, side: 'ATT', x: 0, z: 0 }, 'melee');
     run(w, secondsToTicks(9.9));
@@ -134,8 +137,8 @@ describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
     run(w, secondsToTicks(10));
     expect(t.hp).toBe(600);
     expect(t.repair).toBeNull();
-    // Income during 20.9 s is 1 g/s × 20.9 = 20 (whole gold); repaired 310 HP × 0.08 = 24.8.
-    const income = Math.floor(1 * 20.9 + 1e-9);
+    // Income during 30.9 s is 1 g/s (whole gold); repaired 310 HP × 0.08 = 24.8.
+    const income = Math.floor(1 * 30.9 + 1e-9);
     expect(g0 + income - w.economy.DEF.gold).toBeGreaterThanOrEqual(24);
     expect(g0 + income - w.economy.DEF.gold).toBeLessThanOrEqual(25);
   });
@@ -145,6 +148,7 @@ describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
     const r = placeStructure(w, 'stoneWall', 85, 100);
     const s = w.entities.get(r.ok ? r.id! : (0 as never)) as StructureEntity;
     applyDamage(w, s, 900, { id: 0, side: 'ATT', x: 0, z: 0 }, 'melee');
+    s.lastHitTick = -1e9; // not under attack any more
     w.economy.DEF.gold = 2;
     startRepair(w, s.id);
     run(w, secondsToTicks(5));

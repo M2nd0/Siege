@@ -35,10 +35,9 @@ export function SelectionPanel() {
       built && st ? (Object.entries(st.upgrades) as [UpgradeId, { cost: number }][]) : [];
     // Applied upgrades: the type changed (wood → stone) or maxHp grew (gate reinforcement).
     const applied = (u: UpgradeId): boolean => u === 'reinforce' && s.maxHp > (st?.hp ?? 0);
-    const rebuildCost =
-      s.type === 'map_gate' || s.type === 'map_inner_gate'
-        ? ECONOMY.rebuildGate.cost
-        : ECONOMY.rebuildWall.cost;
+    // v1.1 §6: destroyed gates are not rebuilt; `rebuild` places a barricade in the gap.
+    const gateGap = s.type === 'map_gate' || s.type === 'map_inner_gate';
+    const rebuildCost = gateGap ? ECONOMY.barricade.cost : ECONOMY.rebuildWall.cost;
     return (
       <div className="ui-panel hud-selpanel" data-testid="selection-panel">
         <div className="hud-ptitle">
@@ -65,7 +64,7 @@ export function SelectionPanel() {
                 disabled={h.phase === 'OVERTIME'}
                 onClick={() => c.rebuild(id)}
               >
-                Rebuild <small>{rebuildCost} g</small>
+                {gateGap ? 'Barricade' : 'Rebuild'} <small>{rebuildCost} g</small>
               </Btn>
             )}
             {upgrades

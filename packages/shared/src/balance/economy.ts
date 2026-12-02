@@ -50,9 +50,9 @@ export const ECONOMY = {
   /** Core repair (§6.2). */
   coreRepairCostPerHp: 0.25,
   coreRepairHpPerSec: 60,
-  /** Rebuild of destroyed map segments: gold and seconds. */
+  /** Rebuild of destroyed outer/inner wall segments: gold and seconds (v1.1 §6). Destroyed main
+   * and inner gates are never rebuilt; `rebuild` on their rubble places a barricade instead. */
   rebuildWall: { cost: 250, seconds: 12 },
-  rebuildGate: { cost: 250, seconds: 8 },
   /** Rebuild is blocked while an ATT unit is within this distance (m). */
   rebuildBlockRadius: 4,
   /** Selling in PREP refunds this fraction of everything invested. */
@@ -80,6 +80,7 @@ export const STRUCTURE_BOUNTY_CLASS: Record<StructureType, StructureBountyClass>
   map_inner_wall: 'wall',
   map_inner_gate: 'gate',
   core: 'none',
+  barricade: 'wall',
   // v1.1 buildings pay `economyBuildingBounty` / `attBuildingBounty` instead.
   supplyCamp: 'none',
   lumberCamp: 'none',

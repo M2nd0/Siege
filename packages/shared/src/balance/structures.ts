@@ -7,6 +7,7 @@ import type {
 } from '../entityTypes';
 import { Zone } from '../maps/types';
 import { BUILDINGS } from './buildings';
+import { ECONOMY } from './economy';
 import type { BuildingType } from '../entityTypes';
 
 /** Status applied by a hit (magic tower slow + weaken). */
@@ -280,6 +281,8 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   map_inner_wall: { ...s, hp: 2000, height: 10 },
   map_inner_gate: { ...s, hp: 5000, height: 10, gate: true, breachCostFactor: 0.15 },
   core: { ...s, hp: 6000, height: 4 },
+  // v1.1 §6: fills the gap of a destroyed main / inner gate; footprint = the gate's cells.
+  barricade: { ...s, hp: ECONOMY.barricade.hp, cost: ECONOMY.barricade.cost, height: 3 },
   // ---- v1.1 buildings (balance/buildings.ts) ----
   supplyCamp: buildingStats('supplyCamp'),
   lumberCamp: buildingStats('lumberCamp'),

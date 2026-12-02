@@ -44,7 +44,8 @@ describe('balance config (TECH_PLAN §6)', () => {
     expect(ECONOMY.startBudget).toEqual({ ATT: 600, DEF: 900 });
     expect(ECONOMY.passiveIncome).toEqual({ ATT: 2, DEF: 1 });
     expect(ECONOMY.structureBounty).toMatchObject({ wall: 15, tower: 40, gate: 60 });
-    expect(ECONOMY.rebuildGate).toEqual({ cost: 250, seconds: 8 });
+    expect(ECONOMY.rebuildWall).toEqual({ cost: 250, seconds: 12 });
+    expect(ECONOMY.barricade).toEqual({ hp: 1200, cost: 200, seconds: 8 });
   });
 
   it('has stats for every unit and built structure type', () => {

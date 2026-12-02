@@ -205,7 +205,7 @@ export class DefBrain implements Brain {
       if (ctx.tick - (this.lastRebuild.get(s.id) ?? -1e9) < secondsToTicks(10)) continue;
       const cost =
         s.type === 'map_gate' || s.type === 'map_inner_gate'
-          ? ECONOMY.rebuildGate.cost
+          ? ECONOMY.barricade.cost
           : ECONOMY.rebuildWall.cost;
       if (v.gold < cost) continue;
       if (foes.some((e) => dist(e, s) <= BOT.rebuildClearRadius)) continue;

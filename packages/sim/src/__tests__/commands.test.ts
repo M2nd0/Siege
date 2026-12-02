@@ -188,7 +188,8 @@ const CASES: Record<CommandType, Case> = {
     gold: true,
     cmd: (m) => {
       const seg = mapStructure(m.world, 'outer_north_5');
-      applyDamage(m.world, seg, 300, hit, 'melee');
+      // Below the 60 % battle repair cap (v1.1 §6).
+      applyDamage(m.world, seg, 900, hit, 'melee');
       return { t: 'repair', id: seg.id };
     },
   },
@@ -381,7 +382,7 @@ describe('command layer (TECH_PLAN §5.9)', () => {
       reason: 'full',
     });
     const seg = mapStructure(m.world, 'outer_north_5') as StructureEntity;
-    applyDamage(m.world, seg, 100, hit, 'melee');
+    applyDamage(m.world, seg, 900, hit, 'melee');
     expect(m.applyCommand(DEF, { t: 'wheel', option: 'repairWeakestWall' }).ok).toBe(true);
     expect(seg.repair).not.toBeNull();
   });

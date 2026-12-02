@@ -25,7 +25,13 @@ const KINDS: readonly ViewKind[] = ['Unit', 'Hero', 'Structure', 'Projectile', '
 const TYPE_TABLE: Record<ViewKind, readonly ViewEntityType[]> = {
   Unit: UNIT_TYPES,
   Hero: HERO_CLASSES,
-  Structure: [...BUILT_STRUCTURE_TYPES, ...MAP_STRUCTURE_TYPES, 'ladder', ...BUILDING_TYPES],
+  Structure: [
+    ...BUILT_STRUCTURE_TYPES,
+    ...MAP_STRUCTURE_TYPES,
+    'ladder',
+    ...BUILDING_TYPES,
+    'barricade',
+  ],
   Projectile: ['arrow', 'bolt', 'stone', 'magic'],
   AreaEffect: ['fireRain', 'oil', 'arrowRain', 'meteor', 'charge'],
 };

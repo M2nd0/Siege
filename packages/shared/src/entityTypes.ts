@@ -51,6 +51,9 @@ export type MapStructureType = (typeof MAP_STRUCTURE_TYPES)[number];
 /** Attacker-owned structures. */
 export type AttStructureType = 'ladder';
 
+/** Barricade in the gap of a destroyed main / inner gate (v1.1 §6). */
+export type BarricadeType = 'barricade';
+
 /** Economy buildings (v1.1 §3.2): gold income, count limit, diminishing returns. */
 export const ECONOMY_BUILDING_TYPES = ['supplyCamp', 'lumberCamp', 'treasury', 'market'] as const;
 export type EconomyBuildingType = (typeof ECONOMY_BUILDING_TYPES)[number];
@@ -83,7 +86,8 @@ export const isBuildingType = (t: string): t is BuildingType => BUILDING_SET.has
 /** Everything a `place` command can name. */
 export type PlaceableType = BuiltStructureType | BuildingType;
 
-export type StructureType = BuiltStructureType | MapStructureType | AttStructureType | BuildingType;
+export type StructureType =
+  BuiltStructureType | MapStructureType | AttStructureType | BarricadeType | BuildingType;
 
 export type ProjectileType = 'arrow' | 'bolt' | 'stone' | 'magic';
 
