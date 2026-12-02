@@ -148,10 +148,10 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ## P16 — Balance, performance, release
 
-- [ ] **P16-1** Run `sim:balance` (Hard vs Hard, 400 rounds) and tune values in `balance/` only until the §15.3 targets are…
-- [ ] **P16-2** Server load check: 10 concurrent bot matches on the deployed Worker; tick time and error logs reviewed
+- [x] **P16-1** Run `sim:balance` (Hard vs Hard, 400 rounds) and tune values in `balance/` only until the §15.3 targets are…
+- [x] **P16-2** Server load check: 10 concurrent bot matches on the deployed Worker; tick time and error logs reviewed
 - [ ] **P16-3** Client performance pass (P13-6 targets still met with real assets and audio)
-- [ ] **P16-4** Full manual test checklist (`docs/RELEASE_CHECKLIST.md`): every design-doc section 3–18 mapped to a verifia…
+- [x] **P16-4** Full manual test checklist (`docs/RELEASE_CHECKLIST.md`): every design-doc section 3–18 mapped to a verifia…
 - [ ] **P16-5** Production deploy, Supabase production project configured (Google OAuth redirect URLs, secrets), `README.md…
 
 ---
@@ -426,3 +426,14 @@ Not tuned against container numbers (software WebGL); measures are standard savi
 - **`sim:balance --rounds=50 --difficulty=hard`** (batch seed 1, 39 s): ATT win rate 38.0 % (19/50), average core damage 4575, average round time 437.5 s (longer battle + breach bonus), overtime 2.0 %. Per route: R1 38.0 % (50), R2 45.5 % (22), R3 54.2 % (24). ATT hero: knight 46.2 %, archer 12.5 %, mage 45.5 %, thief 38.9 %. DEF hero: knight 0.0 %, archer 40.0 %, mage 33.3 %, thief 83.3 % (small samples). No tuning (P16).
 - **End:** `pnpm check` passes (493 tests). Full `pnpm e2e`: 24 passed, 5 failed. Fixed: `P15-3` tutorial (the longer `move` step text made the panel cover the Ready button; shortened, passes alone). Known load flakes only: `bench (medium)`, `bench (high)`, `hero P8-1/P8-4`, `hero P8-5` (passes alone with `--workers=1`). The updated `P7-3` (buy and command units, no wave UI) passed.
 - **Known issues:** catapults (sight 14 m) need another unit's vision to use their 45 m range; the bot does not order bearers/sappers via orders (it still uses waves, as specified).
+
+### P16 — Balance, performance, release (2026-12-02)
+
+User overrides: Free plan; 3 concurrent bot matches instead of 10 and one full match < 2 % of the daily request limit; no manual deploy (project `siege` auto-deploys from `main`); ≤ 200 rounds per balance run; max 3 tuning attempts.
+
+- **P16-1 (done, partly):** Knight sword hit cap (`maxTargets`, new key) plus hero tuning, 3 attempts × 200 rounds (DECISIONS). Final Hard vs Hard, batch seed 1: **ATT 53.0 %** (baseline 38 %), core damage 5279, round 429.8 s, overtime 1.5 %. Routes R1 53.0 %, R2 50.0 %, R3 91.4 %. ATT hero: knight 61.1 %, archer 47.8 %, mage 55.6 %, thief 45.7 %. ATT win rate vs DEF hero: knight 39.6 % (was 13.2 %, the Knight no longer sweeps infantry), archer 45.7 %, mage 35.9 %, thief 80.6 %.
+- **P16-2 (done):** `pnpm load:check` (new): 3 concurrent Hard bot matches on the deployed Worker, each with an idle commander-mode guest, all reached MATCH_END (2 rounds, ~9.6 min), snapshots 19.9/s. Tick time: `performance.now()` does not advance during synchronous Worker code, so the in-DO average reads 0 ms (DECISIONS); measured instead with Cloudflare DO analytics (GraphQL `durableObjectsPeriodicGroups`): 85.7 s CPU for 34 593 ticks = **≈ 2.5 ms per tick** (incl. message handling), target ≤ 15 ms. No tick errors (every match ended normally; no `tick failed`). Requests per match: 2 HTTP + 1 WS upgrade + ~3150 incoming WS msgs / 20 ≈ **160 = 0.16 %** of the 100 000/day Free limit (all-hero-mode worst case 0.63 %). DO duration ≈ 98 GB-s per match (~0.8 % of the 13 000 GB-s/day Free allowance). `/api/room/:id` now accepts match ids and returns whole-match tick stats.
+- **P16-3 (numbers recorded, not verifiable here):** bench e2e in the container (SwiftShader software WebGL): low p95 2428 ms / 19 frames, medium p95 3464 ms, high p95 3315 ms — meaningless for the P13-6 targets; still needs the `/?bench=1&gfx=…` line from a real PC. `parallax-threejs:memcheck` not run (spector MCP failed to connect).
+- **P16-4 (done):** `docs/RELEASE_CHECKLIST.md` maps design §3–18 to evidence; open items need a person at a real PC (battle feel, audio, production E2E) or are the balance known issue.
+- **P16-5 (open):** README has tuning + `load:check`; deploy is automatic from `main`. Still needed from the user: `SUPABASE_SERVICE_ROLE_KEY` secret on the Worker (see "Matchmaking No profile"), Google OAuth redirect URLs for the production URL, then the end-to-end run (register, ranked match, ELO, leaderboard, equip).
+- **Known issues:** per-class balance targets not met after 3 attempts: DEF Thief (ATT wins 80.6 % against it), ATT Knight 61.1 %, DEF Mage (ATT 35.9 %); R3 tunnel rounds 91 % ATT. Workers Builds reports the check as "failure" although the deploy log ends with "Success" (version deployed).

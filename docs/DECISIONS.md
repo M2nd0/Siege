@@ -283,9 +283,16 @@ No tuning against container numbers (software WebGL); only well-known savings, a
 - **Line of sight.** Units: auto-acquisition (enemy units, heroes, aggro structures, catapult structure scan, obstruction) and every shot/wind-up start require the target to be visible to the unit's side (`seenBySide`: units/heroes by their position; structures by any footprint cell, and known to ATT). An auto target that leaves vision is dropped; a commander `attackTarget` is kept while unseen so the unit walks to it, but it fires only once it sees it (orders can only be given on visible targets anyway). Towers check DEF visibility of the target. AI heroes already used side vision (`canSee`) for auto targets. Melee wind-ups already started are not cancelled. Consequence: catapults (sight 14 m, range 45 m) need another unit's vision to fire at long range; tests that relied on long-range shots got a spotter unit. Balance effects are for P16.
 
 ## P16-1 balance tuning (2026-12-02)
+
 Baseline (rule change, 50 rounds): ATT 38 %. Three tuning attempts at 200 rounds each (user cap), Hard vs Hard, batch seed 1:
+
 1. Knight sword hit cap `maxTargets: 3` (nearest first, new balance key): ATT 43.5 %; DEF Knight still 13.2 %, DEF Mage 20.5 %.
 2. Sword cap 2 and damage 45 → 40, Mage fireball 90 → 75, Thief dagger 35 → 40: ATT 53.5 %; DEF Knight 41.5 %.
 3. (kept) Fireball 75 → 65, Thief hp 420 → 480, Knight charge structure damage 600 → 500: **ATT 53.0 %** (106/200), core damage 5279, round 429.8 s, overtime 1.5 %.
-Per-class targets are not all met after the 3-attempt cap (logged in PROGRESS known issues). These deviate from the §7.2 numbers; the design doc gives no exact values, so the intent is unchanged.
-The `Hard vs Hard runs to MATCH_END` test now expects ≥ 2 rounds: with `winLead` 2 a 2–0 match ends after two rounds.
+   Per-class targets are not all met after the 3-attempt cap (logged in PROGRESS known issues). These deviate from the §7.2 numbers; the design doc gives no exact values, so the intent is unchanged.
+   The `Hard vs Hard runs to MATCH_END` test now expects ≥ 2 rounds: with `winLead` 2 a 2–0 match ends after two rounds.
+
+## P16-2 load check (2026-12-02)
+
+- `performance.now()` in Workers is frozen during synchronous execution (timing side-channel protection), so the MatchDO tick timer only measures I/O gaps (0 ms). The tick-time DoD is measured from Cloudflare's DO analytics (`cpuTime` / ticks) instead; the in-DO stats stay for local `wrangler dev`.
+- Request cost uses Cloudflare's billing rule that incoming WebSocket messages count 20:1 as requests; outgoing messages are free.
