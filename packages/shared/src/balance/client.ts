@@ -96,6 +96,7 @@ export const GFX = {
     debrisCap: 30,
     treeDensity: 0.5,
     renderScale: 0.6,
+    lowTextures: true,
     antialias: false,
     particleCap: 500,
     /** Share of particle emits that are kept (0..1). */
@@ -116,6 +117,7 @@ export const GFX = {
     debrisCap: 100,
     treeDensity: 1,
     renderScale: 1,
+    lowTextures: false,
     antialias: true,
     particleCap: 3000,
     particleDensity: 1,
@@ -131,6 +133,7 @@ export const GFX = {
     debrisCap: 150,
     treeDensity: 1,
     renderScale: 1,
+    lowTextures: false,
     antialias: true,
     particleCap: 5000,
     particleDensity: 1,
@@ -148,6 +151,8 @@ export const GFX = {
     debrisCap: number;
     treeDensity: number;
     renderScale: number;
+    /** Tiling world textures at 512 px instead of 1024 px. */
+    lowTextures: boolean;
     antialias: boolean;
     particleCap: number;
     particleDensity: number;

@@ -14,6 +14,7 @@ import {
   type Texture,
 } from 'three';
 import { buildTerrainTexture, TERRAIN_TILE } from './terrainTexture';
+import { worldTexture } from '../worldTextures';
 import { CellFlag, createRng, distPointPolyline, ROUTE_IDS, type BuiltMap } from '@siege/shared';
 
 const COL = {
@@ -52,6 +53,7 @@ export function buildTerrain(map: BuiltMap): {
   const pos = new Float32Array(V * V * 3);
   const col = new Float32Array(V * V * 3);
   const uv = new Float32Array(V * V * 2);
+  const splat = new Float32Array(V * V * 4);
   const roads = roadMask(map);
   const rng = createRng(0x5eed);
   const c = new Color();
@@ -90,13 +92,19 @@ export function buildTerrain(map: BuiltMap): {
         road = Math.max(road, roads[cz * N + cx]!);
       }
       const slope = Math.abs(h(x + 1, z) - h(x - 1, z)) + Math.abs(h(x, z + 1) - h(x, z - 1));
-      c.copy(COL.grass).lerp(COL.grassDry, rng.next() * 0.35);
-      if (forest) c.lerp(COL.forest, (forest / 4) * 0.6);
-      if (deploy) c.lerp(COL.deploy, (deploy / 4) * 0.5);
-      if (inside) c.lerp(COL.court, inside / 4);
-      if (road > 0) c.lerp(COL.road, road * 0.85);
-      if (slope > 0.9) c.lerp(COL.rock, Math.min(1, (slope - 0.9) / 1.2));
-      if (moat) c.lerp(COL.mud, moat / 4);
+      // Splat weights (texture layers): dirt road, mud, rock, cobbled courtyard; grass = rest.
+      const wRock = slope > 0.9 ? Math.min(1, (slope - 0.9) / 1.2) : 0;
+      const wMud = moat / 4;
+      const wCourt = inside / 4;
+      const wRoad = road * 0.9;
+      splat[i * 4] = wRoad * (1 - wMud);
+      splat[i * 4 + 1] = wMud;
+      splat[i * 4 + 2] = wRock * (1 - wMud);
+      splat[i * 4 + 3] = wCourt * (1 - wRoad) * (1 - wMud);
+      // Vertex colour: a tint over the textures (forest floor darker, dry patches, deploy zone).
+      c.setRGB(1, 1, 1).lerp(COL.grassDry, rng.next() * 0.15);
+      if (forest) c.lerp(COL.forest, (forest / 4) * 0.45);
+      if (deploy) c.lerp(COL.deploy, (deploy / 4) * 0.2);
       const n = 0.92 + rng.next() * 0.12;
       col[i * 3] = c.r * n;
       col[i * 3 + 1] = c.g * n;
@@ -123,6 +131,7 @@ export function buildTerrain(map: BuiltMap): {
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('color', new BufferAttribute(col, 3));
   g.setAttribute('uv', new BufferAttribute(uv, 2));
+  g.setAttribute('splat', new BufferAttribute(splat, 4));
   g.setIndex(new BufferAttribute(idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
@@ -133,6 +142,7 @@ export function buildTerrain(map: BuiltMap): {
     roughness: 0.95,
     metalness: 0,
   });
+  splatMaterial(m);
   const mesh = new Mesh(g, m);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';
@@ -154,11 +164,66 @@ export function buildMoatWater(map: BuiltMap, material: Material): Mesh {
 }
 
 export function waterMaterial(): MeshStandardMaterial {
+  const n = worldTexture('water_normal');
+  n.repeat.set(24, 24);
   return new MeshStandardMaterial({
+    normalMap: n,
     color: 0x2d5a6a,
     roughness: 0.15,
     metalness: 0.2,
     transparent: true,
     opacity: 0.82,
   });
+}
+
+/** World metres per repeat of the terrain layers. */
+const LAYER_TILE = 6;
+
+/** Texture splat (grass, dirt, mud, rock, cobble; ambientCG CC0) driven by the `splat` attribute. */
+function splatMaterial(m: MeshStandardMaterial): void {
+  const tex = {
+    uGrass: worldTexture('grass'),
+    uDirt: worldTexture('dirt'),
+    uMud: worldTexture('mud'),
+    uRock: worldTexture('rock'),
+    uCobble: worldTexture('cobble'),
+  };
+  m.onBeforeCompile = (shader) => {
+    for (const [k, t] of Object.entries(tex)) shader.uniforms[k] = { value: t };
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vGround;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvSplat = splat;\nvGround = position.xz;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec4 vSplat;
+        varying vec2 vGround;
+        uniform sampler2D uGrass, uDirt, uMud, uRock, uCobble;`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `{
+          vec2 g = vGround / ${LAYER_TILE.toFixed(1)};
+          // Detail noise (the old procedural texture) breaks up the tiling.
+          float detail = texture2D(map, vMapUv * 0.37).r * 1.15;
+          vec4 w = clamp(vSplat, 0.0, 1.0);
+          float wg = clamp(1.0 - w.x - w.y - w.z - w.w, 0.0, 1.0);
+          vec3 c = texture2D(uGrass, g).rgb * wg
+            + texture2D(uDirt, g * 0.8).rgb * w.x
+            + texture2D(uMud, g * 0.7).rgb * w.y
+            + texture2D(uRock, g * 0.5).rgb * w.z
+            + texture2D(uCobble, g * 0.9).rgb * vec3(0.72, 0.68, 0.62) * w.w;
+          c /= max(wg + w.x + w.y + w.z + w.w, 1e-3);
+          diffuseColor.rgb *= c * detail;
+        }`,
+      );
+  };
+  m.customProgramCacheKey = () => 'splat';
 }

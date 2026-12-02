@@ -1,6 +1,8 @@
 /** Asset budgets (TECH_PLAN §14.1, §14.4). These are asset limits, not gameplay values. */
 export const TOTAL_BYTES_BUDGET = 25 * 1024 * 1024;
 export const TEXTURE_MAX_PX = 1024;
+/** Tiling textures for the Low graphics preset. */
+export const TEXTURE_LOW_PX = 512;
 
 /** Triangle budget for an asset ID (visible set: one damage stage / door state at a time). */
 export function triBudget(id: string): number {

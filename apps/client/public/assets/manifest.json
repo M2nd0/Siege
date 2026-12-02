@@ -1,5 +1,5 @@
 {
- "totalBytes": 4615184,
+ "totalBytes": 7129368,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -151,7 +151,7 @@
    "file": "models/hero.archer.glb",
    "source": "pack",
    "tris": 7194,
-   "bytes": 338300,
+   "bytes": 365392,
    "clips": [
     "idle",
     "hit",
@@ -204,7 +204,7 @@
    "file": "models/hero.knight.glb",
    "source": "pack",
    "tris": 6212,
-   "bytes": 294948,
+   "bytes": 321588,
    "clips": [
     "idle",
     "hit",
@@ -257,7 +257,7 @@
    "file": "models/hero.mage.glb",
    "source": "pack",
    "tris": 7108,
-   "bytes": 307720,
+   "bytes": 335848,
    "clips": [
     "idle",
     "hit",
@@ -310,7 +310,7 @@
    "file": "models/hero.thief.glb",
    "source": "pack",
    "tris": 7529,
-   "bytes": 300424,
+   "bytes": 329280,
    "clips": [
     "idle",
     "hit",
@@ -773,7 +773,7 @@
    "file": "models/unit.archer.glb",
    "source": "pack",
    "tris": 2562,
-   "bytes": 284196,
+   "bytes": 340124,
    "clips": [
     "idle",
     "hit",
@@ -825,7 +825,7 @@
    "file": "models/unit.catapult.glb",
    "source": "pack",
    "tris": 928,
-   "bytes": 30248,
+   "bytes": 33836,
    "clips": [],
    "nodes": [
     "siege-catapult",
@@ -842,7 +842,7 @@
    "file": "models/unit.crossbowman.glb",
    "source": "pack",
    "tris": 2729,
-   "bytes": 286208,
+   "bytes": 342136,
    "clips": [
     "idle",
     "hit",
@@ -895,7 +895,7 @@
    "file": "models/unit.footman.glb",
    "source": "pack",
    "tris": 2579,
-   "bytes": 246856,
+   "bytes": 273504,
    "clips": [
     "idle",
     "hit",
@@ -949,7 +949,7 @@
    "file": "models/unit.ladderBearer.glb",
    "source": "pack",
    "tris": 2726,
-   "bytes": 272112,
+   "bytes": 300124,
    "clips": [
     "idle",
     "hit",
@@ -1001,7 +1001,7 @@
    "file": "models/unit.priest.glb",
    "source": "pack",
    "tris": 2794,
-   "bytes": 267444,
+   "bytes": 295856,
    "clips": [
     "idle",
     "hit",
@@ -1053,7 +1053,7 @@
    "file": "models/unit.ram.glb",
    "source": "pack",
    "tris": 1112,
-   "bytes": 36036,
+   "bytes": 39620,
    "clips": [],
    "nodes": [
     "siege-ram",
@@ -1072,7 +1072,7 @@
    "file": "models/unit.sapper.glb",
    "source": "pack",
    "tris": 2907,
-   "bytes": 270608,
+   "bytes": 298620,
    "clips": [
     "idle",
     "hit",
@@ -1124,7 +1124,7 @@
    "file": "models/unit.shieldbearer.glb",
    "source": "pack",
    "tris": 2618,
-   "bytes": 262168,
+   "bytes": 315952,
    "clips": [
     "idle",
     "hit",
@@ -1178,7 +1178,7 @@
    "file": "models/unit.siegeTower.glb",
    "source": "pack",
    "tris": 1598,
-   "bytes": 37068,
+   "bytes": 40656,
    "clips": [],
    "nodes": [
     "siege-tower",
@@ -1194,7 +1194,7 @@
    "file": "models/unit.sniper.glb",
    "source": "pack",
    "tris": 2616,
-   "bytes": 266804,
+   "bytes": 295660,
    "clips": [
     "idle",
     "hit",
@@ -1247,7 +1247,7 @@
    "file": "models/unit.swordsman.glb",
    "source": "pack",
    "tris": 2631,
-   "bytes": 253204,
+   "bytes": 306992,
    "clips": [
     "idle",
     "hit",
@@ -1299,7 +1299,7 @@
    "file": "models/unit.troll.glb",
    "source": "pack",
    "tris": 6786,
-   "bytes": 336184,
+   "bytes": 363332,
    "clips": [
     "idle",
     "hit",
@@ -1348,6 +1348,53 @@
     "root_fit"
    ],
    "skinned": true
+  }
+ },
+ "textures": {
+  "cobble": {
+   "file": "textures/cobble.webp",
+   "low": "textures/cobble_low.webp",
+   "bytes": 126910
+  },
+  "dirt": {
+   "file": "textures/dirt.webp",
+   "low": "textures/dirt_low.webp",
+   "bytes": 495686
+  },
+  "grass": {
+   "file": "textures/grass.webp",
+   "low": "textures/grass_low.webp",
+   "bytes": 373472
+  },
+  "mud": {
+   "file": "textures/mud.webp",
+   "low": "textures/mud_low.webp",
+   "bytes": 216690
+  },
+  "planks": {
+   "file": "textures/planks.webp",
+   "low": "textures/planks_low.webp",
+   "bytes": 95872
+  },
+  "rock": {
+   "file": "textures/rock.webp",
+   "low": "textures/rock_low.webp",
+   "bytes": 312862
+  },
+  "roof": {
+   "file": "textures/roof.webp",
+   "low": "textures/roof_low.webp",
+   "bytes": 12492
+  },
+  "stonewall": {
+   "file": "textures/stonewall.webp",
+   "low": "textures/stonewall_low.webp",
+   "bytes": 113276
+  },
+  "water_normal": {
+   "file": "textures/water_normal.webp",
+   "low": "textures/water_normal_low.webp",
+   "bytes": 258932
   }
  }
 }

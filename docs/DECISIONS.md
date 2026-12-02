@@ -296,3 +296,13 @@ Baseline (rule change, 50 rounds): ATT 38 %. Three tuning attempts at 200 rounds
 
 - `performance.now()` in Workers is frozen during synchronous execution (timing side-channel protection), so the MatchDO tick timer only measures I/O gaps (0 ms). The tick-time DoD is measured from Cloudflare's DO analytics (`cpuTime` / ticks) instead; the in-DO stats stay for local `wrangler dev`.
 - Request cost uses Cloudflare's billing rule that incoming WebSocket messages count 20:1 as requests; outgoing messages are free.
+
+## Visual upgrade: CC0 characters and textures (2026-12-02)
+
+- **Characters:** every hero and humanoid unit uses a KayKit Adventurers 2.0 model (CC0) on its own rig (Rig_Medium / Rig_Large) instead of `humanoid_v1`. `boneMap.ts` (re-exported by `AssetRegistry`) maps the ragdoll / stagger roles to `hips`, `spine`, `head`, `upperarm_l`, … Reuse: Knight (hero knight, shieldbearer, footman), Ranger (hero archer, crossbowman), Rogue_Hooded (thief, sniper), Engineer (ladder bearer, sapper), Barbarian, Rogue, Druid (priest), Mage; troll = Barbarian_Large ×3.2 m with a green tint. Types differ by weapon and team-trim parts; heroes are 2.0 m, soldiers 1.8 m.
+- **Team colour:** cape / hat / helmet / backpack meshes are flat `team_primary`; the textured body is multiplied by 18 % team colour (`team_body`), or by the skin cosmetic on heroes.
+- **Soldier polycount:** KayKit soldiers are simplified with meshoptimizer to ≤ 85 % of the 3000-triangle budget at build time (`simplify` in pack-map).
+- **Missing clips:** `climb` is authored in code for the pack rig (walk clip + arms raised with an alternating swing); `carry` uses Walking_C and a client-side shoulder ladder.
+- **Textures:** world-space triplanar detail (`render/worldTextures.ts`) on generated `body` materials: luminance of the stone texture over grey vertex colours, plank colour where the vertex colour is brown; roof tiles on the keep roof. Terrain: texture splat via a `splat` vertex attribute (dirt road, mud, rock, cobble; grass the rest) and the vertex colour as a tint. Moat ripples reuse the Ground054 normal map (ambientCG has no water texture).
+- **Low preset:** `lowTextures` loads 512 px copies; textures start as a grey pixel so missing files keep the game playable.
+- **Budget:** total assets 6.8 MiB, within the existing 25 MiB (no raise needed). `sharp` is now a root devDependency (it was not resolvable, so model textures were not recompressed before).

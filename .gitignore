@@ -21,3 +21,4 @@ e2e/artifacts/*
 !e2e/artifacts/overview.png
 !e2e/artifacts/gallery.png
 .playwright-mcp
+!assets-src/textures/

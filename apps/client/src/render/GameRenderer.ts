@@ -39,6 +39,7 @@ import { FogOfWar } from './fogOfWar';
 import { buildStaticCastle, type StaticCastle } from './world/castle';
 import { buildForest, type Forest } from './world/forest';
 import { buildProps, TORCH_HEIGHT, TORCH_POSITIONS, type Props } from './world/props';
+import { setLowTextures } from './worldTextures';
 import { buildMoatWater, buildTerrain, waterMaterial } from './world/terrain';
 import { disposeAssetCaches } from '../assets/AssetRegistry';
 import { Overlays } from './overlays';
@@ -128,6 +129,7 @@ export class GameRenderer {
     this.fog = new FogOfWar(map.size);
     const patch = <M extends Material>(m: M): M => this.fog.patch(m);
 
+    setLowTextures(this.gfx.lowTextures);
     const terrain = buildTerrain(map);
     patch(terrain.mesh.material as Material);
     this.scene.add(terrain.mesh);

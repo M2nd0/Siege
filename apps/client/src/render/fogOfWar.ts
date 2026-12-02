@@ -123,7 +123,8 @@ export class FogOfWar {
           }`,
         );
     };
-    m.customProgramCacheKey = () => 'fow';
+    const prevKey = m.customProgramCacheKey.bind(m);
+    m.customProgramCacheKey = () => `${prevKey()}|fow`;
     m.needsUpdate = true;
     return m;
   }

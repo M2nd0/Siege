@@ -28,6 +28,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { PHYSICS, RENDER, UnitState, ViewFlag, type ViewEntity } from '@siege/shared';
 import { wallExtent } from '../render/world/wallFit';
 import { boneMapFor } from './boneMap';
+import { patchMasonry } from '../render/worldTextures';
 import { getModel, type ModelSource } from './models';
 
 export interface ModelCtx {
@@ -139,6 +140,9 @@ function variantOf(src: Material, ctx: Pick<ModelCtx, 'team' | 'skin' | 'masonry
     // Textured pack bodies keep their own base factor (e.g. the green troll): multiply.
     if (color !== null && name === 'team_body') c.multiply(new Color(color));
     else if (color !== null) c.setHex(color);
+    // Generated masonry / timber: world-space stone and plank texture detail.
+    if (name === 'body' && (v as MeshStandardMaterial).vertexColors)
+      patchMasonry(v as MeshStandardMaterial);
     variants.set(key, v);
   }
   return v;
@@ -579,6 +583,11 @@ export function fitStatic(
   if (!src) return null;
   const model = src.scene.clone(true);
   applyVariants(model, ctx);
+  if (id === 'castle.keep_tower')
+    model.traverse((o) => {
+      const m = (o as Mesh).material as MeshStandardMaterial | undefined;
+      if (m?.name === 'team_primary') patchMasonry(m, true);
+    });
   const sx = w / Math.max(0.01, src.size.x);
   const sz = d / Math.max(0.01, src.size.z);
   const sy = h === null ? 1 : h / Math.max(0.01, src.size.y);

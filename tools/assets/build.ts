@@ -20,7 +20,13 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { composeCharacter, type ComposeOps } from './compose';
-import { ALTERNATIVE_PREFIXES, TEXTURE_MAX_PX, TOTAL_BYTES_BUDGET, triBudget } from './budgets';
+import {
+  ALTERNATIVE_PREFIXES,
+  TEXTURE_LOW_PX,
+  TEXTURE_MAX_PX,
+  TOTAL_BYTES_BUDGET,
+  triBudget,
+} from './budgets';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const src = join(root, 'assets-src');
@@ -181,7 +187,8 @@ async function main(): Promise<void> {
     const doc = await io.read(s.path);
     if (s.ops) {
       applyPackOps(doc, s.ops);
-      if (s.ops.anims || s.ops.attach || s.ops.team) await composeCharacter(io, doc, src, s.ops);
+      if (s.ops.anims || s.ops.attach || s.ops.team || s.ops.height)
+        await composeCharacter(io, doc, src, s.ops);
     }
     const hasTextures = doc.getRoot().listTextures().length > 0;
     const fns = [dedup(), prune(), weld()];
@@ -224,9 +231,37 @@ async function main(): Promise<void> {
     };
     total += buf.byteLength;
   }
+  // Tiling CC0 textures (terrain splat, masonry, wood, roof): webp, full and a Low preset copy.
+  const texSrc = join(src, 'textures');
+  const textures: Record<string, { file: string; low: string; bytes: number }> = {};
+  if (existsSync(texSrc) && sharp) {
+    mkdirSync(join(outDir, 'textures'), { recursive: true });
+    const sh = sharp as (p: string) => {
+      resize(w: number, h: number): { webp(o: object): { toBuffer(): Promise<Buffer> } };
+    };
+    for (const f of readdirSync(texSrc).filter((n) => n.endsWith('.jpg'))) {
+      const name = f.slice(0, -4);
+      const hi = await sh(join(texSrc, f))
+        .resize(TEXTURE_MAX_PX, TEXTURE_MAX_PX)
+        .webp({ quality: 78 })
+        .toBuffer();
+      const lo = await sh(join(texSrc, f))
+        .resize(TEXTURE_LOW_PX, TEXTURE_LOW_PX)
+        .webp({ quality: 72 })
+        .toBuffer();
+      writeFileSync(join(outDir, 'textures', `${name}.webp`), hi);
+      writeFileSync(join(outDir, 'textures', `${name}_low.webp`), lo);
+      textures[name] = {
+        file: `textures/${name}.webp`,
+        low: `textures/${name}_low.webp`,
+        bytes: hi.byteLength + lo.byteLength,
+      };
+      total += hi.byteLength + lo.byteLength;
+    }
+  }
   writeFileSync(
     join(outDir, 'manifest.json'),
-    JSON.stringify({ totalBytes: total, models: manifest }, null, 1),
+    JSON.stringify({ totalBytes: total, models: manifest, textures }, null, 1),
   );
   if (total > TOTAL_BYTES_BUDGET)
     errors.push(`total ${total} bytes > budget ${TOTAL_BYTES_BUDGET}`);

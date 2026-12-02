@@ -438,3 +438,11 @@ User overrides: Free plan; 3 concurrent bot matches instead of 10 and one full m
 - **P16-5 (open):** README has tuning + `load:check`; deploy is automatic from `main`. Still needed from the user: `SUPABASE_SERVICE_ROLE_KEY` secret on the Worker (see "Matchmaking No profile"), Google OAuth redirect URLs for the production URL, then the end-to-end run (register, ranked match, ELO, leaderboard, equip).
 - **End:** `pnpm check` passes (494 tests). Full `pnpm e2e`: 26 passed, 3 failed, all known load flakes: `bench (high)` (passed alone with `--workers=1` this session), `hero P8-1/P8-4`, `hero P8-5`.
 - **Known issues:** per-class balance targets not met after 3 attempts: DEF Thief (ATT wins 80.6 % against it), ATT Knight 61.1 %, DEF Mage (ATT 35.9 %); R3 tunnel rounds 91 % ATT. Workers Builds reports the check as "failure" although the deploy log ends with "Success" (version deployed).
+
+### Visual upgrade: CC0 characters and textures (2026-12-02)
+
+- **Characters:** 4 heroes and 10 humanoid units (incl. troll) are KayKit Adventurers 2.0 models with KayKit Character Animations 1.1 clips, weapons in the hand slots and team-coloured trim (`assets-src/kaykit/`, `tools/assets/compose.ts`). Per-rig bone map for ragdoll and hit stagger (`assets/boneMap.ts`, exported by `AssetRegistry`); climb authored in code, ladder prop on the ladder bearer.
+- **Textures:** ambientCG CC0 (grass, dirt, mud, rock, cobble, stone wall, planks, roof, ripple normal) as webp 1024 / 512 (Low). Terrain splat; triplanar stone / plank detail on all generated castle pieces, walls, towers, bridge and stairs; roof tiles on the keep roof.
+- **Kept generated:** castle walls/gates/towers/keep/bridge/stairs (no pack piece with 3 damage stages on the 4 m grid), torch (KayKit dungeon torch tried, rejected), traps, projectiles, core. Siege machines, trees and rocks stay Kenney.
+- **Checked:** `?dev=gallery` single views of heroes/units and a local bot match (Playwright screenshots).
+- **Known issues:** the KayKit look is stylised (big heads) next to the generated castle; no attempt spent on custom climb keyframes beyond the arm overlay; ragdolls on the new rig not checked visually.

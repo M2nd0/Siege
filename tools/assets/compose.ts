@@ -111,7 +111,7 @@ export async function composeCharacter(
   for (const a of ops.attach ?? []) await attachProp(io, doc, base, a);
 
   // Body material: tinted by team / skin at runtime ('team_body'); trim meshes: flat team colour.
-  for (const m of root.listMaterials()) {
+  for (const m of ops.anims ? root.listMaterials() : []) {
     m.setName('team_body');
     if (ops.tint) m.setBaseColorFactor([...ops.tint, 1]);
   }
