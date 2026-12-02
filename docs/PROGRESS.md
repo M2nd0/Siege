@@ -381,3 +381,12 @@ Each failure was investigated from the failure output and the code.
 - **Leak check:** the parallax/threejs devtools bridge was not connected, so no tool run. Instead `audio.test.ts` plays 3 consecutive simulated matches (1200 events, music changes, stingers) and asserts created nodes = released nodes and none alive after `dispose`. Ragdoll, chunk and particle disposal stays covered by the P13 unit tests in `battleFx.test.ts`.
 - **Browser check:** `e2e/audio.spec.ts` (real Web Audio in Chromium): samples load (5 of 16 cues from files in the first seconds), prep→battle music, voices ≤ 32.
 - **End of P14:** `pnpm check` passes. Full `pnpm e2e`: 22 passed, 1 failed: `hero P8-1/P8-4` (the known timing-under-load failure from the E2E triage; passes alone with `--workers=1`; unrelated to audio). The two new audio specs passed; no other flaky test seen in this run.
+
+### P15 — Menus, settings, tutorial, error states (2026-12-02)
+
+- **P15-1:** main menu with every entry (Quick match, bot, private room, join, Profile, Unlocks, Leaderboard, Tutorial, Settings); first-visit tutorial card; Rematch (bot: same level at once; private: `POST /api/rematch` gives both players the same new room; ranked: "Find new match"); 20 s window enforced on the button only (DECISIONS).
+- **P15-2:** Settings screen: key remapping for commander and hero actions with same-mode conflict detection and reset, mouse sensitivity, graphics, audio; all persisted (e2e reloads the page). Unit tests in `settings.test.ts`.
+- **P15-3:** `?tutorial=1`: `TutorialDirector` (9 attack + 6 defence steps, unit-tested), sim pause at steps, completion screen, `POST /api/tutorial-done` (+200 XP, guests flag only). e2e plays it with `window.__siegeTest` hooks to the completion screen. The hero steps (enter, Q, exit) are skipped in the e2e because they need pointer lock and real-time input.
+- **P15-4:** `?simulateError=version|unavailable|auth|cancelled|opponent`; new server message `opponent` drives the disconnect banner with the 30 s countdown.
+- **End of P15:** `pnpm check` passes. Full `pnpm e2e`: 26 passed, 3 failed. `bench (high)` (frames = 3, not > 3) and `hero P8-5` passed when rerun alone: load flakes with 2 parallel software-WebGL pages. `hero P8-1/P8-4` is the known timing-under-load failure from the E2E triage (unchanged, not related to P15).
+- **Known issues:** the Rematch 20 s window is client-side only; opponent grace banner is only server-driven in online matches (local uses the dev flag).
