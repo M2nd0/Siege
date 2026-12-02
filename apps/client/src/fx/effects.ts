@@ -72,11 +72,11 @@ export class BattleFx {
     private readonly map: BuiltMap,
     gfx = getGfx(),
   ) {
-    this.particles = new Particles(scene, gfx.particleCap);
+    this.particles = new Particles(scene, gfx.particleCap, gfx.particleDensity);
     const R = physicsReady();
     this.physics = R ? new PhysicsWorld(R, map) : null;
     this.ragdolls = this.physics ? new RagdollManager(this.physics, gfx.ragdollCap) : null;
-    this.debris = this.physics ? new Debris(scene, this.physics) : null;
+    this.debris = this.physics ? new Debris(scene, this.physics, gfx.debrisCap) : null;
   }
 
   private gy(x: number, z: number): number {

@@ -85,26 +85,52 @@ export const GFX = {
   low: {
     shadows: false,
     shadowMapSize: 1024,
-    ragdollCap: 20,
+    ragdollCap: 8,
+    debrisCap: 30,
     treeDensity: 0.5,
-    renderScale: 0.75,
-    particleCap: 1500,
+    renderScale: 0.6,
+    antialias: false,
+    particleCap: 500,
+    /** Share of particle emits that are kept (0..1). */
+    particleDensity: 0.4,
+    /** 'all' = TECH_PLAN §11.3 rules; 'important' = heroes and structures only. */
+    hpBars: 'important',
+    /** Max HP bars drawn at once (each is 2 draw calls). */
+    hpBarCap: 24,
+    /** Fog-of-war texture upload rate (Hz); 0 = on every change. */
+    fogHz: 4,
+    /** Scales the animation LOD distances (ANIM_LOD). */
+    animDistScale: 0.6,
   },
   medium: {
     shadows: true,
     shadowMapSize: 2048,
     ragdollCap: 40,
+    debrisCap: 100,
     treeDensity: 1,
     renderScale: 1,
+    antialias: true,
     particleCap: 3000,
+    particleDensity: 1,
+    hpBars: 'all',
+    hpBarCap: 80,
+    fogHz: 0,
+    animDistScale: 1,
   },
   high: {
     shadows: true,
     shadowMapSize: 4096,
     ragdollCap: 60,
+    debrisCap: 150,
     treeDensity: 1,
     renderScale: 1,
+    antialias: true,
     particleCap: 5000,
+    particleDensity: 1,
+    hpBars: 'all',
+    hpBarCap: 200,
+    fogHz: 0,
+    animDistScale: 1,
   },
 } as const satisfies Record<
   GfxLevel,
@@ -112,12 +138,44 @@ export const GFX = {
     shadows: boolean;
     shadowMapSize: number;
     ragdollCap: number;
+    debrisCap: number;
     treeDensity: number;
     renderScale: number;
+    antialias: boolean;
     particleCap: number;
+    particleDensity: number;
+    hpBars: 'all' | 'important';
+    hpBarCap: number;
+    fogHz: number;
+    animDistScale: number;
   }
 >;
 export const GFX_DEFAULT: GfxLevel = 'high';
+
+/**
+ * First-start graphics probe (menu, once): the median frame time of a small synthetic scene over
+ * `durationMs` picks the preset. Frames above `lowAboveMs` → low, above `mediumAboveMs` → medium.
+ * Thresholds are untested on real low-end hardware (PROGRESS.md "Needs measurement").
+ */
+export const GFX_PROBE = {
+  durationMs: 2000,
+  /** Frames ignored at the start (shader compile, first layout). */
+  warmupFrames: 8,
+  minFrames: 3,
+  lowAboveMs: 24,
+  mediumAboveMs: 18.5,
+  /** Synthetic scene: meshes drawn and canvas size. */
+  meshes: 160,
+  width: 1280,
+  height: 720,
+} as const;
+
+/** Animation LOD (TECH_PLAN §11.3): full rate near the camera, throttled beyond, frozen far. */
+export const ANIM_LOD = {
+  fullWithinM: 60,
+  throttledHz: 15,
+  frozenBeyondM: 150,
+} as const;
 
 /** Battle feel: physics, ragdolls, fracture, stagger (TECH_PLAN §11.8). */
 export const PHYSICS = {

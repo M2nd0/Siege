@@ -5,7 +5,6 @@
  * collected after a warm-up; the result is shown on screen and in `window.__bench`.
  */
 import {
-  GFX,
   UnitState,
   getBuiltMap,
   sampleHeight,
@@ -19,6 +18,7 @@ import { initPhysics } from '../fx/physics';
 import { getGfxLevel } from '../fx/gfx';
 import { MatchState } from '../game/MatchState';
 import { GameRenderer } from './GameRenderer';
+import { formatBenchLine, percentile } from './benchStats';
 
 export interface BenchResult {
   level: string;
@@ -32,6 +32,8 @@ export interface BenchResult {
   particlesPeak: number;
   draws: number;
   triangles: number;
+  /** The copy-paste result line (`BENCH gfx=… p95=…`). */
+  line: string;
 }
 
 declare global {
@@ -44,10 +46,7 @@ const UNITS = 150;
 const WALLS = 20;
 const TYPES = ['swordsman', 'shieldbearer', 'archer', 'footman', 'crossbowman'] as const;
 
-export function percentile(sorted: readonly number[], p: number): number {
-  if (sorted.length === 0) return 0;
-  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]!;
-}
+export { percentile };
 
 export async function startBench(
   host: HTMLElement,
@@ -148,8 +147,11 @@ export async function startBench(
   let done = false;
   const out = document.createElement('div');
   out.setAttribute('data-testid', 'bench-result');
-  out.style.cssText =
-    'position:fixed;left:8px;top:8px;color:#fff;font:12px monospace;background:#000a;padding:6px;z-index:9';
+  out.className = 'app-bench-line';
+  out.title = 'Click to copy';
+  out.addEventListener('click', () => {
+    void navigator.clipboard?.writeText(out.textContent ?? '').catch(() => undefined);
+  });
   document.body.appendChild(out);
   let raf = 0;
 
@@ -279,21 +281,29 @@ export async function startBench(
       done = true;
       const s = [...times].sort((a, b) => a - b);
       const info = r.renderer.info.render;
-      const res: BenchResult = {
+      const gl = r.renderer.getContext();
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+      const base = {
         level: getGfxLevel(),
         frames: s.length,
         avgMs: s.reduce((a, b) => a + b, 0) / Math.max(1, s.length),
         p50Ms: percentile(s, 0.5),
         p95Ms: percentile(s, 0.95),
         maxMs: s[s.length - 1] ?? 0,
-        ragdollsPeak,
-        chunksPeak,
-        particlesPeak,
         draws: info.calls,
         triangles: info.triangles,
       };
+      const line = formatBenchLine({
+        ...base,
+        width: gl.drawingBufferWidth,
+        height: gl.drawingBufferHeight,
+        gpu,
+      });
+      const res: BenchResult = { ...base, ragdollsPeak, chunksPeak, particlesPeak, line };
       window.__bench = res;
-      out.textContent = `bench ${res.level}: p95 ${res.p95Ms.toFixed(1)} ms, avg ${res.avgMs.toFixed(1)} ms, ragdolls ${res.ragdollsPeak} (cap ${GFX[getGfxLevel()].ragdollCap}), chunks ${res.chunksPeak}`;
+      out.textContent = line;
+      console.log(line);
     } else if (!done) {
       out.textContent = `bench ${getGfxLevel()} … ${Math.max(0, warm + secs - el).toFixed(0)} s`;
     }

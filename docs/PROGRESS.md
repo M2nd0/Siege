@@ -391,3 +391,14 @@ Each failure was investigated from the failure output and the code.
 - **End of P15:** `pnpm check` passes. Full `pnpm e2e`: 26 passed, 3 failed. `bench (high)` (frames = 3, not > 3) and `hero P8-5` passed when rerun alone: load flakes with 2 parallel software-WebGL pages. `hero P8-1/P8-4` is the known timing-under-load failure from the E2E triage (unchanged, not related to P15).
 - **Known issues:** the Rematch 20 s window is client-side only; opponent grace banner is only server-driven in online matches (local uses the dev flag).
 - **UI restyle:** `docs/UI_STYLE.md` (Oak & Engraving) is the UI source of truth (rule added to CLAUDE.md). All of `apps/client/src/ui` restyled: tokens + per-screen CSS in `ui/styles/`, screen-prefixed class names (`ui-`, `hud-`, `hero-`, `menu-`, `profile-`, `unlocks-`, `set-`, `tut-`, `app-`), bundled Cinzel/EB Garamond via `@fontsource`, engraved `Icon` glyphs on build/unit buttons. Behaviour and `data-testid`s unchanged. Also fixed the typecheck error in `tutorial.test.ts` (EntityId casts). `nav.test.ts` 8 ms benchmark is load-flaky (passes alone). e2e not rerun.
+
+### Performance pass for low-end PCs (2026-12-02)
+
+Not tuned against container numbers (software WebGL); measures are standard savings, details in DECISIONS.md.
+
+- **a) Auto preset:** 2 s frame-time probe in the main menu on first start (once; skipped in automated browsers); Low if the median frame is > 24 ms, Medium > 18.5 ms. Settings: preset "auto" or fixed, with a note showing what the probe measured.
+- **b) Low:** render scale 0.6, no AA, no shadows, ragdoll cap 8, debris cap 30, particle cap 500 with 40 % of emits, HP bars only on heroes and structures, fog texture at 4 Hz, animation LOD ×0.6, tree density 0.5.
+- **c) Hotspots:** animation LOD for units (full ≤ 60 m, 15 Hz ≤ 150 m, frozen beyond, none off-screen), per-frame allocations removed (entity sync set, `viewProj`, particle colours, worker visibility set), static world objects without matrix updates, idle particle layers skipped. Not done: instancing of skinned units (not possible in three.js without a rig rewrite) and the 90 m static LOD mesh (logged in DECISIONS.md).
+- **d) FPS counter** toggle in Settings (`?fps=1` too); `?bench=1` prints one copy-paste line `BENCH gfx=… p95=…ms …` (click copies, also in the console and `window.__bench.line`).
+- **Unit tests:** `perf.test.ts` (presets, probe thresholds, HP bar rule, animation LOD, bench line).
+- **Needs measurement on a real low-end PC: open /?bench=1&gfx=low** (then `gfx=medium`, `gfx=high`) and paste the `BENCH …` line. Also check on that PC: the probe's choice (Settings shows the measured ms), whether the Low look is acceptable at 0.6 scale, and whether the 24 / 18.5 ms thresholds and the LOD distances need adjusting. No tuning attempts were spent.

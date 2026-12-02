@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { audio } from '../audio/AudioManager';
 import { tutorialPromptDismissed, dismissTutorialPrompt, tutorialSeen } from '../tutorial/complete';
 import { Settings } from './Settings';
+import { runGfxProbe } from '../fx/gfxProbe';
 import { createBotMatch, createRoom, getRoom } from '../net/api';
 import { signOut, useAuth } from '../auth/supabase';
 import { AuthPanel, NicknameSetup } from './Account';
@@ -44,6 +45,11 @@ export function MainMenu() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { session, profile } = useAuth();
+  // First start: a 2 s frame-time probe picks the graphics preset (stored once; Settings override).
+  useEffect(() => {
+    const probe = runGfxProbe();
+    return () => probe.cancel();
+  }, []);
   // Menu music: the prep loop (the context starts on the first click or key press).
   useEffect(() => {
     audio.playLoop('prep');

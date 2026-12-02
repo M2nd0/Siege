@@ -22,3 +22,24 @@ export function setSensitivity(v: number): void {
     /* ignore */
   }
 }
+
+const FPS_KEY = 'siege.showFps';
+
+/** FPS counter overlay on/off (off by default; `?fps=1` forces it on). */
+export function getShowFps(): boolean {
+  try {
+    if (new URLSearchParams(globalThis.location?.search ?? '').get('fps') === '1') return true;
+    return globalThis.localStorage?.getItem(FPS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setShowFps(on: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(FPS_KEY, on ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+  globalThis.dispatchEvent?.(new Event('siege-prefs'));
+}

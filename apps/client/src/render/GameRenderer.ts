@@ -75,12 +75,15 @@ export class GameRenderer {
   readonly entities: EntityRenderer;
   readonly overlays: Overlays;
   private readonly raycaster = new Raycaster();
+  /** Reused by `viewProj` (called per mouse move / box select). */
+  private readonly vp = new Matrix4();
   private readonly sun: DirectionalLight;
   private readonly forest: Forest;
   private readonly castle: StaticCastle;
   private readonly props: Props;
   private readonly disposables: { dispose(): void }[] = [];
   private fogVersion = -1;
+  private fogAt = -Infinity;
   readonly fx: HeroFx;
   /** Ragdolls, fracture and particle effects (P13). */
   readonly battle: BattleFx;
@@ -92,7 +95,10 @@ export class GameRenderer {
     private readonly host: HTMLElement,
     private readonly map: BuiltMap,
   ) {
-    const r = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const r = new WebGLRenderer({
+      antialias: this.gfx.antialias,
+      powerPreference: 'high-performance',
+    });
     r.setPixelRatio(Math.min(window.devicePixelRatio, 2) * this.gfx.renderScale);
     r.outputColorSpace = SRGBColorSpace;
     r.toneMapping = ACESFilmicToneMapping;
@@ -150,9 +156,17 @@ export class GameRenderer {
     this.overlays = new Overlays(this.scene, map);
     this.fx = new HeroFx(this.scene);
     this.battle = new BattleFx(this.scene, map, this.gfx);
+    this.entities.configure(this.gfx);
     this.battle.entities = this.entities;
     this.entities.fx = this.battle;
     this.scene.add(this.camera);
+    // Terrain, water, forest and castle never move: skip their matrix updates every frame.
+    this.scene.updateMatrixWorld(true);
+    for (const o of [terrain.mesh, moat, ...this.forest.meshes, this.castle.group]) {
+      o.traverse((c) => {
+        c.matrixAutoUpdate = false;
+      });
+    }
     this.resize();
   }
 
@@ -258,8 +272,12 @@ export class GameRenderer {
 
   render(state: MatchState, now: number): void {
     this.battle.lookup = (id) => state.latest.get(id);
-    if (state.fogVersion !== this.fogVersion && state.fogDim > 0) {
+    // The visibility texture is rebuilt on change; low presets cap that to `fogHz` (the grid
+    // changes at the 20 Hz tick rate and the rebuild + upload is pure overhead beyond a few Hz).
+    const fogGap = this.gfx.fogHz > 0 ? 1000 / this.gfx.fogHz : 0;
+    if (state.fogVersion !== this.fogVersion && state.fogDim > 0 && now - this.fogAt >= fogGap) {
       this.fogVersion = state.fogVersion;
+      this.fogAt = now;
       this.fog.update(state.fog, state.explored, state.fogDim);
     }
     const samples = state.interp.sample(now);
@@ -297,10 +315,8 @@ export class GameRenderer {
   /** Column-major view-projection matrix of the current camera. */
   viewProj(): ArrayLike<number> {
     this.camera.updateMatrixWorld();
-    return new Matrix4().multiplyMatrices(
-      this.camera.projectionMatrix,
-      this.camera.matrixWorldInverse,
-    ).elements;
+    return this.vp.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
+      .elements;
   }
 
   private ray(cssX: number, cssY: number): void {

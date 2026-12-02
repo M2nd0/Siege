@@ -5,7 +5,9 @@
  * and HP bars per `hpBarVisible`. Entities that are not in the snapshot are not drawn.
  */
 import {
+  Frustum,
   Group,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
@@ -16,6 +18,8 @@ import {
 } from 'three';
 import {
   CLIENT,
+  GFX,
+  GFX_DEFAULT,
   STRUCTURE_STATS,
   ViewFlag,
   type BuiltMap,
@@ -28,7 +32,7 @@ import {
 import { AssetRegistry, assetIdFor, type AssetCtx } from '../../assets/AssetRegistry';
 import type { Rig } from '../../assets/modelObject';
 import type { InterpolatedEntity } from '../../net/interp';
-import { hpBarVisible } from './hpRules';
+import { animLod, hpBarVisible } from './hpRules';
 import { EMPTY_LOOK, mixHex, type Look } from '../cosmetics';
 import type { BattleFx, FxEntities } from '../../fx/effects';
 
@@ -88,6 +92,9 @@ interface Rec {
   /** Velocity (m/s) from the interpolated movement, inherited by a ragdoll. */
   vx: number;
   vz: number;
+  /** Time and distance accumulated while the animation was skipped (animation LOD). */
+  accDt: number;
+  accMoved: number;
 }
 
 /** A dead unit playing its death clip before it is removed. */
@@ -123,6 +130,17 @@ export class EntityRenderer implements FxEntities {
   hidden = new Set<number>();
   /** Battle effects (ragdolls on death, P13); null = ghost fallback only. */
   fx: BattleFx | null = null;
+  private gfx: (typeof GFX)[keyof typeof GFX] = GFX[GFX_DEFAULT];
+  private readonly seen = new Set<number>();
+  private readonly frustum = new Frustum();
+  private readonly vp = new Matrix4();
+  /** Per-frame counters for tests and the bench (animations run / skipped, bars drawn). */
+  readonly stats = { animated: 0, throttled: 0, frozen: 0, offscreen: 0, bars: 0 };
+
+  /** Applies the graphics preset (HP bar rules, bar cap, animation LOD distances). */
+  configure(gfx: (typeof GFX)[keyof typeof GFX]): void {
+    this.gfx = gfx;
+  }
 
   constructor(
     scene: Scene,
@@ -194,6 +212,8 @@ export class EntityRenderer implements FxEntities {
       lastY: e.y,
       vx: 0,
       vz: 0,
+      accDt: 0,
+      accMoved: 0,
     };
   }
 
@@ -208,7 +228,16 @@ export class EntityRenderer implements FxEntities {
     now: number,
     lastDamaged: ReadonlyMap<number, number>,
   ): void {
-    const seen = new Set<number>();
+    const seen = this.seen;
+    seen.clear();
+    const st = this.stats;
+    st.animated = st.throttled = st.frozen = st.offscreen = st.bars = 0;
+    camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(
+      this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    const cam = camera.position;
+    const lodScale = this.gfx.animDistScale;
     const rawDt = this.lastNow > 0 ? Math.max(0, (now - this.lastNow) / 1000) : 0;
     const dt = Math.min(0.1, rawDt);
     this.lastNow = now;
@@ -246,14 +275,40 @@ export class EntityRenderer implements FxEntities {
       rec.lastZ = s.z;
       rec.lastY = s.y;
       if (rec.rig) {
-        rec.rig.update({
-          e,
-          dt,
-          now,
-          moved,
-          speed: rawDt > 0.001 ? moved / rawDt : 0,
-          hitAgo: ago,
-        });
+        // Animation LOD (§11.3): full rate near the camera, ANIM_LOD.throttledHz beyond, frozen
+        // far away; entities outside the view frustum are not animated at all.
+        rec.accDt += dt;
+        rec.accMoved += moved;
+        let run = true;
+        if (e.kind === 'Unit') {
+          const d = Math.hypot(s.x - cam.x, y - cam.y, s.z - cam.z);
+          const lod = animLod(d, rec.accDt, lodScale);
+          if (!o.visible) run = false;
+          else if (lod === 'frozen') {
+            run = false;
+            rec.accDt = rec.accMoved = 0;
+            st.frozen++;
+          } else if (lod === 'skip') {
+            run = false;
+            st.throttled++;
+          } else if (!this.frustum.containsPoint(o.position) && d > 12) {
+            run = false;
+            st.offscreen++;
+            rec.accDt = Math.min(rec.accDt, 1);
+          }
+        }
+        if (run) {
+          rec.rig.update({
+            e,
+            dt: Math.min(0.25, rec.accDt),
+            now,
+            moved: rec.accMoved,
+            speed: rec.accDt > 0.001 ? rec.accMoved / rec.accDt : 0,
+            hitAgo: ago,
+          });
+          rec.accDt = rec.accMoved = 0;
+          st.animated++;
+        }
         if (e.kind !== 'Structure' || e.type === 'ladder') o.rotation.y = s.yaw;
       } else if (e.kind === 'Structure') {
         const rubble = (e.flags & ViewFlag.RUBBLE) !== 0;
@@ -270,8 +325,12 @@ export class EntityRenderer implements FxEntities {
         rec.crystal.position.y = 3 + Math.sin(now * 0.002) * 0.25;
       }
       // HP bar.
-      const show = o.visible && hpBarVisible(e, this.selected.has(e.id), ago);
+      const show =
+        o.visible &&
+        hpBarVisible(e, this.selected.has(e.id), ago, this.gfx.hpBars) &&
+        (e.kind !== 'Unit' || st.bars < this.gfx.hpBarCap);
       if (show) {
+        st.bars++;
         if (!rec.bar) {
           rec.bar = makeBar(rec.barWidth, rec.barColor);
           this.root.add(rec.bar.group);

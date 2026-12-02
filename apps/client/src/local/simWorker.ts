@@ -49,6 +49,7 @@ const ME: PlayerIdx = 0;
 let match: Match | null = null;
 const builder = new SnapshotBuilder();
 let visibleIds = new Set<EntityId>();
+let prevVisible = new Set<EntityId>();
 let ended = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 let paused = false;
@@ -78,8 +79,12 @@ function tick(m: Match): void {
     tutorialRound(m);
   }
   const view = m.viewFor(ME);
+  // Two sets swapped each tick instead of a new Set (and a mapped array) per tick.
   const prevIds = visibleIds;
-  visibleIds = new Set(view.entities.map((e) => e.id));
+  visibleIds = prevVisible;
+  prevVisible = prevIds;
+  visibleIds.clear();
+  for (const e of view.entities) visibleIds.add(e.id);
   post([MsgType.snapshot, encodeSnapshot(builder.build(view))]);
   const events = filterEventsFor(m.drainEvents(), ME, view.side, visibleIds, prevIds);
   if (events.length > 0) post([MsgType.events, events]);

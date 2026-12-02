@@ -663,7 +663,7 @@ interface GameSource {
   - HP bars always shown for heroes, siege machines, gates, towers, core and walls below 100 %; shown for infantry only when selected or damaged in the last 3 s.
 - **Fog of war rendering:** a 128×128 visibility texture is sampled in terrain/structure shaders. Never-seen areas are dark; seen-but-not-visible areas are desaturated at 50 % brightness. Entities not in the snapshot are not rendered.
 - **Performance target:** p95 frame time ≤ 16.7 ms at 1920×1080 in the benchmark scene `?bench=1` (150 units, 20 structures being damaged, 40 active ragdolls, all VFX). Measured on the user's PC; results recorded in `PROGRESS.md`.
-- **Graphics settings:** Low/Medium/High. They control shadow map size (1024/2048/4096), shadows on/off, ragdoll cap (20/40/60), tree density (0.5/1/1), render scale (0.75/1/1).
+- **Graphics settings:** Low/Medium/High (numbers in `GFX`, `balance/client.ts`). They control shadows, shadow map size, ragdoll cap (8/40/60), debris chunk cap (30/100/150), tree density, render scale (0.6/1/1), antialiasing, particle cap and density, HP bar rule (Low: heroes and structures only), fog texture update rate (Low 4 Hz) and the animation LOD distances. The first start picks the preset with a 2 s frame-time probe in the menu (`GFX_PROBE`); the player can override it in Settings ("auto" = use the probe result).
 
 ### 11.4 Commander mode (default)
 - **Camera:** perspective, pitch 55°, height (zoom) 20–120 m. Pan with WASD/arrow keys or the screen edge (10 px). Zoom with the wheel. Rotate with middle mouse drag or Q/E in commander mode (Q/E are free there because abilities belong to hero mode). Clamped to the map.

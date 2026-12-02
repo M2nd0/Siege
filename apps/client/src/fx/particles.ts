@@ -14,6 +14,9 @@ import {
   type Scene,
 } from 'three';
 
+const _c1 = new Color();
+const _c2 = new Color();
+
 export interface Emit {
   x: number;
   y: number;
@@ -77,6 +80,7 @@ class Layer {
   private readonly p1: Float32Array; // drag, c2r, c2g, c2b
   private readonly c1: Float32Array;
   private next = 0;
+  private touched = false;
   alive = 0;
   readonly material: ShaderMaterial;
 
@@ -127,14 +131,18 @@ class Layer {
     this.vel[i * 3 + 2] = (e.vz ?? 0) + r() * s;
     this.life[i] = e.life;
     this.age[i] = 0;
-    const c1 = new Color(e.color);
-    const c2 = new Color(e.color2 ?? e.color);
+    const c1 = _c1.set(e.color);
+    const c2 = _c2.set(e.color2 ?? e.color);
+    this.touched = true;
+    this.points.visible = true;
     this.c1.set([c1.r, c1.g, c1.b], i * 3);
     this.p0.set([e.size, e.grow ?? 1, e.alpha ?? 0.8, e.gravity ?? 0], i * 4);
     this.p1.set([e.drag ?? 0, c2.r, c2.g, c2.b], i * 4);
   }
 
   update(dt: number): void {
+    // Idle layer: nothing alive and nothing emitted since the last pass (skips the loop and uploads).
+    if (!this.touched) return;
     let alive = 0;
     for (let i = 0; i < this.cap; i++) {
       const age = this.age[i]!;
@@ -165,6 +173,10 @@ class Layer {
       }
     }
     this.alive = alive;
+    if (alive === 0) {
+      this.touched = false;
+      this.points.visible = false; // no draw call while idle
+    }
     const g = this.points.geometry;
     for (const n of ['position', 'aSize', 'aAlpha', 'aColor']) {
       (g.getAttribute(n) as BufferAttribute).needsUpdate = true;
@@ -182,7 +194,12 @@ export class Particles {
   private readonly norm: Layer;
   private readonly add: Layer;
 
-  constructor(scene: Scene, cap: number) {
+  constructor(
+    scene: Scene,
+    cap: number,
+    /** Share of emits kept (0..1): low presets draw fewer particles. */
+    private readonly density = 1,
+  ) {
     this.norm = new Layer(Math.floor(cap * 0.5), false);
     this.add = new Layer(Math.floor(cap * 0.5), true);
     scene.add(this.norm.points, this.add.points);
@@ -190,11 +207,13 @@ export class Particles {
 
   /** Smoke, dust, debris (normal blending). */
   smoke(e: Emit): void {
+    if (this.density < 1 && Math.random() > this.density) return;
     this.norm.emit(e);
   }
 
   /** Fire, sparks, magic (additive blending). */
   glow(e: Emit): void {
+    if (this.density < 1 && Math.random() > this.density) return;
     this.add.emit(e);
   }
 

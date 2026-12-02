@@ -5,11 +5,21 @@ import { OnlineGameView } from '../render/OnlineGameView';
 import { BenchView } from '../render/BenchView';
 import { GalleryView } from '../render/GalleryView';
 import { MainMenu } from '../ui/MainMenu';
+import { FpsCounter } from '../ui/FpsCounter';
 import { ErrorModal, simulatedKind, simulatesOpponent } from '../ui/ErrorScreens';
 import { isLocalDev } from '../local/params';
 import { normalizeRoomCode } from '@siege/shared';
 
 export function App() {
+  return (
+    <>
+      <AppScreens />
+      <FpsCounter />
+    </>
+  );
+}
+
+function AppScreens() {
   const desktopOk = useDesktopGate();
 
   if (!desktopOk) {

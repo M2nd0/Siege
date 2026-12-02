@@ -1,8 +1,9 @@
 /**
  * HP bar visibility (TECH_PLAN §11.3): always for heroes, siege machines, gates, towers and
  * the core; for walls below 100 %; for infantry only when selected or damaged in the last 3 s.
+ * The Low preset (`mode` 'important') draws bars for heroes and structures only.
  */
-import { CLIENT, ViewFlag, type ViewEntity } from '@siege/shared';
+import { ANIM_LOD, CLIENT, ViewFlag, type ViewEntity } from '@siege/shared';
 
 const ALWAYS: ReadonlySet<string> = new Set([
   'ram',
@@ -30,11 +31,24 @@ export function hpBarVisible(
   e: Pick<ViewEntity, 'kind' | 'type' | 'hp' | 'maxHp' | 'flags'>,
   selected: boolean,
   secondsSinceDamage: number,
+  mode: 'all' | 'important' = 'all',
 ): boolean {
   if (e.flags & ViewFlag.RUBBLE || e.maxHp <= 0) return false;
   if (e.kind === 'Hero') return true;
+  if (mode === 'important' && e.kind !== 'Structure') return false;
   if (ALWAYS.has(e.type)) return true;
   if (WALLS.has(e.type)) return e.hp < e.maxHp;
   if (e.kind === 'Unit') return selected || secondsSinceDamage <= CLIENT.hpBarRecentDamageSec;
   return false;
+}
+
+/**
+ * Animation LOD (§11.3) for an entity at `distM` from the camera that has waited `waitedS`
+ * since its last update: 'full' every frame, 'skip' while throttled (ANIM_LOD.throttledHz),
+ * 'frozen' beyond `frozenBeyondM`. `scale` shrinks the distances (Low preset).
+ */
+export function animLod(distM: number, waitedS: number, scale = 1): 'full' | 'skip' | 'frozen' {
+  if (distM > ANIM_LOD.frozenBeyondM * scale) return 'frozen';
+  if (distM <= ANIM_LOD.fullWithinM * scale) return 'full';
+  return waitedS >= 1 / ANIM_LOD.throttledHz ? 'full' : 'skip';
 }

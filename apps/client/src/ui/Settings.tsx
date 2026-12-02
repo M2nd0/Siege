@@ -8,9 +8,15 @@ import {
 } from '@siege/shared';
 import { useEffect, useState } from 'react';
 import { audio } from '../audio/AudioManager';
-import { getGfxLevel, setGfxLevel } from '../fx/gfx';
+import { getGfxLevel, getProbeResult, getUserGfx, setGfxLevel } from '../fx/gfx';
 import { ACTIONS, keyLabel, keyOf, resetKeys, setKey, type ActionDef } from '../settings/keys';
-import { SENS_RANGE, getSensitivity, setSensitivity } from '../settings/prefs';
+import {
+  SENS_RANGE,
+  getSensitivity,
+  getShowFps,
+  setSensitivity,
+  setShowFps,
+} from '../settings/prefs';
 import { Btn } from './Btn';
 
 const GROUPS: { title: string; modes: ActionDef['mode'][] }[] = [
@@ -24,7 +30,8 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const [listening, setListening] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [sens, setSens] = useState(getSensitivity() / HERO_VIEW.sensitivity);
-  const [gfx, setGfx] = useState<GfxLevel>(getGfxLevel());
+  const [gfx, setGfx] = useState<GfxLevel | 'auto'>(getUserGfx() ?? 'auto');
+  const [showFps, setFps] = useState(getShowFps());
   const [vols, setVols] = useState<Record<AudioChannel, number>>(
     () =>
       Object.fromEntries(AUDIO_CHANNELS.map((c) => [c, audio.getVolume(c)])) as Record<
@@ -114,17 +121,37 @@ export function Settings({ onBack }: { onBack: () => void }) {
           data-testid="gfx-select"
           value={gfx}
           onChange={(ev) => {
-            const l = ev.target.value as GfxLevel;
+            const l = ev.target.value as GfxLevel | 'auto';
             setGfxLevel(l);
             setGfx(l);
           }}
         >
+          <option value="auto">auto</option>
           {GFX_LEVELS.map((l) => (
             <option key={l} value={l}>
               {l}
             </option>
           ))}
         </select>
+      </label>
+      <div className="unlocks-note ui-muted" data-testid="gfx-detected">
+        {gfx === 'auto'
+          ? getProbeResult()
+            ? `Auto: ${getProbeResult()!.level} (measured ${getProbeResult()!.medianMs.toFixed(1)} ms per frame on first start). Takes effect when a match starts.`
+            : `Auto: ${getGfxLevel()} (not measured yet; the menu measures once on first start).`
+          : `Fixed to ${gfx}. Choose auto to use the measured preset. Takes effect when a match starts.`}
+      </div>
+      <label className="ui-row">
+        Show FPS counter
+        <input
+          type="checkbox"
+          data-testid="fps-toggle"
+          checked={showFps}
+          onChange={(ev) => {
+            setShowFps(ev.target.checked);
+            setFps(ev.target.checked);
+          }}
+        />
       </label>
       <h3>Audio</h3>
       <div data-testid="audio-settings">

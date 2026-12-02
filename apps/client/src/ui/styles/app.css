@@ -69,3 +69,36 @@ body,
   border-radius: var(--r-md);
   pointer-events: none;
 }
+
+/* FPS counter (Settings → Show FPS counter) */
+.app-fps {
+  position: fixed;
+  right: var(--sp-2);
+  top: var(--sp-2);
+  z-index: 50;
+  padding: 2px var(--sp-2);
+  background: var(--c-oak-900);
+  border: 1px solid var(--c-oak-500);
+  border-radius: var(--r-md);
+  color: var(--c-brass-100);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ?bench=1 result line: one selectable line, click copies it */
+.app-bench-line {
+  position: fixed;
+  left: var(--sp-2);
+  top: var(--sp-2);
+  z-index: 50;
+  max-width: calc(100vw - 2 * var(--sp-2));
+  padding: var(--sp-2);
+  background: var(--c-oak-900);
+  border: 1px solid var(--c-brass-500);
+  border-radius: var(--r-md);
+  color: var(--c-brass-100);
+  font-family: monospace;
+  user-select: all;
+  cursor: copy;
+  word-break: break-all;
+}
