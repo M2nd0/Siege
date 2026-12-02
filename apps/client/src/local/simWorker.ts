@@ -158,6 +158,8 @@ function onClientMsg(bytes: Uint8Array): void {
   switch (msg[0]) {
     case MsgType.cmd: {
       const res = m.applyCommand(ME, msg[1].command);
+      // Tutorial: the bot is ready as soon as the player is (the 300 s PREP is not waited out).
+      if (res.ok && tutorialOn && msg[1].command.t === 'ready') m.applyCommand(1, { t: 'ready' });
       post([MsgType.cmdResult, { cid: msg[1].cid, ...res }]);
       if (res.ok && msg[1].command.t === 'saveTemplate') {
         post([MsgType.templates, m.viewFor(ME).templates]);
