@@ -145,7 +145,7 @@ export default {
 
     const room = /^\/api\/room\/([^/]+)$/.exec(path);
     if (room && request.method === 'GET') {
-      const code = normalizeRoomCode(decodeURIComponent(room[1]!));
+      const code = matchName(decodeURIComponent(room[1]!));
       if (!code) return json({ error: 'NOT_FOUND' }, 404);
       return env.MATCH.get(env.MATCH.idFromName(code)).fetch('https://match/status');
     }

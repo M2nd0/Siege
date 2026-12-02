@@ -213,7 +213,8 @@ describe('headless match runner (TECH_PLAN §15.2, P5-2)', () => {
     const ms = performance.now() - t0;
     expect(res.match.phase).toBe('MATCH_END');
     expect(res.result).not.toBeNull();
-    expect(res.rounds.length).toBeGreaterThanOrEqual(3);
+    // winLead 2: a 2–0 match legitimately ends after two rounds.
+    expect(res.rounds.length).toBeGreaterThanOrEqual(2);
     expect(ms).toBeLessThan(20_000);
   }, 60_000);
 });

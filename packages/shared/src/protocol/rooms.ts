@@ -18,6 +18,8 @@ export interface RoomStatus {
   players: number;
   /** Player index of the first attacker; undefined = random (used by rematch, §11.1). */
   firstAttacker?: 0 | 1;
+  /** Server tick time since the match started (P16-2 load check). */
+  tick?: { n: number; avgMs: number; maxMs: number };
 }
 
 /** `POST /api/rematch`: both players of a finished private match get the same new room. */

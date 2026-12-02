@@ -67,13 +67,14 @@ export const HERO_CLASS_STATS: Record<HeroClass, HeroClassStats> = {
   knight: { hp: 1000, armor: 0.3, speed: 4.5, sprintSpeed: 6.5, rmbMoveMult: 0.5 },
   archer: { hp: 500, armor: 0, speed: 5.5, sprintSpeed: 7.5, rmbMoveMult: 0.6 },
   mage: { hp: 450, armor: 0, speed: 5.0, sprintSpeed: 7.2, rmbMoveMult: 1 },
-  thief: { hp: 420, armor: 0, speed: 6.0, sprintSpeed: 8.5, rmbMoveMult: 0.5 },
+  thief: { hp: 480, armor: 0, speed: 6.0, sprintSpeed: 8.5, rmbMoveMult: 0.5 },
 };
 
 /** Attacks and abilities per class (TECH_PLAN §7.2). Seconds, metres, HP, fractions. */
 export const HERO_ABILITIES = {
   knight: {
-    sword: { arcDeg: 100, range: 2.5, damage: 45, interval: 0.9 },
+    /** maxTargets: hit cap per swing, nearest first (P16-1). */
+    sword: { arcDeg: 100, range: 2.5, damage: 40, interval: 0.9, maxTargets: 2 },
     block: { arcDeg: 120, reduction: 0.8 },
     shieldBash: {
       range: 3,
@@ -91,7 +92,7 @@ export const HERO_ABILITIES = {
       knockback: 3,
       /** Hit radius around the knight for units on the way (m). */
       hitRadius: 0.8,
-      structureDamage: 600,
+      structureDamage: 500,
       cooldown: 60,
     },
   },
@@ -119,7 +120,7 @@ export const HERO_ABILITIES = {
   },
   mage: {
     bolt: { damage: 35, speed: 40, interval: 0.7 },
-    fireball: { damage: 90, radius: 4, range: 40, speed: 30, cooldown: 7 },
+    fireball: { damage: 65, radius: 4, range: 40, speed: 30, cooldown: 7 },
     iceBlast: {
       range: 25,
       radius: 6,
@@ -139,7 +140,7 @@ export const HERO_ABILITIES = {
     },
   },
   thief: {
-    dagger: { range: 2, arcDeg: 90, damage: 35, interval: 0.5, backstabArcDeg: 120, backstab: 3 },
+    dagger: { range: 2, arcDeg: 90, damage: 40, interval: 0.5, backstabArcDeg: 120, backstab: 3 },
     focus: { radius: 8 },
     disarmTraps: { radius: 8, cooldown: 15 },
     layTrap: { maxActive: 5, cooldown: 20 },

@@ -87,19 +87,31 @@ function events(w: World, ticks: number): SimEvent[] {
 }
 
 describe('Knight (TECH_PLAN §7.2)', () => {
-  it('LMB sword arc: 100°, 2.5 m, 45 dmg, 0.9 s', () => {
+  it('LMB sword arc: 100°, 2.5 m, balance dmg, 0.9 s', () => {
     const w = newWorld();
     const h = hero(w, 'knight', 'ATT', 236, 120);
     const front = dummy(w, 'footman', 'DEF', 236, 122);
     const side = dummy(w, 'footman', 'DEF', 238, 121.2); // 59° off the facing, outside the arc
     const back = dummy(w, 'footman', 'DEF', 236, 118);
     expect(swordAttack(w, h)).toBe(true);
-    expect(front.hp).toBeCloseTo(150 - 45 * P, 6);
+    expect(front.hp).toBeCloseTo(150 - K.sword.damage * P, 6);
     expect(back.hp).toBe(150);
     expect(side.hp).toBe(150);
     expect(swordAttack(w, h)).toBe(false);
     w.tick += secondsToTicks(K.sword.interval);
     expect(swordAttack(w, h)).toBe(true);
+  });
+
+  it('LMB sword hits at most maxTargets enemies, nearest first (P16-1)', () => {
+    const w = newWorld();
+    const h = hero(w, 'knight', 'ATT', 236, 120);
+    const near = dummy(w, 'footman', 'DEF', 236, 121);
+    const mid = dummy(w, 'footman', 'DEF', 236.4, 121.5);
+    const far = dummy(w, 'footman', 'DEF', 235.6, 122.2);
+    expect(swordAttack(w, h)).toBe(true);
+    const hits = [near, mid, far].filter((u) => u.hp < 150).length;
+    expect(hits).toBe(Math.min(3, K.sword.maxTargets));
+    expect(near.hp).toBeLessThan(150);
   });
 
   it('RMB block: frontal 120° takes −80 %', () => {
@@ -182,7 +194,7 @@ describe('Knight (TECH_PLAN §7.2)', () => {
       stepWorld(w);
     }
     expect(v.hp).toBeLessThanOrEqual(150 - 120 * P + 1e-6);
-    expect(gate.maxHp - gate.hp).toBeCloseTo(600 * P, 6);
+    expect(gate.maxHp - gate.hp).toBeCloseTo(K.charge.structureDamage * P, 6);
     expect(h.pos.x).toBeGreaterThanOrEqual(152 + HERO.radius - 1e-6);
     expect(h.hc.dash).toBeNull();
     expect(h.hc.readyR - w.tick).toBeGreaterThan(secondsToTicks(K.charge.cooldown) - 40);
@@ -305,8 +317,8 @@ describe('Mage (TECH_PLAN §7.2)', () => {
     const c = dummy(w, 'footman', 'DEF', 236, 133);
     expect(castHeroAbility(w, h, 'Q', at(236, 125))).toBe(true);
     events(w, 20);
-    expect(a.hp).toBeCloseTo(150 - 90 * P, 6);
-    expect(b.hp).toBeCloseTo(150 - 90 * P, 6);
+    expect(a.hp).toBeCloseTo(150 - M.fireball.damage * P, 6);
+    expect(b.hp).toBeCloseTo(150 - M.fireball.damage * P, 6);
     expect(c.hp).toBe(150);
     expect(castHeroAbility(w, h, 'Q', at(236, 125))).toBe(false);
   });
@@ -355,12 +367,12 @@ describe('Thief (TECH_PLAN §7.2)', () => {
     const v = dummy(w, 'shieldbearer', 'DEF', 236, 121.5);
     v.rot = Math.PI; // faces the thief
     expect(daggerAttack(w, h)).toBe(true);
-    expect(200 - v.hp).toBeCloseTo(35 * P, 6);
+    expect(200 - v.hp).toBeCloseTo(T.dagger.damage * P, 6);
     v.rot = 0; // turned away: the thief is behind it
     w.tick += secondsToTicks(T.dagger.interval);
     const hp = v.hp;
     expect(daggerAttack(w, h)).toBe(true);
-    expect(hp - v.hp).toBeCloseTo(35 * P * 3, 6);
+    expect(hp - v.hp).toBeCloseTo(T.dagger.damage * P * T.dagger.backstab, 6);
   });
 
   it('ATT Q Disarm Traps: reveals and disables traps within 8 m for the round, cd 15', () => {

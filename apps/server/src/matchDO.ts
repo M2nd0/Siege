@@ -127,6 +127,10 @@ export class MatchDO extends DurableObject<Env> {
   private totalTicks = 0;
   private totalMs = 0;
   private maxMs = 0;
+  /** Never reset: whole-match tick stats for /status (P16-2). */
+  private statTicks = 0;
+  private statMs = 0;
+  private statMax = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -185,6 +189,13 @@ export class MatchDO extends DurableObject<Env> {
       players: this.slots.filter((s) => s.ws).length,
       firstAttacker: this.cfg.firstAttacker,
     };
+    if (this.statTicks > 0) {
+      body.tick = {
+        n: this.statTicks,
+        avgMs: +(this.statMs / this.statTicks).toFixed(3),
+        maxMs: +this.statMax.toFixed(3),
+      };
+    }
     return json(body);
   }
 
@@ -552,6 +563,9 @@ export class MatchDO extends DurableObject<Env> {
   private recordTickTime(ms: number): void {
     this.tickSum += ms;
     this.totalMs += ms;
+    this.statTicks++;
+    this.statMs += ms;
+    this.statMax = Math.max(this.statMax, ms);
     this.maxMs = Math.max(this.maxMs, ms);
     this.tickMax = Math.max(this.tickMax, ms);
     this.tickCount++;

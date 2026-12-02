@@ -600,6 +600,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         "arcDeg": "number",
         "damage": "number",
         "interval": "number",
+        "maxTargets": "number",
         "range": "number",
       },
       "warCry": {

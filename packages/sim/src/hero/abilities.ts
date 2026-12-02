@@ -305,7 +305,11 @@ export function swordAttack(world: World, h: HeroEntity): boolean {
     h.pos.z + Math.cos(h.rot) * s.range,
   );
   const src = heroSource(world, h, s.damage, false);
-  const victims = enemiesInArc(world, h, s.range, s.arcDeg);
+  const victims = enemiesInArc(world, h, s.range, s.arcDeg)
+    .map((v) => ({ v, d: Math.hypot(v.pos.x - h.pos.x, v.pos.z - h.pos.z) }))
+    .sort((a, b) => a.d - b.d || a.v.id - b.v.id)
+    .slice(0, s.maxTargets)
+    .map((e) => e.v);
   for (const v of victims) {
     const dealt = hit(world, v, src, 'melee');
     heroHitEvent(world, h.id, v, v.pos.x, v.pos.z, dealt);
