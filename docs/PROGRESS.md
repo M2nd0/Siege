@@ -154,6 +154,47 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 - [x] **P16-4** Full manual test checklist (`docs/RELEASE_CHECKLIST.md`): every design-doc section 3–18 mapped to a verifia…
 - [ ] **P16-5** Production deploy, Supabase production project configured (Google OAuth redirect URLs, secrets), `README.md…
 
+## v1.1 changes (docs/CHANGES_v1_1.md)
+
+### C1 — Simulation: buildings, construction, economy, queue
+
+- [ ] **C1-1** Copy this file to `docs/CHANGES_v1_1.md` and add every C-ID to `PROGRESS.md`
+- [ ] **C1-2** Balance config for §2, §3, §4, §6 (all tables)
+- [ ] **C1-3** ATT base zone + forward zone in map data; placement rules per §3.2, §4, §5
+- [ ] **C1-4** Construction sites (§3.4): instant in PREP, timed in BATTLE, 25 %→100 % HP, works only when finished, OVERTIME…
+- [ ] **C1-5** Economy buildings with diminishing returns and limits; new bounties; new start budgets and passive income
+- [ ] **C1-6** Purchase queue (§3.3): instant buy with gold, FIFO queue otherwise, max 10 per building, cancel, cleared on de…
+- [ ] **C1-7** Phase timings and breach bonus (§2)
+
+### C2 — Simulation: tech tree, camp protection, gates
+
+- [ ] **C2-1** Starting buildings (War Camp, Guardhouse) spawned each round; tech requirements for units, structures, traps (…
+- [ ] **C2-2** Unit spawning at the nearest finished unlocking building; Guardhouse-destroyed fallback
+- [ ] **C2-3** Camp protection (§5.3): ×0.4 damage in base zone, camp watch fire, alarm event
+- [ ] **C2-4** Gate and wall rules (§6): new HP, 10 s repair block, 60 % repair cap in battle, repair cost multipliers, no ga…
+- [ ] **C2-5** Protocol: new entity types, queue state and tech state in the player view and the binary snapshot; protocol ve…
+
+### C3 — Bot
+
+- [ ] **C3-1** Bot build orders and economy per §7 for all difficulties, both roles
+- [ ] **C3-2** Raid response and Hard DEF raids (§7)
+- [ ] **C3-3** Sanity and baseline
+
+### C4 — Client: UI and rendering
+
+- [ ] **C4-1** ATT Build tab, placement UI for ATT, zones highlighted during placement
+- [ ] **C4-2** Production building selection with unit buttons and queue display, cancel by right-click, locked buttons with …
+- [ ] **C4-3** Top bar income, queued count, tech row; minimap buildings
+- [ ] **C4-4** Construction site visuals (scaffolding look, progress bar), building models for all new buildings (CC0 pack pi…
+- [ ] **C4-5** Tutorial updated: build a Supply Camp, an Armory, queue a unit
+
+### C5 — Balance and release check
+
+- [ ] **C5-1** `sim:balance` Hard vs Hard, max 200 rounds per run, max 3 tuning attempts, values in `balance/` only
+- [ ] **C5-2** DEF raids on the ATT camp happen in < 15 % of Hard vs Hard rounds and succeed (destroy ≥ 1 base-zone building)…
+- [ ] **C5-3** Free-plan check: one full 5-round match still uses < 2 % of the daily request limit
+- [ ] **C5-4** Full `pnpm check` and `pnpm e2e`; update `docs/RELEASE_CHECKLIST.md` and README (new mechanics)
+
 ---
 
 ## Session notes
