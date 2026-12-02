@@ -128,10 +128,14 @@ test('P15-3: the tutorial is played to the completion screen with test hooks', a
   await t.skip(); // hero-exit
   await waitStep(page, 'wave2');
   await t.dismiss();
-  const buy = await t.send({ t: 'buyUnits', unitType: 'ladderBearer', count: 1 });
+  await t.send({ t: 'buyUnits', unitType: 'ladderBearer', count: 1 });
   const ids = await page.evaluate(() => window.__siege!.state.stagingUnits().map((u) => u.id));
-  const sent = await t.send({ t: 'sendWave', route: 'R2', unitIds: ids });
-  console.log('wave2', JSON.stringify({ buy, sent, ids }));
+  // The wave cooldown of the first wave may still run.
+  await expect
+    .poll(async () => (await t.send({ t: 'sendWave', route: 'R2', unitIds: ids })).ok, {
+      timeout: 90_000,
+    })
+    .toBe(true);
   await waitStep(page, 'core');
   await page.evaluate(() => window.__siegeTest!.tutorial.winRound());
 
