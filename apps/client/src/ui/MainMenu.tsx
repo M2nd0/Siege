@@ -5,9 +5,9 @@ import {
   type FirstAttackerChoice,
 } from '@siege/shared';
 import { useEffect, useState } from 'react';
-import { AUDIO_CHANNELS, GFX_LEVELS, type AudioChannel, type GfxLevel } from '@siege/shared';
 import { audio } from '../audio/AudioManager';
-import { getGfxLevel, setGfxLevel } from '../fx/gfx';
+import { tutorialPromptDismissed, dismissTutorialPrompt, tutorialSeen } from '../tutorial/complete';
+import { Settings } from './Settings';
 import { createBotMatch, createRoom, getRoom } from '../net/api';
 import { signOut, useAuth } from '../auth/supabase';
 import { AuthPanel, NicknameSetup } from './Account';
@@ -17,26 +17,33 @@ import { UnlocksScreen } from './Unlocks';
 import { Btn } from './Btn';
 
 type Screen =
-  'main' | 'bot' | 'room' | 'join' | 'auth' | 'mm' | 'profile' | 'leaderboard' | 'unlocks';
+  | 'main'
+  | 'bot'
+  | 'room'
+  | 'join'
+  | 'auth'
+  | 'mm'
+  | 'profile'
+  | 'leaderboard'
+  | 'unlocks'
+  | 'settings';
 
 /** Main menu (P9 subset): online bot match, private room (create / join). Full menus are P15. */
 export function MainMenu() {
-  const [screen, setScreen] = useState<Screen>('main');
+  const [screen, setScreen] = useState<Screen>(() => {
+    const q = new URLSearchParams(window.location.search);
+    return q.get('login') === '1' ? 'auth' : q.get('quick') === '1' ? 'mm' : 'main';
+  });
+  const [notice, setNotice] = useState('');
+  const [promptTutorial, setPromptTutorial] = useState(
+    () => !tutorialSeen() && !tutorialPromptDismissed(),
+  );
   const [difficulty, setDifficulty] = useState<BotLevel>('medium');
   const [first, setFirst] = useState<FirstAttackerChoice>('random');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [gfx, setGfx] = useState<GfxLevel>(getGfxLevel());
   const [error, setError] = useState('');
   const { session, profile } = useAuth();
-  const [vols, setVols] = useState<Record<AudioChannel, number>>(
-    () =>
-      Object.fromEntries(AUDIO_CHANNELS.map((c) => [c, audio.getVolume(c)])) as Record<
-        AudioChannel,
-        number
-      >,
-  );
-
   // Menu music: the prep loop (the context starts on the first click or key press).
   useEffect(() => {
     audio.playLoop('prep');
@@ -70,6 +77,37 @@ export function MainMenu() {
       <NicknameSetup />
       {screen === 'main' && (
         <>
+          {promptTutorial && (
+            <div className="panel tutorial-prompt" data-testid="tutorial-prompt">
+              <div>New here? Learn the basics in a short tutorial (2 rounds).</div>
+              <div className="row">
+                <Btn
+                  className="primary"
+                  data-testid="tutorial-prompt-start"
+                  onClick={() => {
+                    dismissTutorialPrompt();
+                    window.location.href = '/?tutorial=1';
+                  }}
+                >
+                  Start tutorial
+                </Btn>
+                <Btn
+                  data-testid="tutorial-prompt-later"
+                  onClick={() => {
+                    dismissTutorialPrompt();
+                    setPromptTutorial(false);
+                  }}
+                >
+                  Not now
+                </Btn>
+              </div>
+            </div>
+          )}
+          {notice && (
+            <div className="muted" data-testid="menu-notice">
+              {notice}
+            </div>
+          )}
           <div className="account" data-testid="account-bar">
             {session && profile ? (
               <>
@@ -107,62 +145,40 @@ export function MainMenu() {
           <Btn data-testid="menu-join-room" onClick={() => setScreen('join')}>
             Join with code
           </Btn>
-          <label className="row muted" data-testid="gfx-setting">
-            Graphics
-            <select
-              data-testid="gfx-select"
-              value={gfx}
-              onChange={(ev) => {
-                const l = ev.target.value as GfxLevel;
-                setGfxLevel(l);
-                setGfx(l);
-              }}
+          <div className="row">
+            <Btn data-testid="menu-profile" onClick={() => setScreen(session ? 'profile' : 'auth')}>
+              Profile
+            </Btn>
+            <Btn data-testid="menu-unlocks" onClick={() => setScreen(session ? 'unlocks' : 'auth')}>
+              Unlocks
+            </Btn>
+            <Btn data-testid="menu-leaderboard" onClick={() => setScreen('leaderboard')}>
+              Leaderboard
+            </Btn>
+          </div>
+          <div className="row">
+            <Btn
+              data-testid="menu-tutorial"
+              onClick={() => (window.location.href = '/?tutorial=1')}
             >
-              {GFX_LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          <details className="muted" data-testid="audio-settings">
-            <summary>Audio</summary>
-            {AUDIO_CHANNELS.map((c) => (
-              <label key={c} className="row">
-                {c}
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  data-testid={`volume-${c}`}
-                  value={vols[c]}
-                  onChange={(ev) => {
-                    const v = Number(ev.target.value);
-                    audio.setVolume(c, v);
-                    setVols((o) => ({ ...o, [c]: v }));
-                  }}
-                />
-              </label>
-            ))}
-          </details>
-          {session && (
-            <div className="row">
-              <Btn data-testid="menu-profile" onClick={() => setScreen('profile')}>
-                Profile
-              </Btn>
-              <Btn data-testid="menu-unlocks" onClick={() => setScreen('unlocks')}>
-                Unlocks
-              </Btn>
-              <Btn data-testid="menu-leaderboard" onClick={() => setScreen('leaderboard')}>
-                Leaderboard
-              </Btn>
-            </div>
-          )}
+              Tutorial
+            </Btn>
+            <Btn data-testid="menu-settings" onClick={() => setScreen('settings')}>
+              Settings
+            </Btn>
+          </div>
         </>
       )}
+      {screen === 'settings' && <Settings onBack={() => setScreen('main')} />}
       {screen === 'auth' && <AuthPanel onDone={() => setScreen('main')} />}
-      {screen === 'mm' && <Matchmaking onCancel={() => setScreen('main')} />}
+      {screen === 'mm' && (
+        <Matchmaking
+          onCancel={() => {
+            setNotice('Matchmaking cancelled');
+            setScreen('main');
+          }}
+        />
+      )}
       {screen === 'profile' && <ProfileScreen onBack={() => setScreen('main')} />}
       {screen === 'unlocks' && <UnlocksScreen onBack={() => setScreen('main')} />}
       {screen === 'leaderboard' && <Leaderboard onBack={() => setScreen('main')} />}

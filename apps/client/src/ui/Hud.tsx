@@ -13,6 +13,7 @@ import {
   Scoreboard,
 } from './Overlays';
 import { SelectionPanel } from './SelectionPanel';
+import { TutorialComplete, TutorialPanel } from './TutorialUi';
 import { Announcements, TopBar } from './TopBar';
 
 /** Selection box being dragged. */
@@ -47,6 +48,8 @@ export function Hud() {
         <HeroHud />
         <RoundEndOverlay />
         <MatchEndOverlay />
+        <TutorialPanel />
+        <TutorialComplete />
         <Scoreboard />
         <EscMenu />
         <NetOverlay />
@@ -64,6 +67,8 @@ export function Hud() {
       <PrepOverlay />
       <RoundEndOverlay />
       <MatchEndOverlay />
+      <TutorialPanel />
+      <TutorialComplete />
       <Scoreboard />
       <EscMenu />
       <NetOverlay />

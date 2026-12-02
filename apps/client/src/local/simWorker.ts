@@ -5,6 +5,7 @@
  */
 import {
   CLIENT,
+  TUTORIAL,
   MsgType,
   PROTOCOL_VERSION,
   SnapshotBuilder,
@@ -21,6 +22,7 @@ import {
   createBotFactory,
   createMatch,
   filterEventsFor,
+  getCore,
   type Match,
   type SimEvent,
 } from '@siege/sim';
@@ -31,9 +33,15 @@ export interface WorkerInit {
   params: LocalParams;
 }
 
+/** Tutorial control (not part of the game protocol): pause/resume and the test-only round win. */
+export interface WorkerCtl {
+  type: 'ctl';
+  op: 'pause' | 'resume' | 'winRound';
+}
+
 interface WorkerScope {
   postMessage(msg: unknown, transfer?: Transferable[]): void;
-  onmessage: ((ev: MessageEvent<WorkerInit | Uint8Array>) => void) | null;
+  onmessage: ((ev: MessageEvent<WorkerInit | WorkerCtl | Uint8Array>) => void) | null;
 }
 const scope = self as unknown as WorkerScope;
 
@@ -43,6 +51,19 @@ const builder = new SnapshotBuilder();
 let visibleIds = new Set<EntityId>();
 let ended = false;
 let timer: ReturnType<typeof setInterval> | null = null;
+let paused = false;
+let tutorialOn = false;
+let lastRound = 0;
+
+/** Tutorial rules per round (§12.4): round 1 the bot core is weak, round 2 the battle is short. */
+function tutorialRound(m: Match): void {
+  if (m.round === 1) {
+    const core = getCore(m.world);
+    core.hp = core.maxHp = TUTORIAL.botCoreHp;
+  } else if (m.cfg.phaseSeconds) {
+    m.cfg.phaseSeconds.BATTLE = TUTORIAL.defendSeconds;
+  }
+}
 
 function post(msg: ServerMsg<SimEvent>): void {
   const bytes = encodeMsg(msg);
@@ -50,8 +71,12 @@ function post(msg: ServerMsg<SimEvent>): void {
 }
 
 function tick(m: Match): void {
-  if (ended) return;
+  if (ended || paused) return;
   m.step();
+  if (match && tutorialOn && m.round !== lastRound) {
+    lastRound = m.round;
+    tutorialRound(m);
+  }
   const view = m.viewFor(ME);
   const prevIds = visibleIds;
   visibleIds = new Set(view.entities.map((e) => e.id));
@@ -81,10 +106,17 @@ function start(p: LocalParams): void {
     seed: p.seed,
     firstAttacker: p.firstAttacker,
     botFactory: createBotFactory(p.seed),
-    phaseSeconds: p.fast
-      ? { PREP: CLIENT.fastPrepSeconds, ROUND_END: CLIENT.fastRoundEndSeconds }
-      : undefined,
+    phaseSeconds: p.tutorial
+      ? { PREP: TUTORIAL.prepSeconds }
+      : p.fast
+        ? { PREP: CLIENT.fastPrepSeconds, ROUND_END: CLIENT.fastRoundEndSeconds }
+        : undefined,
   });
+  tutorialOn = p.tutorial;
+  if (tutorialOn) {
+    lastRound = m.round;
+    tutorialRound(m);
+  }
   m.setControlledByBot(1, p.bot);
   if (p.autopilot) m.setControlledByBot(ME, p.autopilot);
   m.start();
@@ -147,4 +179,13 @@ scope.onmessage = (ev) => {
   const d = ev.data;
   if (d instanceof Uint8Array) onClientMsg(d);
   else if (d.type === 'init') start(d.params);
+  else if (d.type === 'ctl') {
+    if (d.op === 'pause') paused = true;
+    else if (d.op === 'resume') paused = false;
+    else if (match) {
+      // Test hook: the bot gives up the round, the player wins it.
+      paused = false;
+      match.applyCommand(1, { t: 'surrenderRound' });
+    }
+  }
 };

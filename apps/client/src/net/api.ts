@@ -4,6 +4,7 @@ import type {
   BotMatchResponse,
   CreateRoomResponse,
   FirstAttackerChoice,
+  RematchResponse,
   RoomStatus,
 } from '@siege/shared';
 
@@ -40,3 +41,6 @@ export const getRoom = (code: string): Promise<RoomStatus> =>
 
 export const createBotMatch = (difficulty: BotLevel): Promise<BotMatchResponse> =>
   call('/api/bot-match', { method: 'POST', body: JSON.stringify({ difficulty }) });
+
+export const rematchRoom = (from: string): Promise<RematchResponse> =>
+  call('/api/rematch', { method: 'POST', body: JSON.stringify({ from }) });

@@ -59,3 +59,19 @@ interface Window {
 interface Window {
   __bench?: Record<string, unknown>;
 }
+
+interface Window {
+  __siegeTest?: {
+    tutorial: {
+      stepId(): string | null;
+      index(): number;
+      finished(): boolean;
+      waiting(): boolean;
+      dismiss(): void;
+      skip(): void;
+      winRound(): void;
+      reward(): { xp: number; guest: boolean; offline: boolean } | null;
+    };
+    send(c: unknown): Promise<{ ok: boolean }>;
+  };
+}

@@ -3,6 +3,8 @@
  * first-person input sampled at 60 Hz with prediction and reconciliation, local effects, the
  * command / purchase wheels and the data of the hero HUD (floating damage numbers).
  */
+import { getSensitivity } from '../settings/prefs';
+import { keyOf, matches } from '../settings/keys';
 import {
   HERO,
   HERO_ABILITIES,
@@ -75,6 +77,8 @@ export class HeroMode {
   /** Bumped on every UI-visible change. */
   version = 0;
   sensitivity: number = HERO_VIEW.sensitivity;
+  /** Tutorial hook: an ability key was cast. */
+  onCast: ((key: 'Q' | 'E' | 'R') => void) | null = null;
 
   private predictor: HeroPredictor | null = null;
   private henv: ClientHeroEnv;
@@ -108,8 +112,7 @@ export class HeroMode {
     private readonly commander: Commander,
   ) {
     this.henv = createClientHeroEnv(map);
-    const stored = Number(globalThis.localStorage?.getItem('siege.sensitivity'));
-    if (stored > 0) this.sensitivity = stored;
+    this.sensitivity = getSensitivity();
     const on = <K extends keyof WindowEventMap>(
       t: Window | HTMLElement | Document,
       type: K | string,
@@ -223,26 +226,32 @@ export class HeroMode {
   private onKeyDown(ev: KeyboardEvent): void {
     const t = ev.target;
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
-    if (ev.code === 'KeyF' && !ev.repeat && !this.commander.menuOpen && this.state.hud) {
+    if (
+      ev.code === keyOf('toggleHero') &&
+      !ev.repeat &&
+      !this.commander.menuOpen &&
+      this.state.hud
+    ) {
       this.toggle();
       return;
     }
     if (!this.active || this.commander.menuOpen) return;
-    if (ev.code === 'Space' || ev.code === 'Tab') ev.preventDefault();
+    if (ev.code === keyOf('heroJump') || ev.code === keyOf('scoreboard')) ev.preventDefault();
     if (ev.repeat) return;
-    if (ev.code === 'ShiftLeft' || ev.code === 'ShiftRight') this.shiftAt = performance.now();
-    if (ev.code === 'KeyG' || ev.code === 'KeyB')
-      this.openWheel(ev.code === 'KeyG' ? 'command' : 'purchase');
+    if (matches('heroSprint', ev.code)) this.shiftAt = performance.now();
+    if (ev.code === keyOf('wheelCommand') || ev.code === keyOf('wheelPurchase'))
+      this.openWheel(ev.code === keyOf('wheelCommand') ? 'command' : 'purchase');
     this.held.add(ev.code);
   }
 
   private onKeyUp(ev: KeyboardEvent): void {
     this.held.delete(ev.code);
-    if ((ev.code === 'ShiftLeft' || ev.code === 'ShiftRight') && this.shiftAt >= 0) {
+    if (matches('heroSprint', ev.code) && this.shiftAt >= 0) {
       if (performance.now() - this.shiftAt < HERO.dodgeTapMs) this.dodgeQueued = true;
       this.shiftAt = -1;
     }
-    if (this.wheel && (ev.code === 'KeyG' || ev.code === 'KeyB')) this.closeWheel(true);
+    if (this.wheel && (ev.code === keyOf('wheelCommand') || ev.code === keyOf('wheelPurchase')))
+      this.closeWheel(true);
   }
 
   private onMove(ev: MouseEvent): void {
@@ -372,24 +381,25 @@ export class HeroMode {
   private buttons(): number {
     let b = 0;
     const h = this.held;
-    if (h.has('Space')) b |= HeroButton.JUMP;
-    if (h.has('ShiftLeft') || h.has('ShiftRight')) b |= HeroButton.SPRINT;
+    const down = (a: Parameters<typeof keyOf>[0]): boolean => [...h].some((c) => matches(a, c));
+    if (down('heroJump')) b |= HeroButton.JUMP;
+    if (down('heroSprint')) b |= HeroButton.SPRINT;
     if (this.dodgeQueued) b |= HeroButton.DODGE;
     if (!this.wheel) {
       if (this.mouse.l) b |= HeroButton.LMB;
       if (this.mouse.r) b |= HeroButton.RMB;
     }
-    if (h.has('KeyQ')) b |= HeroButton.Q;
-    if (h.has('KeyE')) b |= HeroButton.E;
-    if (h.has('KeyR')) b |= HeroButton.R;
+    if (down('abilityQ')) b |= HeroButton.Q;
+    if (down('abilityE')) b |= HeroButton.E;
+    if (down('abilityR')) b |= HeroButton.R;
     return b;
   }
 
   private frameInput(): HeroInput {
     const h = this.held;
     const idle = this.commander.menuOpen;
-    const f = idle ? 0 : (h.has('KeyW') ? 1 : 0) - (h.has('KeyS') ? 1 : 0);
-    const s = idle ? 0 : (h.has('KeyD') ? 1 : 0) - (h.has('KeyA') ? 1 : 0);
+    const f = idle ? 0 : (h.has(keyOf('heroForward')) ? 1 : 0) - (h.has(keyOf('heroBack')) ? 1 : 0);
+    const s = idle ? 0 : (h.has(keyOf('heroRight')) ? 1 : 0) - (h.has(keyOf('heroLeft')) ? 1 : 0);
     return {
       seq: ++this.seq,
       dt: HERO.inputDt,
@@ -459,6 +469,7 @@ export class HeroMode {
       if (pressed & bit && now >= this.castLock[key] && this.cooldownLeft(key, now) <= 0.1) {
         this.castLock[key] = now + HERO_LOCAL_FX.castLock * 1000;
         play(key);
+        this.onCast?.(key);
       }
     }
   }

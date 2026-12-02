@@ -62,6 +62,7 @@ export class NetworkSource implements GameSource {
   private readonly matchEnds = new Listeners<MatchEndMsg>();
   private readonly templates = new Listeners<(WaveTemplate | null)[]>();
   private readonly cosmetics = new Listeners<EquippedPair>();
+  private readonly opponents = new Listeners<{ connected: boolean; graceSeconds: number }>();
   private readonly statuses = new Listeners<NetStatus>();
   private readonly pending = new Map<number, (r: CommandResult) => void>();
   private nextCid = 1;
@@ -237,6 +238,9 @@ export class NetworkSource implements GameSource {
       case MsgType.cosmetics:
         this.cosmetics.emit(msg[1]);
         break;
+      case MsgType.opponent:
+        this.opponents.emit(msg[1]);
+        break;
       case MsgType.error:
         if (FATAL.has(msg[1].code)) this.fatal(msg[1].code, msg[1].message);
         break;
@@ -281,6 +285,9 @@ export class NetworkSource implements GameSource {
   onStatus(cb: (s: NetStatus) => void): Unsub {
     return this.statuses.add(cb);
   }
+  onOpponent(cb: (p: { connected: boolean; graceSeconds: number }) => void): Unsub {
+    return this.opponents.add(cb);
+  }
 
   close(): void {
     this.closed = true;
@@ -297,6 +304,7 @@ export class NetworkSource implements GameSource {
       this.matchEnds,
       this.templates,
       this.cosmetics,
+      this.opponents,
       this.statuses,
     ]) {
       (l as Listeners<unknown>).clear();

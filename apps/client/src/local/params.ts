@@ -22,6 +22,8 @@ export interface LocalParams {
   hero: HeroClass | null;
   /** Dev: equipped cosmetics of both players, `?eq0=id,id&eq1=id`. */
   equipped: EquippedPair | null;
+  /** Scripted tutorial match (`?tutorial=1`, TECH_PLAN §12.4). */
+  tutorial: boolean;
 }
 
 const LEVELS: readonly BotDifficulty[] = ['easy', 'medium', 'hard'];
@@ -51,9 +53,10 @@ export function isLocalDev(search: string): boolean {
 export function parseLocalParams(search: string): LocalParams {
   const q = new URLSearchParams(search);
   const side = q.get('side');
+  const tutorial = q.get('tutorial') === '1';
   return {
-    bot: level(q.get('bot')) ?? 'medium',
-    firstAttacker: side === 'att' ? 0 : side === 'def' ? 1 : undefined,
+    bot: tutorial ? 'easy' : (level(q.get('bot')) ?? 'medium'),
+    firstAttacker: tutorial ? 0 : side === 'att' ? 0 : side === 'def' ? 1 : undefined,
     seed: Math.floor(num(q.get('seed'), Date.now() % 1e9, 0, 2 ** 31 - 1)),
     fast: q.get('fast') === '1',
     autopilot: level(q.get('autopilot')),
@@ -66,6 +69,7 @@ export function parseLocalParams(search: string): LocalParams {
     hero: (HERO_CLASSES as readonly string[]).includes(q.get('hero') ?? '')
       ? (q.get('hero') as HeroClass)
       : null,
+    tutorial: q.get('tutorial') === '1',
     equipped:
       q.has('eq0') || q.has('eq1')
         ? [equippedParam(q.get('eq0')), equippedParam(q.get('eq1'))]

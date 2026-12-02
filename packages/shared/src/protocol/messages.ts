@@ -31,6 +31,8 @@ export const MsgType = {
   offerBot: 20,
   /** Equipped cosmetics of both players, `[player0, player1]` (null = guest / unknown). */
   cosmetics: 21,
+  /** Opponent presence: `connected:false` starts the reconnect grace period (§5.12, §11.1). */
+  opponent: 22,
 } as const;
 export type MsgType = (typeof MsgType)[keyof typeof MsgType];
 
@@ -118,7 +120,8 @@ export type ServerMsg<E = unknown> =
   | [typeof MsgType.queued, { elo: number }]
   | [typeof MsgType.matchFound, { matchId: string }]
   | [typeof MsgType.offerBot, Record<string, never>]
-  | [typeof MsgType.cosmetics, EquippedPair];
+  | [typeof MsgType.cosmetics, EquippedPair]
+  | [typeof MsgType.opponent, { connected: boolean; graceSeconds: number }];
 
 const packr = new Packr({ useRecords: false, moreTypes: false });
 

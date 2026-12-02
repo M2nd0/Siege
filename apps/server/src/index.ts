@@ -3,6 +3,9 @@ import {
   normalizeRoomCode,
   type BotMatchRequest,
   type CreateRoomRequest,
+  type RematchRequest,
+  type RoomStatus,
+  rematchCode,
   BOT_LEVELS,
 } from '@siege/shared';
 import type { MatchConfigStored } from './matchDO';
@@ -79,6 +82,31 @@ async function tutorialDone(request: Request, env: Env): Promise<Response> {
   }
 }
 
+/**
+ * `POST /api/rematch {from}` (TECH_PLAN §11.1): both players of a finished private match call
+ * it and receive the same new room, created once with the old first-attacker setting.
+ */
+async function rematch(request: Request, env: Env): Promise<Response> {
+  const b = await body<RematchRequest>(request);
+  const from = normalizeRoomCode(String(b.from ?? ''));
+  if (!from) return json({ error: 'BAD_REQUEST' }, 400);
+  const old = await env.MATCH.get(env.MATCH.idFromName(from)).fetch('https://match/status');
+  if (!old.ok) return json({ error: 'NOT_FOUND' }, 404);
+  const prev = (await old.json()) as RoomStatus;
+  const hash = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`rematch:${from}`)),
+  );
+  const code = rematchCode(hash);
+  // 409 (already created by the other player) is fine: the code is the same.
+  await initMatch(env, code, {
+    kind: 'room',
+    code,
+    seed: randInt(2 ** 31),
+    firstAttacker: prev.firstAttacker,
+  });
+  return json({ code });
+}
+
 async function createBotMatch(request: Request, env: Env): Promise<Response> {
   const b = await body<BotMatchRequest>(request);
   const difficulty = b.difficulty ?? 'medium';
@@ -109,6 +137,7 @@ export default {
     if (path === '/api/health') return json({ ok: true, build: env.BUILD });
 
     if (path === '/api/room' && request.method === 'POST') return createRoom(request, env);
+    if (path === '/api/rematch' && request.method === 'POST') return rematch(request, env);
     if (path === '/api/bot-match' && request.method === 'POST') return createBotMatch(request, env);
 
     if (path === '/api/tutorial-done' && request.method === 'POST')

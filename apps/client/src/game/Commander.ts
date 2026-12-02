@@ -5,6 +5,7 @@
  * ATT ability targeting and the wave target picker. React panels call the action methods;
  * the HUD reads the public fields.
  */
+import { keyOf } from '../settings/keys';
 import {
   ABILITIES,
   BUILT_STRUCTURE_TYPES,
@@ -144,7 +145,7 @@ export class Commander {
     on(el, 'contextmenu', (ev) => ev.preventDefault());
     on(window, 'keydown', (ev) => this.onKey(ev));
     on(window, 'keyup', (ev) => {
-      if (ev.code === 'Tab') this.set(() => (this.scoreboard = false));
+      if (ev.code === keyOf('scoreboard')) this.set(() => (this.scoreboard = false));
     });
   }
 
@@ -210,7 +211,9 @@ export class Commander {
   /** Keys that must not pan the camera right now (A/S are order keys with units selected). */
   blocksKey(code: string): boolean {
     if (this.menuOpen) return true;
-    return (code === 'KeyA' || code === 'KeyS') && this.ownSelectedUnits().length > 0;
+    return (
+      (code === keyOf('attackMove') || code === keyOf('stop')) && this.ownSelectedUnits().length > 0
+    );
   }
 
   private ownPickables(): Pickable[] {
@@ -368,24 +371,24 @@ export class Commander {
   private onKey(ev: KeyboardEvent): void {
     const t = ev.target;
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
-    if (this.suspended && ev.code !== 'Escape' && ev.code !== 'Tab') return;
+    if (this.suspended && ev.code !== 'Escape' && ev.code !== keyOf('scoreboard')) return;
     if (ev.code === 'Escape') {
       if (this.mode.k !== 'none') this.cancelMode();
       else this.set(() => (this.menuOpen = !this.menuOpen));
       return;
     }
     if (this.menuOpen) return;
-    if (ev.code === 'Tab') {
+    if (ev.code === keyOf('scoreboard')) {
       ev.preventDefault();
       if (!this.scoreboard) this.set(() => (this.scoreboard = true));
       return;
     }
     if (ev.repeat) return;
     const units = this.ownSelectedUnits().length > 0;
-    if (ev.code === 'KeyA' && units) this.setMode({ k: 'attackMove' });
-    else if (ev.code === 'KeyS' && units) this.order('stop');
-    else if (ev.code === 'KeyH' && units) this.order('hold');
-    else if (ev.code === 'KeyR' && this.mode.k === 'build') {
+    if (ev.code === keyOf('attackMove') && units) this.setMode({ k: 'attackMove' });
+    else if (ev.code === keyOf('stop') && units) this.order('stop');
+    else if (ev.code === keyOf('hold') && units) this.order('hold');
+    else if (ev.code === keyOf('rotateBuild') && this.mode.k === 'build') {
       const m = this.mode;
       this.setMode({ ...m, rot: (m.rot + 1) % 4 });
     } else if (/^Digit[1-9]$/.test(ev.code)) {
@@ -591,8 +594,12 @@ export class Commander {
 
   // ------------------------------------------------------------------ ATT
 
+  /** Tutorial hook: the player picked a route. */
+  onRoute: ((r: RouteId) => void) | null = null;
+
   setRoute(r: RouteId): void {
     this.set(() => (this.attRoute = r));
+    this.onRoute?.(r);
   }
 
   setTarget(t: WaveTarget): void {

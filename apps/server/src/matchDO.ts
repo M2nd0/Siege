@@ -183,6 +183,7 @@ export class MatchDO extends DurableObject<Env> {
       code: this.cfg.code,
       state: this.cfg.state,
       players: this.slots.filter((s) => s.ws).length,
+      firstAttacker: this.cfg.firstAttacker,
     };
     return json(body);
   }
@@ -227,6 +228,16 @@ export class MatchDO extends DurableObject<Env> {
 
   // ------------------------------------------------------------------ connections
 
+  /** Tells the other human that player `idx` left (grace period starts) or came back. */
+  private sendOpponent(idx: PlayerIdx, connected: boolean): void {
+    const other = this.slots[idx === 0 ? 1 : 0];
+    if (!other?.ws) return;
+    this.send(other.ws, [
+      MsgType.opponent,
+      { connected, graceSeconds: NET.disconnectGraceSeconds },
+    ]);
+  }
+
   private send(ws: WebSocket | null, msg: ServerMsg<SimEvent>): void {
     if (ws && ws.readyState === OPEN) ws.send(encodeMsg(msg));
   }
@@ -265,8 +276,10 @@ export class MatchDO extends DurableObject<Env> {
     slot.builder.reset();
     slot.visible = new Set();
     slot.cmdQueue = [];
+    const wasAway = slot.graceTimer !== null;
     if (slot.graceTimer) clearTimeout(slot.graceTimer);
     slot.graceTimer = null;
+    if (wasAway) this.sendOpponent(idx as PlayerIdx, true);
     if (this.emptyTimer) clearTimeout(this.emptyTimer);
     this.emptyTimer = null;
     if (old && old !== conn.ws) {
@@ -388,6 +401,7 @@ export class MatchDO extends DurableObject<Env> {
     // Autopilot (Easy bot) plays during the grace period; 30 s later the player loses.
     slot.templateBackup = structuredClone(m.world.waves.templates[idx]);
     m.setControlledByBot(idx, 'easy');
+    this.sendOpponent(idx, false);
     slot.graceTimer = setTimeout(() => {
       slot.graceTimer = null;
       if (!slot.ws && this.match && !this.ended && this.match.phase !== 'MATCH_END') {

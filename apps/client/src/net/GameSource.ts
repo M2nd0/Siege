@@ -31,6 +31,8 @@ export interface GameSource {
   onCosmetics(cb: (p: EquippedPair) => void): Unsub;
   /** Link state; `LocalSimSource` is always open. */
   onStatus(cb: (s: NetStatus) => void): Unsub;
+  /** Opponent presence (online only): away = reconnect grace period running (§5.12). */
+  onOpponent?(cb: (p: { connected: boolean; graceSeconds: number }) => void): Unsub;
   /** Round-trip time in ms (Tab scoreboard). */
   readonly pingMs: number;
   /** Fatal connection error (online only). */

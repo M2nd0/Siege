@@ -16,6 +16,22 @@ export interface RoomStatus {
   state: RoomState;
   /** Connected humans (0..2). */
   players: number;
+  /** Player index of the first attacker; undefined = random (used by rematch, §11.1). */
+  firstAttacker?: 0 | 1;
+}
+
+/** `POST /api/rematch`: both players of a finished private match get the same new room. */
+export interface RematchRequest {
+  from: string;
+}
+export interface RematchResponse {
+  code: string;
+}
+
+/** Deterministic rematch room code derived from hash bytes of the old match name. */
+export function rematchCode(bytes: ArrayLike<number>): string {
+  let i = 0;
+  return makeRoomCode((n) => (bytes[i++ % bytes.length] ?? 0) % n);
 }
 
 export interface BotMatchRequest {

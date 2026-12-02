@@ -4,6 +4,9 @@
  */
 import {
   CAMERA,
+  BOT_LEVELS,
+  type BotLevel,
+  NET as CLIENT_NET,
   getBuiltMap,
   type BuiltMap,
   type Command,
@@ -29,6 +32,9 @@ import { loadModels, setModelsEnabled } from '../assets/models';
 import { initPhysics } from '../fx/physics';
 import { GameRenderer } from '../render/GameRenderer';
 import { EMPTY_LOOK, lookOf, type Look } from '../render/cosmetics';
+import { TutorialDirector, type TutorialEvent } from '../tutorial/director';
+import { LocalSimSource } from '../local/LocalSimSource';
+import { completeTutorial, type TutorialReward } from '../tutorial/complete';
 import { Commander } from './Commander';
 import { HeroMode } from './HeroMode';
 import { MatchState } from './MatchState';
@@ -39,6 +45,10 @@ export interface GameClientOptions {
   shot?: string | null;
   /** Private room code shown while waiting for the opponent. */
   roomCode?: string | null;
+  /** Tutorial match: the scripted `TutorialDirector` runs on top of the local sim (§12.4). */
+  tutorial?: boolean;
+  /** Dev: `?simulateError=opponent` shows the opponent-disconnected banner (§11.1). */
+  simulateOpponentAway?: boolean;
 }
 
 /** Change notification for React (`useSyncExternalStore`). */
@@ -76,9 +86,29 @@ export interface SiegeDebug {
   shotReady: boolean;
 }
 
+/** Test hooks of the tutorial (`?tutorial=1`, P15-3). */
+export interface SiegeTestHooks {
+  tutorial: {
+    stepId: () => string | null;
+    index: () => number;
+    finished: () => boolean;
+    waiting: () => boolean;
+    /** "Continue" of a paused step. */
+    dismiss: () => void;
+    /** Completes the current step without the action. */
+    skip: () => void;
+    /** The bot gives up the running round (the player wins it). */
+    winRound: () => void;
+    reward: () => TutorialReward | null;
+  };
+  /** Sends a command through the same path as the UI. */
+  send: (c: Command) => Promise<CommandResult>;
+}
+
 declare global {
   interface Window {
     __siege?: SiegeDebug;
+    __siegeTest?: SiegeTestHooks;
     /** parallax-threejs prerequisite (scene inspection tools). */
     scene?: unknown;
     /** threejs-devtools-mcp camera discovery (the camera is not a scene child). */
@@ -104,6 +134,12 @@ export class GameClient {
   private welcome: Welcome | null = null;
   private seen = { state: -1, cmd: -1, at: 0 };
   netStatus: NetStatus = 'open';
+  /** Scripted tutorial (null in normal matches). */
+  tutorial: TutorialDirector | null = null;
+  tutorialReward: TutorialReward | null = null;
+  /** The opponent is away: reconnect grace period ends at `until` (performance.now ms). */
+  opponentAway: { until: number } | null = null;
+  private camSeen: { x: number; z: number } | null = null;
   /** Equipped cosmetics of player 0 and 1 (§13); applied by `lookFor`. */
   equipped: EquippedPair | null = null;
   private looks: [Look, Look] = [EMPTY_LOOK, EMPTY_LOOK];
@@ -123,9 +159,30 @@ export class GameClient {
       kindOf: (id) => this.state.kindOf(id),
       posOf: (id) => this.state.posOf(id),
     }));
+    if (opts.tutorial) {
+      this.tutorial = new TutorialDirector(
+        { typeOf: (id) => this.state.typeOf(id) },
+        (op) => (this.source instanceof LocalSimSource ? this.source.control(op) : undefined),
+        () => {
+          this.ui.bump();
+          if (this.tutorial?.finished && !this.tutorialDone) {
+            this.tutorialDone = true;
+            void completeTutorial().then((r) => {
+              this.tutorialReward = r;
+              this.ui.bump();
+            });
+          }
+        },
+      );
+    }
+    if (opts.simulateOpponentAway) {
+      this.opponentAway = { until: performance.now() + CLIENT_NET.disconnectGraceSeconds * 1000 };
+    }
     this.state.onAnnounce = this.audioDirector.onAnnounce;
     this.state.onError = () => audio.play('ui_error');
   }
+
+  private tutorialDone = false;
 
   /** Match audio (TECH_PLAN §14.2). */
   readonly audioDirector: AudioDirector;
@@ -148,6 +205,14 @@ export class GameClient {
       this.source.onSnapshot((s) => this.state.applySnapshot(s, performance.now())),
       this.source.onEvents((e) => {
         this.state.applyEvents(e);
+        for (const ev of e) {
+          if (ev.t === 'round_end' && this.state.hud)
+            this.feedTutorial({
+              k: 'roundEnd',
+              round: ev.round,
+              won: ev.winner === this.state.hud.me,
+            });
+        }
         this.renderer?.battle.onEvents(e);
         this.hero?.onEvents(e);
         this.audioDirector.onEvents(e);
@@ -161,6 +226,16 @@ export class GameClient {
         this.commander?.setTemplates(t);
       }),
       this.source.onCosmetics((p) => this.setCosmetics(p)),
+      ...(this.source.onOpponent
+        ? [
+            this.source.onOpponent((p) => {
+              this.opponentAway = p.connected
+                ? null
+                : { until: performance.now() + p.graceSeconds * 1000 };
+              this.ui.bump();
+            }),
+          ]
+        : []),
       this.source.onStatus((st) => {
         this.netStatus = st;
         this.ui.bump();
@@ -190,6 +265,7 @@ export class GameClient {
       (c) => this.send(c),
       (x, z) => this.focus(x, z),
     );
+    this.commander.onRoute = (route) => this.feedTutorial({ k: 'route', route });
     this.hero = new HeroMode(
       this.host,
       this.renderer,
@@ -199,6 +275,7 @@ export class GameClient {
       (i) => this.source.sendHeroInputs(i),
       this.commander,
     );
+    this.hero.onCast = (key) => this.feedTutorial({ k: 'cast', key });
     if (this.savedTemplates) this.commander.setTemplates(this.savedTemplates);
     const cmdr = this.commander;
     this.input.blockKey = (code) => cmdr.blocksKey(code);
@@ -211,6 +288,7 @@ export class GameClient {
       this.renderer.fog.setEnabled(false);
     }
     if (import.meta.env.DEV || this.opts.shot) this.exposeDebug();
+    this.exposeTest();
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -236,6 +314,18 @@ export class GameClient {
     return this.netStatus === 'error' ? (this.source.errorInfo ?? null) : null;
   }
 
+  /** Bot difficulty of an online bot match (rematch against the same level). */
+  get rematchBot(): BotLevel | null {
+    const b = this.welcome?.matchConfig.bot;
+    return this.isOnline && b && (BOT_LEVELS as readonly string[]).includes(b)
+      ? (b as BotLevel)
+      : null;
+  }
+
+  get isOnline(): boolean {
+    return !(this.source instanceof LocalSimSource);
+  }
+
   get roomCode(): string | null {
     return this.opts.roomCode ?? null;
   }
@@ -250,7 +340,13 @@ export class GameClient {
   }
 
   send(c: Command): Promise<CommandResult> {
-    return this.source.sendCommand(c);
+    const p = this.source.sendCommand(c);
+    if (this.tutorial) void p.then((r) => this.feedTutorial({ k: 'cmd', cmd: c, ok: r.ok }));
+    return p;
+  }
+
+  feedTutorial(e: TutorialEvent): void {
+    this.tutorial?.feed(e);
   }
 
   /** Eases the camera to a map point (minimap click, group double-tap, wave focus). */
@@ -310,6 +406,7 @@ export class GameClient {
       if (Math.hypot(this.goal.x - this.cam.x, this.goal.z - this.cam.z) < 0.05) this.goal = null;
     }
     const now = performance.now();
+    if (this.tutorial) this.trackTutorial();
     this.hero?.update(dt, now, this.cam);
     if (!this.hero?.cameraActive) this.renderer.applyCamera(this.cam);
     this.commander?.update(now);
@@ -338,6 +435,40 @@ export class GameClient {
     const len = Math.hypot(rx, rz) || 1;
     const p = this.hero?.cameraActive ? r.camera.position : this.cam;
     this.audioDirector.setListener(p.x, p.z, rx / len, rz / len);
+  }
+
+  /** Camera movement and the current round for the tutorial director. */
+  private trackTutorial(): void {
+    const hud = this.state.hud;
+    if (hud) this.tutorial?.setRound(hud.round);
+    const c = this.cam;
+    if (!this.camSeen || this.placedRound !== this.camRound) {
+      this.camSeen = { x: c.x, z: c.z };
+      this.camRound = this.placedRound;
+    } else if (Math.hypot(c.x - this.camSeen.x, c.z - this.camSeen.z) > 4) {
+      this.camSeen = { x: c.x, z: c.z };
+      this.feedTutorial({ k: 'cam' });
+    }
+  }
+  private camRound = -1;
+
+  private exposeTest(): void {
+    const t = this.tutorial;
+    if (!t) return;
+    window.__siegeTest = {
+      tutorial: {
+        stepId: () => t.step?.id ?? null,
+        index: () => t.index,
+        finished: () => t.finished,
+        waiting: () => t.waiting,
+        dismiss: () => t.dismiss(),
+        skip: () => t.advance(),
+        winRound: () =>
+          this.source instanceof LocalSimSource ? this.source.control('winRound') : undefined,
+        reward: () => this.tutorialReward,
+      },
+      send: (c) => this.send(c),
+    };
   }
 
   private onResize = (): void => this.renderer?.resize();
@@ -381,6 +512,7 @@ export class GameClient {
     this.renderer?.dispose();
     this.audioDirector.dispose();
     this.source.close();
+    if (this.tutorial) delete window.__siegeTest;
     if (window.__siege?.state === this.state) {
       delete window.__siege;
       delete window.scene;

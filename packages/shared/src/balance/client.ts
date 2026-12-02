@@ -228,3 +228,18 @@ export const NET = {
   roomCodeChars: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
   roomCodeLength: 6,
 } as const;
+
+/** Tutorial match (TECH_PLAN §12.4). */
+export const TUTORIAL = {
+  /** Bot core HP in round 1. */
+  botCoreHp: 2500,
+  /** Long PREP (s) so the player is never rushed; the sim also pauses at steps. */
+  prepSeconds: 300,
+  /** Shortened battle of round 2 (s). */
+  defendSeconds: 90,
+  /** XP for completing the tutorial once (server `complete_tutorial`). */
+  xp: 200,
+} as const;
+
+/** Rematch window after a private/bot match ends (§11.1). */
+export const REMATCH = { windowSeconds: 20 } as const;

@@ -4,6 +4,7 @@
  * (own hero, core, last attacked area).
  */
 import { CAMERA } from '@siege/shared';
+import { keyOf } from '../settings/keys';
 
 export type CamJump = 'hero' | 'core' | 'lastAttacked';
 
@@ -15,16 +16,18 @@ export interface CamIntent {
   rotate: number;
 }
 
-const PAN_KEYS: Record<string, [number, number]> = {
-  KeyW: [0, 1],
-  ArrowUp: [0, 1],
-  KeyS: [0, -1],
-  ArrowDown: [0, -1],
-  KeyA: [-1, 0],
-  ArrowLeft: [-1, 0],
-  KeyD: [1, 0],
-  ArrowRight: [1, 0],
-};
+/** Pan direction of a key: the arrow keys are fixed, the letters follow the bindings (§11.7). */
+function panOf(code: string): [number, number] | undefined {
+  if (code === 'ArrowUp') return [0, 1];
+  if (code === 'ArrowDown') return [0, -1];
+  if (code === 'ArrowLeft') return [-1, 0];
+  if (code === 'ArrowRight') return [1, 0];
+  if (code === keyOf('panUp')) return [0, 1];
+  if (code === keyOf('panDown')) return [0, -1];
+  if (code === keyOf('panLeft')) return [-1, 0];
+  if (code === keyOf('panRight')) return [1, 0];
+  return undefined;
+}
 
 export class CommanderInput {
   private held = new Set<string>();
@@ -53,10 +56,10 @@ export class CommanderInput {
       if (isTyping(ev.target) || this.blockKey(ev.code)) return;
       this.held.add(ev.code);
       if (ev.repeat) return;
-      if (ev.code === 'Space') this.jumps.push('hero');
-      else if (ev.code === 'KeyC') this.jumps.push('core');
-      else if (ev.code === 'KeyX') this.jumps.push('lastAttacked');
-      if (ev.code === 'Space' || ev.code.startsWith('Arrow')) ev.preventDefault();
+      if (ev.code === keyOf('camHero')) this.jumps.push('hero');
+      else if (ev.code === keyOf('camCore')) this.jumps.push('core');
+      else if (ev.code === keyOf('camLast')) this.jumps.push('lastAttacked');
+      if (ev.code === keyOf('camHero') || ev.code.startsWith('Arrow')) ev.preventDefault();
     });
     on(window, 'keyup', (ev) => this.held.delete(ev.code));
     on(window, 'blur', () => this.held.clear());
@@ -93,7 +96,7 @@ export class CommanderInput {
     let right = 0;
     let forward = 0;
     for (const k of this.held) {
-      const p = PAN_KEYS[k];
+      const p = panOf(k);
       if (p) {
         right += p[0];
         forward += p[1];
@@ -109,8 +112,8 @@ export class CommanderInput {
       else if (m.y >= h - 1 - CAMERA.edgePx) forward -= 1;
     }
     let rotate = 0;
-    if (this.held.has('KeyQ')) rotate -= 1;
-    if (this.held.has('KeyE')) rotate += 1;
+    if (this.held.has(keyOf('rotLeft'))) rotate -= 1;
+    if (this.held.has(keyOf('rotRight'))) rotate += 1;
     const clamp1 = (v: number): number => Math.max(-1, Math.min(1, v));
     return { right: clamp1(right), forward: clamp1(forward), rotate };
   }

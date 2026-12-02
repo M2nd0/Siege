@@ -9,6 +9,9 @@ import {
   type PlayerIdx,
 } from '@siege/shared';
 import { Btn } from './Btn';
+import { ErrorModal, kindOfCode } from './ErrorScreens';
+import { REMATCH } from '@siege/shared';
+import { createBotMatch, rematchRoom } from '../net/api';
 import { useGame } from './context';
 import { fmtTime, heroTooltip, nameOf } from './names';
 
@@ -147,7 +150,7 @@ export function MatchEndOverlay() {
   const g = useGame();
   const h = g.state.hud;
   const m = g.state.matchEnd;
-  if (!m || !h) return null;
+  if (!m || !h || g.tutorial) return null;
   const won = m.winner === h.me;
   const enemy = h.me === 0 ? 1 : 0;
   return (
@@ -189,9 +192,16 @@ export function MatchEndOverlay() {
       </div>
       <MatchProgressView m={m} />
       <div className="row center">
-        <Btn className="primary" data-testid="play-again" onClick={() => window.location.reload()}>
-          Play again
-        </Btn>
+        <RematchButton />
+        {!g.rematchBot && !g.roomCode && !g.isOnline && (
+          <Btn
+            className="primary"
+            data-testid="play-again"
+            onClick={() => window.location.reload()}
+          >
+            Play again
+          </Btn>
+        )}
         <Btn data-testid="main-menu" onClick={() => (window.location.href = '/')}>
           Main menu
         </Btn>
@@ -361,26 +371,8 @@ export function Scoreboard() {
 export function NetOverlay() {
   const g = useGame();
   const err = g.netError();
-  if (err) {
-    return (
-      <div className="modal-back" data-testid="net-error">
-        <div className="modal">
-          <div className="result bad">
-            {err.code === 'VERSION' ? 'New version available — reload' : err.message}
-          </div>
-          {err.code === 'VERSION' ? (
-            <Btn className="primary" onClick={() => window.location.reload()}>
-              Reload
-            </Btn>
-          ) : (
-            <Btn className="primary" onClick={() => (window.location.href = '/')}>
-              Main menu
-            </Btn>
-          )}
-        </div>
-      </div>
-    );
-  }
+  if (err) return <ErrorModal kind={kindOfCode(err.code)} message={err.message} />;
+  if (g.opponentAway) return <OpponentBanner until={g.opponentAway.until} />;
   if (g.netStatus === 'reconnecting') {
     return (
       <div className="net-banner" data-testid="reconnecting">
@@ -411,4 +403,60 @@ export function NetOverlay() {
     );
   }
   return null;
+}
+
+/** Banner while the opponent is away: the match is lost when the grace period runs out. */
+export function OpponentBanner({ until }: { until: number }) {
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(performance.now()), 250);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, Math.ceil((until - now) / 1000));
+  return (
+    <div className="net-banner" data-testid="opponent-away">
+      Opponent disconnected — they lose the match in {left} s unless they return
+    </div>
+  );
+}
+
+/** Rematch (private and bot matches, 20 s window) or "Find new match" (ranked), §11.1. */
+export function RematchButton() {
+  const g = useGame();
+  const [left, setLeft] = useState<number>(REMATCH.windowSeconds);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    const t = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const bot = g.rematchBot;
+  const room = g.roomCode;
+  const ranked = !bot && !room && g.isOnline;
+  if (!bot && !room && !ranked) return null;
+  const go = async (): Promise<void> => {
+    setBusy(true);
+    setErr('');
+    try {
+      if (ranked) window.location.href = '/?quick=1';
+      else if (bot) window.location.href = `/?match=${(await createBotMatch(bot)).matchId}`;
+      else window.location.href = `/?room=${(await rematchRoom(room!)).code}`;
+    } catch {
+      setBusy(false);
+      setErr('Server unavailable');
+    }
+  };
+  return (
+    <>
+      <Btn
+        className="primary"
+        data-testid="rematch"
+        disabled={busy || (!ranked && left === 0)}
+        onClick={() => void go()}
+      >
+        {ranked ? 'Find new match' : `Rematch (${left} s)`}
+      </Btn>
+      {err && <span className="err">{err}</span>}
+    </>
+  );
 }

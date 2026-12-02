@@ -848,3 +848,50 @@ select {
 .tile small {
   color: #b5ad9c;
 }
+
+/* P15: tutorial, settings, error screens */
+.tutorial-panel {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 520px;
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+  background: rgba(12, 14, 18, 0.9);
+  border: 1px solid rgba(232, 200, 120, 0.6);
+  border-radius: 6px;
+  z-index: 5;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.settings h3 {
+  margin: 8px 0 2px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.keyrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.keyrow .btn {
+  min-width: 90px;
+}
+
+.catalog-note {
+  font-size: 12px;
+}

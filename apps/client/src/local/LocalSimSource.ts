@@ -28,7 +28,7 @@ import {
 } from '../net/GameSource';
 import { NetLink } from './netSim';
 import type { LocalParams } from './params';
-import type { WorkerInit } from './simWorker';
+import type { WorkerCtl, WorkerInit } from './simWorker';
 
 export class LocalSimSource implements GameSource {
   readonly tickMs: number;
@@ -135,6 +135,12 @@ export class LocalSimSource implements GameSource {
 
   onStatus(_cb: (s: NetStatus) => void): Unsub {
     return () => undefined;
+  }
+
+  /** Tutorial control (pause, resume, test-only round win). */
+  control(op: WorkerCtl['op']): void {
+    const msg: WorkerCtl = { type: 'ctl', op };
+    this.worker?.postMessage(msg);
   }
 
   /** Simulated round trip. */

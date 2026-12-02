@@ -3,11 +3,11 @@ import { expect, test } from '@playwright/test';
 /** P14: volumes persist, and a real bot match plays music and positional sounds within limits. */
 test('menu: audio volumes are set and persist after reload', async ({ page }) => {
   await page.goto('/');
-  await page.getByTestId('audio-settings').locator('summary').click();
+  await page.getByTestId('menu-settings').click();
   const master = page.getByTestId('volume-master');
   await master.fill('0.3');
   await page.reload();
-  await page.getByTestId('audio-settings').locator('summary').click();
+  await page.getByTestId('menu-settings').click();
   await expect(page.getByTestId('volume-master')).toHaveValue('0.3');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('siege.audio') ?? '{}'));
   expect(stored.master).toBe(0.3);

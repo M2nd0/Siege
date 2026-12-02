@@ -4,6 +4,7 @@ import { LocalSimSource } from '../local/LocalSimSource';
 import { parseLocalParams } from '../local/params';
 import { GameCtx } from '../ui/context';
 import { Hud } from '../ui/Hud';
+import { simulatesOpponent } from '../ui/ErrorScreens';
 
 /** Local match against the bot (`?dev=local`, TECH_PLAN §11.2) with the commander HUD. */
 export function GameView() {
@@ -14,7 +15,11 @@ export function GameView() {
     const host = hostRef.current;
     if (!host) return;
     const params = parseLocalParams(window.location.search);
-    const c = new GameClient(host, new LocalSimSource(params), { shot: params.shot });
+    const c = new GameClient(host, new LocalSimSource(params), {
+      shot: params.shot,
+      tutorial: params.tutorial,
+      simulateOpponentAway: simulatesOpponent(window.location.search),
+    });
     setClient(c);
     void c.start().then(() => c.ui.bump());
     return () => {
