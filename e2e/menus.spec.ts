@@ -167,6 +167,8 @@ test('P15-3: the tutorial is played to the completion screen with test hooks', a
   await waitStep(page, 'wheel');
   await t.skip();
   await waitStep(page, 'survive');
+  await t.send({ t: 'ready' });
+  await expect.poll(() => phase(page), { timeout: 90_000 }).toBe('BATTLE');
   await page.evaluate(() => window.__siegeTest!.tutorial.winRound());
   await expect(page.getByTestId('tutorial-complete')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('tutorial-xp')).toContainText('Log in');
