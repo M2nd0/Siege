@@ -128,9 +128,10 @@ test('P15-3: the tutorial is played to the completion screen with test hooks', a
   await t.skip(); // hero-exit
   await waitStep(page, 'wave2');
   await t.dismiss();
-  await t.send({ t: 'buyUnits', unitType: 'ladderBearer', count: 1 });
+  const buy = await t.send({ t: 'buyUnits', unitType: 'ladderBearer', count: 1 });
   const ids = await page.evaluate(() => window.__siege!.state.stagingUnits().map((u) => u.id));
-  await t.send({ t: 'sendWave', route: 'R2', unitIds: ids });
+  const sent = await t.send({ t: 'sendWave', route: 'R2', unitIds: ids });
+  console.log('wave2', JSON.stringify({ buy, sent, ids }));
   await waitStep(page, 'core');
   await page.evaluate(() => window.__siegeTest!.tutorial.winRound());
 
