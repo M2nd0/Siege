@@ -579,6 +579,14 @@ function structurePlaceholder(type: string, ctx: AssetCtx): Object3D {
       return trapPlate(ctx, 0x1d1712, [
         mesh(box(ctx.w * 0.7, 0.1, ctx.d * 0.7), mat(C.wood), 0, 0.09, 0),
       ]);
+    case 'barricade': {
+      // v1.1 §6: low timber barrier with crossed stakes in a destroyed gate's gap.
+      const g = wallBox({ ...ctx, h: 3 }, C.darkWood);
+      for (const s of [-1, 1]) {
+        g.add(mesh(box(0.25, 3.6, 0.25), mat(C.wood), s * ctx.w * 0.25, 1.6, 0, 0, 0, s * 0.6));
+      }
+      return g;
+    }
     case 'ladder': {
       const g = new Group();
       const len = 9.5;
