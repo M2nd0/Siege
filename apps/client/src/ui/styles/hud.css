@@ -118,7 +118,7 @@
 }
 .hud-toasts {
   position: absolute;
-  bottom: 260px;
+  bottom: 370px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -149,12 +149,49 @@
   position: absolute;
   bottom: 10px;
   left: 244px;
-  max-width: calc(100vw - 600px);
+  width: max-content;
+  max-width: min(620px, calc(100vw - 600px));
   padding: var(--sp-2) var(--sp-3);
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-3);
-  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+.hud-tabs {
+  display: flex;
+  gap: var(--sp-1);
+}
+.hud-tabs .ui-btn.hud-tab {
+  flex: 1 1 0;
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hud-cmdbody {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+.hud-tabbody {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hud-wavebox {
+  flex: 0 0 196px;
+  gap: var(--sp-1);
+}
+.hud-btnrow {
+  display: flex;
+  gap: var(--sp-1);
+}
+.hud-btnrow .ui-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-xs);
 }
 .hud-selpanel {
   position: absolute;
@@ -181,20 +218,26 @@
 }
 .hud-grid {
   display: grid;
-  grid-template-columns: repeat(6, auto);
+  grid-template-columns: repeat(4, 80px);
   gap: var(--sp-1);
 }
-.hud-grid.hud-units {
-  grid-template-columns: repeat(5, auto);
-}
 .hud-grid .ui-btn {
-  min-width: 68px;
+  min-width: 0;
+  width: 80px;
+  overflow: hidden;
+  padding: var(--sp-1) 2px;
+  text-align: center;
+  line-height: 1.1;
+  letter-spacing: 0;
+  white-space: normal;
+  hyphens: auto;
   min-height: 76px;
   font-size: var(--fs-xs);
 }
-.hud-tpl {
-  display: inline-flex;
-  gap: 1px;
+.hud-wavebox .ui-btn.hud-send {
+  margin-top: var(--sp-1);
+  min-height: 40px;
+  font-size: var(--fs-sm);
 }
 .hud-waves {
   display: flex;
@@ -282,7 +325,6 @@
   border-radius: var(--r-md);
   max-width: 280px;
 }
-.tut-panel,
-.tut-prompt {
+.tut-panel {
   color: var(--c-text);
 }

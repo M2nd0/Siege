@@ -16,7 +16,7 @@ import {
   type Material,
 } from 'three';
 import { fitStatic } from '../../assets/modelObject';
-import { ROUTE_IDS, sampleHeight, type BuiltMap, type RouteId } from '@siege/shared';
+import { RENDER, ROUTE_IDS, sampleHeight, type BuiltMap, type RouteId } from '@siege/shared';
 
 /** Height of the bastion model's masonry body (generator `castle.bastion`). */
 const BASTION_BODY = 9.3;
@@ -101,16 +101,23 @@ export function buildStaticCastle(
     const wx = (s.wall % N) + 0.5;
     const wz = Math.floor(s.wall / N) + 0.5;
     const flat = Math.hypot(wx - gx, wz - gz);
+    // Visual ramp: long enough to read as steps (the sim link is cell to cell); its top end
+    // meets the wall-walk cell and it runs back towards the ground cell.
+    const run = Math.max(3, flat + 1.5, H * RENDER.stairsRunPerHeight);
+    const ux = flat > 0 ? (wx - gx) / flat : 0;
+    const uz = flat > 0 ? (wz - gz) / flat : 1;
+    const cx = wx - ux * (run / 2 + 0.5);
+    const cz = wz - uz * (run / 2 + 0.5);
     if (
       addModel(
         'castle.stairs',
         2.4,
-        Math.max(3, flat + 1.5),
+        run,
         H + 0.4,
-        (gx + wx) / 2,
-        sampleHeight(map, (gx + wx) / 2, (gz + wz) / 2),
-        (gz + wz) / 2,
-        Math.atan2(wx - gx, wz - gz),
+        cx,
+        sampleHeight(map, cx, cz) - RENDER.wallSinkM,
+        cz,
+        Math.atan2(ux, uz),
       )
     )
       continue;

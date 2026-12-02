@@ -8,7 +8,9 @@ import {
   type AttUnitType,
   type WaveTarget,
 } from '@siege/shared';
+import { useState } from 'react';
 import { routeName } from '../game/MatchState';
+import { ATT_TABS, ATT_UNIT_TAB, CmdTabs, type AttTab } from './CmdTabs';
 import { Btn } from './Btn';
 import { useGame } from './context';
 import { iconOf } from './Icon';
@@ -41,6 +43,7 @@ function targetLabel(t: WaveTarget): string {
 /** Attacker panel (TECH_PLAN §11.4, P7-3). */
 export function AttPanel() {
   const g = useGame();
+  const [tab, setTab] = useState<AttTab>('Infantry');
   const c = g.commander;
   const h = g.state.hud;
   if (!c || !h) return null;
@@ -55,114 +58,129 @@ export function AttPanel() {
   const t = c.attTarget;
   return (
     <div className="ui-panel hud-cmdpanel" data-testid="att-panel">
-      <div className="ui-section">
-        <div className="ui-label">Units (staged in the deploy zone)</div>
-        <div className="hud-grid hud-units">
-          {ATT_UNIT_TYPES.filter((u) => u !== 'troll').map((u) => (
-            <Btn
-              key={u}
-              icon={iconOf(u)}
-              data-testid={`buy-${u}`}
-              disabled={!playing}
-              title={`${nameOf(u)} — ${UNIT_STATS[u].cost} g (Shift ×${UI.shiftBuyCount})`}
-              className={h.gold < UNIT_STATS[u].cost ? 'poor' : undefined}
-              onClick={(e) => c.buyUnits(u, e.shiftKey ? UI.shiftBuyCount : 1)}
-            >
-              {nameOf(u)}
-              <small>
-                {UNIT_STATS[u].cost} g{staged.get(u) ? ` · ${staged.get(u)}` : ''}
-              </small>
-            </Btn>
-          ))}
+      <CmdTabs tabs={ATT_TABS} value={tab} onChange={setTab} />
+      <div className="hud-cmdbody">
+        <div className="ui-section hud-tabbody" data-testid={`tabbody-${tab}`}>
+          {tab !== 'Abilities' ? (
+            <>
+              <div className="ui-label">{tab} · staged in the deploy zone</div>
+              <div className="hud-grid">
+                {ATT_UNIT_TYPES.filter((u) => u !== 'troll' && ATT_UNIT_TAB[u] === tab).map((u) => (
+                  <Btn
+                    key={u}
+                    icon={iconOf(u)}
+                    data-testid={`buy-${u}`}
+                    disabled={!playing}
+                    title={`${nameOf(u)} — ${UNIT_STATS[u].cost} g (Shift ×${UI.shiftBuyCount})`}
+                    className={h.gold < UNIT_STATS[u].cost ? 'poor' : undefined}
+                    onClick={(e) => c.buyUnits(u, e.shiftKey ? UI.shiftBuyCount : 1)}
+                  >
+                    {nameOf(u)}
+                    <small>
+                      {UNIT_STATS[u].cost} g{staged.get(u) ? ` · ${staged.get(u)}` : ''}
+                    </small>
+                  </Btn>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="ui-label">Abilities</div>
+              <div className="hud-grid">
+                {h.abilities?.loadout.map((a, i) => {
+                  const ready = h.abilities!.readyIn[i] ?? 0;
+                  return (
+                    <Btn
+                      key={a}
+                      icon={iconOf(a)}
+                      data-testid={`ability-${a}`}
+                      disabled={!live || ready > 0}
+                      active={c.mode.k === 'ability' && c.mode.ability === a}
+                      onClick={() => c.startAbility(a)}
+                      title={`${nameOf(a)} — ${ABILITIES[a].cost} g`}
+                    >
+                      {nameOf(a)}
+                      <small>
+                        {ready > 0 ? `${Math.ceil(ready)} s` : `${ABILITIES[a].cost} g`}
+                      </small>
+                    </Btn>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
-      </div>
-      <div className="ui-section">
-        <div className="ui-label">Templates</div>
-        <div className="ui-row">
-          {c.templates.map((tpl, i) => (
-            <span key={i} className="hud-tpl">
+        <div className="ui-section hud-wavebox">
+          <div className="ui-label">Route</div>
+          <div className="hud-btnrow">
+            {ROUTE_IDS.map((r) => (
               <Btn
+                key={r}
+                data-testid={`route-${r}`}
+                title={routeName(r)}
+                active={c.attRoute === r}
+                onClick={() => c.setRoute(r)}
+              >
+                {r}
+              </Btn>
+            ))}
+          </div>
+          <div className="ui-label" title={targetLabel(t)}>
+            Target
+          </div>
+          <div className="hud-btnrow">
+            <Btn
+              data-testid="target-core"
+              active={t === 'core'}
+              onClick={() => c.setTarget('core')}
+            >
+              Core
+            </Btn>
+            <Btn
+              data-testid="target-nearest"
+              title="Nearest structure"
+              active={t === 'nearest_structure'}
+              onClick={() => c.setTarget('nearest_structure')}
+            >
+              Nearest
+            </Btn>
+            <Btn
+              data-testid="target-click"
+              title="Click an enemy structure"
+              active={c.mode.k === 'pickTarget' || typeof t === 'object'}
+              onClick={() => c.startPickTarget()}
+            >
+              Pick
+            </Btn>
+          </div>
+          <div className="ui-label">Templates · Shift saves</div>
+          <div className="hud-btnrow">
+            {c.templates.map((tpl, i) => (
+              <Btn
+                key={i}
                 data-testid={`tpl-send-${i + 1}`}
-                disabled={!live || !tpl}
-                title={tpl ? templateText(tpl.units) + ` · ${tpl.route}` : 'Empty'}
-                onClick={() => c.sendTemplate(i)}
+                className="hud-tpl"
+                active={!!tpl}
+                title={
+                  (tpl ? templateText(tpl.units) + ` · ${tpl.route}` : 'Empty') +
+                  ' — click: send, Shift+click: save staged units'
+                }
+                onClick={(e) => (e.shiftKey ? c.saveTemplate(i) : live && tpl && c.sendTemplate(i))}
               >
                 {i + 1}
               </Btn>
-              <Btn
-                data-testid={`tpl-save-${i + 1}`}
-                title="Save staged units"
-                onClick={() => c.saveTemplate(i)}
-              >
-                💾
-              </Btn>
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="ui-section">
-        <div className="ui-label">Route</div>
-        <div className="ui-row">
-          {ROUTE_IDS.map((r) => (
-            <Btn
-              key={r}
-              icon={iconOf(r)}
-              data-testid={`route-${r}`}
-              active={c.attRoute === r}
-              onClick={() => c.setRoute(r)}
-            >
-              {routeName(r)}
-            </Btn>
-          ))}
-        </div>
-        <div className="ui-label">Target: {targetLabel(t)}</div>
-        <div className="ui-row">
-          <Btn data-testid="target-core" active={t === 'core'} onClick={() => c.setTarget('core')}>
-            Core
-          </Btn>
+            ))}
+          </div>
           <Btn
-            data-testid="target-nearest"
-            active={t === 'nearest_structure'}
-            onClick={() => c.setTarget('nearest_structure')}
+            data-testid="send-wave"
+            className="hud-send"
+            disabled={!live || cd > 0}
+            onClick={() => c.sendWave()}
           >
-            Nearest structure
-          </Btn>
-          <Btn
-            data-testid="target-click"
-            active={c.mode.k === 'pickTarget' || typeof t === 'object'}
-            onClick={() => c.startPickTarget()}
-          >
-            Click structure
+            <Ring frac={Math.min(1, cd / GLOBAL.waveSendCooldown)} />
+            Send wave ({toSend})
           </Btn>
         </div>
-      </div>
-      <div className="ui-section hud-sendbox">
-        <Btn
-          data-testid="send-wave"
-          className="hud-send"
-          disabled={!live || cd > 0}
-          onClick={() => c.sendWave()}
-        >
-          <Ring frac={Math.min(1, cd / GLOBAL.waveSendCooldown)} />
-          Send wave ({toSend})
-        </Btn>
-        {h.abilities?.loadout.map((a, i) => {
-          const ready = h.abilities!.readyIn[i] ?? 0;
-          return (
-            <Btn
-              key={a}
-              icon={iconOf(a)}
-              data-testid={`ability-${a}`}
-              disabled={!live || ready > 0}
-              active={c.mode.k === 'ability' && c.mode.ability === a}
-              onClick={() => c.startAbility(a)}
-              title={`${nameOf(a)} — ${ABILITIES[a].cost} g`}
-            >
-              {nameOf(a)}
-              <small>{ready > 0 ? `${Math.ceil(ready)} s` : `${ABILITIES[a].cost} g`}</small>
-            </Btn>
-          );
-        })}
       </div>
       {h.waves.length > 0 && (
         <div className="ui-section">

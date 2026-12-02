@@ -57,9 +57,10 @@ body,
   text-align: center;
   font-size: var(--fs-lg);
 }
+/* Above the command panel (the top centre belongs to the prep panel and announcements). */
 .app-net-banner {
   position: absolute;
-  top: 56px;
+  bottom: 320px;
   left: 50%;
   transform: translateX(-50%);
   padding: var(--sp-2) var(--sp-4);

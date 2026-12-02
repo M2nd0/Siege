@@ -666,12 +666,14 @@ interface GameSource {
 - **Graphics settings:** Low/Medium/High (numbers in `GFX`, `balance/client.ts`). They control shadows, shadow map size, ragdoll cap (8/40/60), debris chunk cap (30/100/150), tree density, render scale (0.6/1/1), antialiasing, particle cap and density, HP bar rule (Low: heroes and structures only), fog texture update rate (Low 4 Hz) and the animation LOD distances. The first start picks the preset with a 2 s frame-time probe in the menu (`GFX_PROBE`); the player can override it in Settings ("auto" = use the probe result).
 
 ### 11.4 Commander mode (default)
-- **Camera:** perspective, pitch 55°, height (zoom) 20–120 m. Pan with WASD/arrow keys or the screen edge (10 px). Zoom with the wheel. Rotate with middle mouse drag or Q/E in commander mode (Q/E are free there because abilities belong to hero mode). Clamped to the map.
+- **Camera:** perspective, pitch 55°, height (zoom) 20–120 m. **No keyboard camera movement** (no WASD / arrow keys / Q-E). Pan = hold the **middle mouse button** and drag (the map follows the cursor) or the screen edge (10 px). Rotate = hold the **right mouse button** and drag horizontally; Settings → Mouse → "Invert camera rotation" flips the direction (persisted, `siege.invertRotate`). Zoom with the wheel. Clamped to the map.
 - **Selection:**
-  - LMB click selects; LMB drag selects with a box; Shift adds to the selection.
+  - LMB click on an own unit selects it; LMB drag selects own units with a box (replaces the selection).
+  - Shift+LMB click / Shift+LMB drag **adds** to the selection, repeatedly, never clearing or toggling it.
+  - **Q** = select every own unit visible on screen whose type is one of the types in the current selection (added to it). Double-click on an own unit does the same for its type.
+  - LMB on an own structure or (with no units selected) on an enemy selects it for inspection; LMB on empty ground with no units selected clears the selection.
   - Ctrl+1..9 assigns a group; 1..9 selects a group; double-tap focuses the camera on it.
-  - Double-click selects all visible own units of that type.
-- **Orders:** RMB on ground = move; RMB on enemy = attack target; A+LMB = attack-move; S = stop; H = hold.
+- **Orders** (own units selected): LMB on ground = move; LMB on an enemy = attack target; A then LMB = attack-move; S = stop; H = hold. A/S/H stay on these keys (no conflict since the keyboard pan was removed) and are rebindable in Settings. RMB press cancels a pending targeting/build mode (Esc too); RMB drag rotates the camera.
 - **Hotkeys:**
   - **F** = enter/exit hero mode
   - **Space** = camera to hero
@@ -679,10 +681,11 @@ interface GameSource {
   - **X** = camera to last attacked area. The last attacked area is the position of the most recent damage to any own structure or the core; for ATT, the position of the most recent damage to an own unit.
   - **Tab** = scoreboard / round info
   - **Esc** = menu (surrender options)
-- **Defender build panel:** the structure buttons show their cost. Clicking one shows a ghost preview snapped to the 1 m grid. R rotates by 90°. The preview is green or red per §5.2 validity. LMB places; Shift+LMB places repeatedly; RMB cancels. Walls support drag-to-draw a line of segments, with the total cost shown before release. Selecting an own structure shows Repair / Upgrade / Sell (prep) buttons and its HP.
+- **Defender build panel:** the structure buttons show their cost. Clicking one shows a ghost preview snapped to the 1 m grid. R rotates by 90°. The preview is green or red per §5.2 validity. LMB places; Shift+LMB places repeatedly; RMB or Esc cancels. Walls support drag-to-draw a line of segments, with the total cost shown before release. Selecting an own structure shows Repair / Upgrade / Sell (prep) buttons and its HP.
+- **Command panel layout:** bottom, narrow (≤ 620 px), organised into category tabs. Attacker: **Infantry** (swordsman, shieldbearer, archer) / **Siege** (ladder bearer, ram, catapult, siege tower) / **Special** (sapper, sniper) / **Abilities** (the 2 loadout abilities); the wave box (route, target, templates, Send wave) stays visible beside the tab. Defender: **Towers** (arrow tower, ballista, magic tower, listening post) / **Traps** / **Walls & Gates** (wood wall, stone wall, gate, reinforcement gate) / **Guards** (guard buttons, spawn point, Call reinforcements).
 - **Attacker panel:**
   - Unit buttons, with counts staged into the current group.
-  - The template slots 1–6.
+  - The template slots 1–6 (click sends, Shift+click saves the staged units).
   - The route picker (R1/R2/R3, highlighted on the map as glowing lines).
   - Target picker (Core / Nearest structure / Click structure).
   - The "Send wave" button with a cooldown ring.

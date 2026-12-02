@@ -13,17 +13,19 @@ import {
   Vector3,
   type Bone,
   Mesh,
+  Box3,
+  type MeshStandardMaterial,
   Group,
   MeshBasicMaterial,
   RingGeometry,
   DoubleSide,
   type AnimationAction,
   type Material,
-  type MeshStandardMaterial,
   type Object3D,
 } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { PHYSICS, UnitState, ViewFlag, type ViewEntity } from '@siege/shared';
+import { PHYSICS, RENDER, UnitState, ViewFlag, type ViewEntity } from '@siege/shared';
+import { wallExtent } from '../render/world/wallFit';
 import { getModel, type ModelSource } from './models';
 
 export interface ModelCtx {
@@ -33,6 +35,8 @@ export interface ModelCtx {
   h: number;
   /** Footprint is turned a quarter (structure yaw is 90° / 270°). */
   quarter?: boolean;
+  /** Map walls / gates: yaw that turns the model's +Z face outward (`render/world/wallFit`). */
+  facing?: number;
   skin?: number;
   masonry?: number;
 }
@@ -388,8 +392,36 @@ const WALL_LIKE: ReadonlySet<string> = new Set([
   'reinforcementGate',
 ]);
 
+const bodyBoxes = new WeakMap<ModelSource, { min: Vector3; max: Vector3; size: Vector3 }>();
+
+/**
+ * Bounds used to fit a structure model: the intact stage (`stage_0`) when the model has damage
+ * stages, else the whole model. The rubble pile is wider, deeper and dips below y = 0, so fitting
+ * the whole model left walls too thin, shifted sideways and floating with gaps between segments.
+ */
+export function bodyBounds(src: ModelSource): { min: Vector3; max: Vector3; size: Vector3 } {
+  const hit = bodyBoxes.get(src);
+  if (hit) return hit;
+  const stage = src.scene.getObjectByName('stage_0');
+  let out = { min: src.min.clone(), max: src.max.clone(), size: src.size.clone() };
+  if (stage) {
+    src.scene.updateMatrixWorld(true);
+    const bb = new Box3().setFromObject(stage);
+    if (!bb.isEmpty()) out = { min: bb.min, max: bb.max, size: bb.getSize(new Vector3()) };
+  }
+  bodyBoxes.set(src, out);
+  return out;
+}
+
 /** Places the rest-pose bounding box base centre at the origin and scales it. */
-function wrapFit(model: Object3D, src: ModelSource, sx: number, sy: number, sz: number, ry = 0) {
+function wrapFit(
+  model: Object3D,
+  src: Pick<ModelSource, 'min' | 'max'>,
+  sx: number,
+  sy: number,
+  sz: number,
+  ry = 0,
+) {
   const inner = new Group();
   model.position.set(-(src.min.x + src.max.x) / 2, -src.min.y, -(src.min.z + src.max.z) / 2);
   inner.add(model);
@@ -436,21 +468,36 @@ export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
   }
 
   if (prefix === 'struct') {
-    const nw = Math.max(0.01, src.size.x);
-    const nd = Math.max(0.01, src.size.z);
-    const nh = Math.max(0.01, src.size.y);
+    const body = bodyBounds(src);
+    const nw = Math.max(0.01, body.size.x);
+    const nd = Math.max(0.01, body.size.z);
+    const nh = Math.max(0.01, body.size.y);
     let fit: Group;
-    if (WALL_LIKE.has(type)) {
+    if (WALL_LIKE.has(type) && ctx.facing !== undefined) {
+      // Map wall / gate: laid along its ring side, outer face outward, sunk into the ground and
+      // slightly overlapping its neighbours so segments read as one continuous wall.
+      const { len, thick } = wallExtent(ctx.facing, ctx.w, ctx.d);
+      const sink = RENDER.wallSinkM;
+      fit = wrapFit(
+        model,
+        body,
+        (len + RENDER.wallOverlapM) / nw,
+        (ctx.h + sink) / nh,
+        thick / nd,
+        ctx.facing,
+      );
+      fit.position.y = -sink;
+    } else if (WALL_LIKE.has(type)) {
       const long = nw >= nd;
       const ctxLong = ctx.w >= ctx.d;
       const square = Math.abs(nw - nd) < 0.1 * Math.max(nw, nd);
       const turn = square ? !!ctx.quarter : long !== ctxLong;
       const w = turn ? ctx.d : ctx.w;
       const d = turn ? ctx.w : ctx.d;
-      fit = wrapFit(model, src, w / nw, ctx.h / nh, d / nd, turn ? Math.PI / 2 : 0);
+      fit = wrapFit(model, body, w / nw, ctx.h / nh, d / nd, turn ? Math.PI / 2 : 0);
     } else {
       const s = Math.min(3, Math.max(0.4, Math.min(ctx.w / nw, ctx.d / nd)));
-      fit = wrapFit(model, src, s, s, s);
+      fit = wrapFit(model, body, s, s, s);
     }
     out.add(fit);
     out.userData.rig = new StructureRig(model, fit);

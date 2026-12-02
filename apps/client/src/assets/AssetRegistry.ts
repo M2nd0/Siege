@@ -47,6 +47,8 @@ export interface AssetCtx {
   masonry?: number;
   /** Structure footprint is turned a quarter (yaw 90° / 270°). */
   quarter?: boolean;
+  /** Map walls / gates: outward yaw (`render/world/wallFit`). */
+  facing?: number;
 }
 
 export interface AssetEntry {

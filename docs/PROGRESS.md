@@ -407,3 +407,12 @@ Not tuned against container numbers (software WebGL); measures are standard savi
 
 - **Cause:** the live Worker `siege` has no secrets (checked via Cloudflare API). `SUPABASE_SERVICE_ROLE_KEY` is missing, so `fetchRating` threw, the error was swallowed and the client showed "No profile" (profiles exist in the DB, 3 users / 3 profiles).
 - **Code:** `fetchRating` now throws on a DB error; `MatchmakerDO` rejects with "Server not configured (database access)" and logs the cause. **User action:** `pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY` (the `sb_secret_…` key) in `apps/server`, then redeploy.
+
+### Controls and UI fixes (2026-12-02)
+
+- **C1 camera:** no keyboard camera movement; MMB drag pans, RMB drag rotates, wheel zoom and screen-edge pan kept; "Invert camera rotation" in Settings (persisted).
+- **C2 unit control:** LMB select / box / Shift-add (repeatable, never clears), LMB ground = move, LMB enemy = attack, Q = same type(s) on screen; A/S/H kept (no conflict any more), all rebindable. Tests: `inputMapping.test.ts`.
+- **C3 command panel:** narrower (≤ 620 px), category tabs (ATT Infantry / Siege / Special / Abilities + wave box; DEF Towers / Traps / Walls & Gates / Guards).
+- **C4 layout pass** with Playwright screenshots at 1280×720 and 1920×1080 of the menu, bot/join/leaderboard/auth/settings screens, error screens and both commander HUDs: fixed the tutorial card, menu rows, Settings overflow at 720 p, tile name overflow, disconnect banner overlap (details in DECISIONS).
+- **C5 walls:** models fitted to the intact stage instead of the rubble-inflated bounds; walls/gates face outward along their side, touch and sink into the ground; longer stairs ramp. Tests: `wallFit.test.ts`. Checked visually against the sim cells (bounds = footprint).
+- **Known issues:** the stairs model's side parapet reads as a large plain slab when stretched to the 8 m wall-walk; the client has no `?debug=nav` overlay, so placement was checked numerically instead (fitted intact-wall bounds equal the sim footprint, base at the terrain); e2e not rerun.

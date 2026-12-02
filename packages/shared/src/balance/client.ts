@@ -72,6 +72,12 @@ export const UI = {
 /** Rendering (TECH_PLAN §11.3). */
 export const RENDER = {
   shadowMapSize: 2048,
+  /** Map wall / gate models: sunk into the terrain (m) so the rough bottom course never floats. */
+  wallSinkM: 0.1,
+  /** Extra length per wall segment (m) so neighbouring segments overlap instead of leaving seams. */
+  wallOverlapM: 0.08,
+  /** Visual stairs ramp length as a fraction of the wall-walk height (the sim link stays as is). */
+  stairsRunPerHeight: 0.8,
   /** Trees per m² of forest cells (1 per 30 m²). */
   treeDensity: 1 / 30,
   treeTypes: 3,

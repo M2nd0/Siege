@@ -4,6 +4,7 @@
  * blue, enemy red), structures sized from the map / footprint data with their damage stage,
  * and HP bars per `hpBarVisible`. Entities that are not in the snapshot are not drawn.
  */
+import { SIDE_YAW, wallSide } from '../world/wallFit';
 import {
   Frustum,
   Group,
@@ -123,6 +124,7 @@ export class EntityRenderer implements FxEntities {
   private gone = new Map<number, StructInfo>();
   private lastNow = 0;
   private mapByKey = new Map<string, MapStructureDef>();
+  private castleCenter: { x: number; z: number };
   selected = new Set<number>();
   /** Cosmetics of the owner of each side (set by the game client; empty = defaults). */
   look: (side: Side) => Look = () => EMPTY_LOOK;
@@ -149,6 +151,7 @@ export class EntityRenderer implements FxEntities {
   ) {
     this.root.name = 'entities';
     scene.add(this.root);
+    this.castleCenter = map.def.castleCenter;
     for (const s of map.structures) this.mapByKey.set(mapKey(s.type, s.center.x, s.center.z), s);
   }
 
@@ -171,11 +174,16 @@ export class EntityRenderer implements FxEntities {
     let top = 2.4;
     if (e.kind === 'Structure') {
       const s = this.structureSize(e);
+      const def = this.mapByKey.get(mapKey(e.type, e.x, e.z));
       ctx = {
         team,
         ...s,
         masonry: e.side === 'DEF' ? look.wall : undefined,
         quarter: (Math.round(e.yaw / (Math.PI / 2)) & 1) === 1,
+        facing:
+          def && WALL_RING.has(def.type)
+            ? SIDE_YAW[wallSide(def.key, def.center.x, def.center.z, this.castleCenter)]
+            : undefined,
       };
       barWidth = Math.min(6, Math.max(2, Math.max(s.w, s.d)));
       top = s.h + 1.6;
@@ -451,6 +459,15 @@ export class EntityRenderer implements FxEntities {
     this.root.removeFromParent();
   }
 }
+
+/** Map structures laid along the wall rings (orientation from their side, `wallFit.ts`). */
+const WALL_RING: ReadonlySet<string> = new Set([
+  'map_wall',
+  'map_wall_weak',
+  'map_inner_wall',
+  'map_gate',
+  'map_inner_gate',
+]);
 
 function mapKey(type: string, x: number, z: number): string {
   return `${type}|${Math.round(x * 2)}|${Math.round(z * 2)}`;

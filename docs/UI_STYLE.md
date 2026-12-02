@@ -54,9 +54,9 @@ Side colours: blue = defender, red = attacker, everywhere (roles, minimap, wave 
 
 ## 5. Components
 
-**Panel** (`.ui-panel`): oak material, `--r-md`, padding `--sp-3`. Command panel (`.hud-cmdpanel`) is bottom, full width minus minimap; groups inside it are parchment wells.
+**Panel** (`.ui-panel`): oak material, `--r-md`, padding `--sp-3`. Command panel (`.hud-cmdpanel`) is bottom, right of the minimap, at most 620 px wide: a row of category tabs (`.hud-tabs`, uppercase Cinzel, active tab = `.active`) above parchment wells (tab content, and for the attacker the wave box).
 **Button** (`.ui-btn`): parchment gradient, 1px `oak-900` border, `--r-sm`, Cinzel `--fs-sm`, ink text. States: hover brighter (+8 % lightness), `.active` = `--c-active` fill + 2px brass-700 inset, `:disabled` 40 % opacity, `.poor` cost in `--c-bad`, `.primary` = red-oak gradient (`#a8381f→#5c170b`) with brass frame and parchment text, `.danger` = att-2. Min hit area 32 px. Buttons never take focus.
-**Tile button** (build / unit): 68×76, icon 38 px on top, name `--fs-xs`, cost below in Cinzel bold.
+**Tile button** (build / unit): 80×76 (long names hyphenate inside the tile), icon 38 px on top, name `--fs-xs`, cost below in Cinzel bold.
 **Tooltip** (`.hud-tooltip`): oak material, `--fs-sm` EB Garamond, max-width 280 px, padding `--sp-2 --sp-3`, appears after 300 ms, never covers the control it describes.
 **Bars** (top bar / hero): top bar is a full-width oak strip, bottom corners rounded 26 px, height 54 px: gold · core bar · phase timer · score · round · role badge. Role badge: def = blue gradient, att = red gradient.
 **Modal** (`.ui-modal`): oak panel centred, backdrop `rgba(0,0,0,.55)`, title Cinzel `--fs-lg`, content on parchment wells, one `.primary` action.
