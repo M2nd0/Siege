@@ -2,9 +2,10 @@
 import type { AbilityId } from './balance/abilities';
 import type {
   AttUnitType,
-  BuiltStructureType,
   DefGuardType,
   HeroClass,
+  PlaceableType,
+  UnitType,
   UpgradeId,
 } from './entityTypes';
 import type { RouteId } from './maps/types';
@@ -54,7 +55,9 @@ export type Command =
   | { t: 'pickHero'; heroClass: HeroClass }
   | { t: 'ready' }
   | { t: 'pickAbilities'; a: AbilityId; b: AbilityId }
-  | { t: 'buyUnits'; unitType: AttUnitType; count: number }
+  | { t: 'buyUnits'; unitType: AttUnitType; count: number; buildingId?: EntityId }
+  /** Cancels the newest queued unit at a building (0 = default spawn), v1.1 §3.3. */
+  | { t: 'cancelQueued'; buildingId: EntityId | 0; unitType?: UnitType }
   | { t: 'saveTemplate'; slot: number; template: WaveTemplate }
   | {
       t: 'sendWave';
@@ -66,7 +69,7 @@ export type Command =
   | { t: 'redirectWave'; waveId: number; route: RouteId; target?: WaveTarget }
   | { t: 'cancelWave'; waveId: number }
   | { t: 'castAbility'; ability: AbilityId; point: Vec2; structureId?: EntityId }
-  | { t: 'place'; structureType: BuiltStructureType; cell: Vec2; rot: number }
+  | { t: 'place'; structureType: PlaceableType; cell: Vec2; rot: number }
   | { t: 'sell'; id: EntityId }
   | { t: 'move'; id: EntityId; cell: Vec2; rot: number }
   | { t: 'upgrade'; id: EntityId; upgrade: UpgradeId }
@@ -107,14 +110,16 @@ export const COMMAND_RULES: Record<CommandType, CommandRule> = {
   ready: { side: 'both', phases: PREP },
   pickAbilities: { side: 'ATT', phases: PREP },
   buyUnits: { side: 'ATT', phases: PLAY },
+  cancelQueued: { side: 'both', phases: PLAY },
   saveTemplate: { side: 'ATT', phases: ANY },
   sendWave: { side: 'ATT', phases: LIVE },
   redirectWave: { side: 'ATT', phases: LIVE },
   cancelWave: { side: 'ATT', phases: LIVE },
   castAbility: { side: 'ATT', phases: LIVE },
-  place: { side: 'DEF', phases: PLAY },
-  sell: { side: 'DEF', phases: PREP },
-  move: { side: 'DEF', phases: PREP },
+  // v1.1: both sides place buildings; buildings also sell in BATTLE / OVERTIME (50 %).
+  place: { side: 'both', phases: PLAY },
+  sell: { side: 'both', phases: PLAY },
+  move: { side: 'both', phases: PREP },
   upgrade: { side: 'DEF', phases: ['PREP', 'BATTLE'] },
   buyGuard: { side: 'DEF', phases: PLAY },
   repair: { side: 'DEF', phases: PLAY },

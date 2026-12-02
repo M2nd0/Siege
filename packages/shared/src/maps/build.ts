@@ -284,6 +284,27 @@ export function buildMap(def: MapDef): BuiltMap {
         occupancy[c] === -1 && (f & (CellFlag.STATIC_BLOCKED | CellFlag.MOAT)) === 0;
       if (!freeGround) continue;
       if (inRect(bz.foregate, x, z)) zones[c]! |= Zone.FOREGATE;
+      const p = { x: x + 0.5, z: z + 0.5 };
+      const dHill = Math.hypot(p.x - def.hill.center.x, p.z - def.hill.center.z);
+      if (
+        inRect(def.attBase.rect, x, z) &&
+        dHill > def.hill.radius &&
+        routes.every((r) => distPointPolyline(p, r) > def.attBase.routeClearance)
+      ) {
+        zones[c]! |= Zone.ATT_BASE;
+        cellFlags[c]! &= ~CellFlag.FOREST; // the camp is cleared of trees
+      }
+      const hillH = def.hill.height * smoothstep(1 - dHill / def.hill.radius);
+      const onHill = dHill < def.hill.radius;
+      const lowSlope =
+        onHill &&
+        hillH < def.attForward.hillMaxHeight &&
+        routes.every((r) => distPointPolyline(p, r) > forestHalf);
+      const forwardForest =
+        inRect(def.attForward.rect, x, z) && (f & CellFlag.FOREST) !== 0 && !onHill;
+      if (forwardForest || lowSlope) {
+        zones[c]! |= Zone.ATT_FORWARD;
+      }
       if ((f & CellFlag.INSIDE_OUTER) !== 0 && !inRect(keepPlus, x, z) && !(f & CellFlag.STAIR)) {
         zones[c]! |= Zone.COURTYARD;
       }

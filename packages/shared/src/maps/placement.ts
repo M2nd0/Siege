@@ -3,15 +3,23 @@
  * preview, TECH_PLAN §11.4): footprint rectangles and the static part of the §5.2 validity rule
  * (zones, stairs, cellar exit, wall-walk). The dynamic part (structures, units) needs the world.
  */
-import type { BuiltStructureType } from '../entityTypes';
+import type { BuildingType, BuiltStructureType, PlaceableType } from '../entityTypes';
+import { BUILDINGS } from '../balance/buildings';
 import { PLACEMENT_ZONES, STRUCTURE_STATS } from '../balance/structures';
 import { CellFlag, WALLWALK_NONE, Zone, type BuiltMap, type Rect } from './types';
 import type { Layer } from '../types';
 
-const GROUND_ZONES = Zone.FOREGATE | Zone.COURTYARD | Zone.CORE;
+const GROUND_ZONES = Zone.FOREGATE | Zone.COURTYARD | Zone.CORE | Zone.ATT_BASE | Zone.ATT_FORWARD;
+
+const isBuilding = (t: string): t is BuildingType => t in BUILDINGS;
+
+/** Allowed `Zone` bitmask of a placeable type. */
+export function placementZones(type: PlaceableType): number {
+  return isBuilding(type) ? BUILDINGS[type].zones : PLACEMENT_ZONES[type];
+}
 
 /** Quarter turns 0..3; the anchor cell is the footprint's min-x / min-z corner. */
-export function footprintRect(type: BuiltStructureType, cx: number, cz: number, rot: number): Rect {
+export function footprintRect(type: PlaceableType, cx: number, cz: number, rot: number): Rect {
   const [w, d] = STRUCTURE_STATS[type].footprint;
   const odd = ((rot % 4) + 4) % 2 === 1;
   const W = odd ? d : w;
@@ -21,7 +29,7 @@ export function footprintRect(type: BuiltStructureType, cx: number, cz: number, 
 
 /** Anchor cell that centres the footprint on a world point (ghost preview snapping, 1 m grid). */
 export function anchorForPoint(
-  type: BuiltStructureType,
+  type: PlaceableType,
   x: number,
   z: number,
   rot: number,
@@ -39,7 +47,7 @@ export type StaticPlacement =
  */
 export function staticPlacement(
   map: BuiltMap,
-  type: BuiltStructureType,
+  type: PlaceableType,
   cx: number,
   cz: number,
   rot: number,
@@ -52,7 +60,7 @@ export function staticPlacement(
   if (rect.x0 < 0 || rect.z0 < 0 || rect.x1 > N || rect.z1 > N) {
     return { ok: false, reason: 'out_of_bounds' };
   }
-  const allowed = PLACEMENT_ZONES[type];
+  const allowed = placementZones(type);
   const cells: number[] = [];
   for (let z = rect.z0; z < rect.z1; z++)
     for (let x = rect.x0; x < rect.x1; x++) cells.push(z * N + x);
@@ -74,7 +82,7 @@ export function staticPlacement(
 }
 
 /** Footprint rectangle of a built structure entity from its centre and yaw (snapshot data). */
-export function rectOfBuilt(type: BuiltStructureType, x: number, z: number, yaw: number): Rect {
+export function rectOfBuilt(type: PlaceableType, x: number, z: number, yaw: number): Rect {
   const quarter = Math.round(yaw / (Math.PI / 2));
   const r = footprintRect(type, 0, 0, quarter);
   const x0 = Math.round(x - r.x1 / 2);

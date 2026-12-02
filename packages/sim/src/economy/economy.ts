@@ -1,4 +1,12 @@
-import { ECONOMY, otherSide, type Side } from '@siege/shared';
+import {
+  BUILDINGS,
+  ECONOMY,
+  isBuildingType,
+  otherSide,
+  type EconomyBuildingType,
+  type Side,
+} from '@siege/shared';
+import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { TICK_DT } from '../time';
 
@@ -24,11 +32,35 @@ export function resetEconomies(world: World): void {
   world.economy.DEF = newEconomy('DEF');
 }
 
-/** Passive income: `incomeAcc += passiveIncome × TICK_DT`, whole gold moves into `gold`. */
+/** A v1.1 building that is alive and finished (not a construction site). */
+export const isFinishedBuilding = (s: StructureEntity): boolean =>
+  s.alive && !s.rubble && s.construction === null && isBuildingType(s.type);
+
+/**
+ * Gold per second of a side (v1.1 §3.2): passive income plus finished economy buildings; the
+ * k-th building of a type (in placement order) yields `income × econDiminish^(k−1)`.
+ */
+export function incomeOf(world: World, side: Side): number {
+  const count: Partial<Record<EconomyBuildingType, number>> = {};
+  let income: number = ECONOMY.passiveIncome[side];
+  // Map iteration follows insertion = id order, so "k-th" is the placement order.
+  for (const e of world.entities.values()) {
+    if (e.kind !== 'Structure' || e.side !== side || !isFinishedBuilding(e)) continue;
+    const d = BUILDINGS[e.type as EconomyBuildingType];
+    if (d.role !== 'economy') continue;
+    const t = e.type as EconomyBuildingType;
+    const k = count[t] ?? 0;
+    count[t] = k + 1;
+    income += d.income * ECONOMY.econDiminish ** k;
+  }
+  return income;
+}
+
+/** Income: `incomeAcc += incomeOf × TICK_DT`, whole gold moves into `gold`. */
 export function updateEconomy(world: World): void {
   for (const side of ['ATT', 'DEF'] as const) {
     const e = world.economy[side];
-    e.incomeAcc += ECONOMY.passiveIncome[side] * TICK_DT;
+    e.incomeAcc += incomeOf(world, side) * TICK_DT;
     const whole = Math.floor(e.incomeAcc + EPS);
     if (whole > 0) {
       e.incomeAcc = Math.max(0, e.incomeAcc - whole);

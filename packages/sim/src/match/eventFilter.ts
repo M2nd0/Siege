@@ -17,7 +17,10 @@ export function filterEventsFor(
   return events.filter((e) => {
     switch (e.t) {
       case 'bounty':
+      case 'queue_spawn':
         return e.side === side;
+      case 'building_done':
+        return e.side === side || seen(e.id);
       case 'hero_mode':
         return e.player === player;
       case 'wave_repelled':

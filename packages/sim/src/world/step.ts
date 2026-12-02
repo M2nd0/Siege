@@ -4,6 +4,8 @@ import { updateProjectiles } from '../combat/projectiles';
 import { updateStatuses } from '../combat/statusSystem';
 import { updateTargeting } from '../combat/targeting';
 import { updateEconomy } from '../economy/economy';
+import { processQueues } from '../economy/queue';
+import { updateConstruction } from '../structures/build';
 import { updateVisibility } from '../fog/visibility';
 import { updateRepairs } from '../structures/repair';
 import { updateTowers } from '../structures/towers';
@@ -16,14 +18,17 @@ import { updateWaves } from '../waves/waves';
 import { cleanupDead, collectUnits, updateNav, type World } from './world';
 
 /**
- * Advances the world by one fixed 50 ms tick (TECH_PLAN §4, §5.1). Order: statuses → income →
+ * Advances the world by one fixed 50 ms tick (TECH_PLAN §4, §5.1). Order: statuses →
+ * construction → income → purchase queue →
  * nav recompute → spatial hash → visibility → waves → unit specials → targeting → towers →
  * attacks → movement → heroes → tunnel → projectiles → traps → area effects → repairs →
  * cleanup.
  */
 export function stepWorld(world: World): void {
   updateStatuses(world);
+  updateConstruction(world);
   updateEconomy(world);
+  processQueues(world);
   updateNav(world);
   world.units = collectUnits(world);
   world.grid.rebuild(world.units);

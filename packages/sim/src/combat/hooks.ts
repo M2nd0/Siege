@@ -1,4 +1,12 @@
-import { ECONOMY, SIEGE_TOWER, STRUCTURE_BOUNTY_CLASS, type Side } from '@siege/shared';
+import {
+  BUILDINGS,
+  ECONOMY,
+  SIEGE_TOWER,
+  STRUCTURE_BOUNTY_CLASS,
+  isBuildingType as isBuilding,
+  type Side,
+} from '@siege/shared';
+import { clearQueueOf } from '../economy/queue';
 import type { HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { earn } from '../economy/economy';
@@ -36,6 +44,7 @@ export function onStructureDamaged(
   by: Side | null,
   _amount: number,
 ): void {
+  if (by !== s.side) s.lastHitTick = world.tick;
   if (s.repair && by !== null && by !== s.side) {
     s.repair.pausedUntil = world.tick + secondsToTicks(ECONOMY.repairPauseOnHit);
   }
@@ -47,7 +56,14 @@ export function onStructureDestroyed(world: World, s: StructureEntity, killer: S
   if (killer === 'ATT' && s.side === 'DEF') {
     const cls = STRUCTURE_BOUNTY_CLASS[s.type];
     earn(world, 'ATT', ECONOMY.structureBounty[cls], cls);
+    if (isBuilding(s.type) && BUILDINGS[s.type].role === 'economy') {
+      earn(world, 'ATT', ECONOMY.economyBuildingBounty, 'building');
+    }
   }
+  if (killer === 'DEF' && s.side === 'ATT' && isBuilding(s.type)) {
+    earn(world, 'DEF', ECONOMY.attBuildingBounty, 'building');
+  }
+  clearQueueOf(world, s.id);
   if (s.type === 'ladder') removeOwnedLinks(world, s.id);
   if (s.wallWalk) {
     // Ladders leaning on a breached segment lose their top.

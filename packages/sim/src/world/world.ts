@@ -12,6 +12,7 @@ import {
 } from '@siege/shared';
 import { newAbilities, type AbilitiesState } from '../abilities/abilities';
 import { newEconomy, type EconomyState } from '../economy/economy';
+import { newQueue, type QueueState } from '../economy/queue';
 import { Visibility } from '../fog/visibility';
 import { newReveal, type RevealState } from '../fog/reveal';
 import { newTunnel, type TunnelState } from '../tunnel/tunnel';
@@ -64,6 +65,8 @@ export interface World {
   /** Alive heroes in id order, refreshed by the hero update and on spawn. */
   heroList: HeroEntity[];
   economy: Record<Side, EconomyState>;
+  /** Purchase queue (v1.1 §3.3). */
+  queue: QueueState;
   waves: WavesState;
   tunnel: TunnelState;
   abilities: AbilitiesState;
@@ -97,6 +100,7 @@ export function createWorld(cfg: WorldConfig): World {
     heroes: newHeroes(),
     heroList: [],
     economy: { ATT: newEconomy('ATT'), DEF: newEconomy('DEF') },
+    queue: newQueue(),
     waves: newWaves(cfg.templates),
     tunnel: newTunnel(map),
     abilities: newAbilities(),

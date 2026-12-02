@@ -301,6 +301,16 @@ export interface StructureEntity extends EntityBase {
   readyTick: number;
   /** Gate opened by sabotage until this tick, -1 = not timed. */
   openUntil: number;
+  /** v1.1 building under construction (BATTLE placement); null = finished. */
+  construction: ConstructionState | null;
+  /** Last tick an enemy (or neutral) hit damaged it; -1e9 = never. */
+  lastHitTick: number;
+}
+
+/** Construction site (v1.1 §3.4): HP grows linearly from 25 % to 100 % until `endTick`. */
+export interface ConstructionState {
+  endTick: number;
+  hpPerTick: number;
 }
 
 export interface ProjectileEntity extends EntityBase {

@@ -2,14 +2,13 @@ import {
   DEF_GUARD_TYPES,
   GLOBAL,
   REINFORCEMENTS,
-  UNIT_STATS,
   reject,
   type CommandResult,
   type DefGuardType,
   type EntityId,
   type Side,
 } from '@siege/shared';
-import { spend } from '../economy/economy';
+import { purchase, spawnBuilding } from '../economy/queue';
 import type { StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { secondsToTicks } from '../time';
@@ -98,7 +97,10 @@ function gateSpawnPoint(world: World, g: StructureEntity): { x: number; z: numbe
   return openSpotNear(world, g.pos.x, g.rect.z1 + 1, 'DEF');
 }
 
-/** `buyGuard{type, count, spawn}` (TECH_PLAN §5.9): at the core or a reinforcement gate. */
+/**
+ * `buyGuard{type, count, spawn}` (TECH_PLAN §5.9): at the core or a reinforcement gate; without
+ * enough gold the guards are queued there (v1.1 §3.3).
+ */
 export function buyGuards(
   world: World,
   type: string,
@@ -108,17 +110,13 @@ export function buyGuards(
   if (!GUARD_PHASES.includes(world.phase)) return reject('phase');
   if (!GUARDS.includes(type)) return reject('type');
   if (!Number.isInteger(count) || count < 1) return reject('count');
-  if (liveGuards(world) + count > GLOBAL.maxDefenderGuards) return reject('guard_limit');
-  let at = world.map.def.defenderSpawn;
+  if (liveGuards(world) + 1 > GLOBAL.maxDefenderGuards) return reject('guard_limit');
+  let buildingId: EntityId | 0 = 0;
   if (spawn !== 'core') {
-    const g = reinforcementGate(world, spawn);
-    if (!g) return reject('spawn');
-    at = gateSpawnPoint(world, g);
+    if (!spawnBuilding(world, 'DEF', spawn)) return reject('spawn');
+    buildingId = spawn;
   }
-  const t = type as DefGuardType;
-  if (!spend(world, 'DEF', UNIT_STATS[t].cost * count)) return reject('gold');
-  const units = spawnGroup(world, t, 'DEF', at.x, at.z, count, REINFORCEMENTS.spawnSpread);
-  return { ok: true, ids: units.map((u) => u.id) };
+  return purchase(world, 'DEF', type as DefGuardType, count, buildingId);
 }
 
 /** `callReinforcements{gateId}`: 3 free footmen, 45 s cooldown (TECH_PLAN §6.4). */

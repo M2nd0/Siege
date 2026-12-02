@@ -1,4 +1,5 @@
 import {
+  UNIT_TYPES,
   WHEEL,
   reject,
   type Command,
@@ -12,6 +13,7 @@ import {
 } from '@siege/shared';
 import { castAbility, loadoutOf, pickAbilities } from '../abilities/abilities';
 import { hasStatus } from '../combat/status';
+import { cancelQueued } from '../economy/queue';
 import { isKnownToAtt } from '../fog/reveal';
 import { viewTick } from '../fog/view';
 import {
@@ -191,7 +193,13 @@ export function applyWorldCommand(
     case 'pickAbilities':
       return pickAbilities(world, cmd.a, cmd.b);
     case 'buyUnits':
-      return buyUnits(world, cmd.unitType, cmd.count);
+      if (cmd.buildingId !== undefined && !isInt(cmd.buildingId)) return reject('spawn');
+      return buyUnits(world, cmd.unitType, cmd.count, cmd.buildingId ?? 0);
+    case 'cancelQueued':
+      if (!isInt(cmd.buildingId)) return reject('spawn');
+      if (cmd.unitType !== undefined && !(UNIT_TYPES as readonly string[]).includes(cmd.unitType))
+        return reject('type');
+      return cancelQueued(world, side, cmd.buildingId, cmd.unitType);
     case 'saveTemplate':
       if (typeof cmd.template !== 'object' || cmd.template === null) return reject('template');
       if (!validWaveTarget(cmd.template.target)) return reject('template');
@@ -224,14 +232,14 @@ export function applyWorldCommand(
       if (!isPoint(cmd.cell) || !isInt(cmd.cell.x) || !isInt(cmd.cell.z) || !isInt(cmd.rot)) {
         return reject('cell');
       }
-      return placeStructure(world, cmd.structureType, cmd.cell.x, cmd.cell.z, cmd.rot);
+      return placeStructure(world, cmd.structureType, cmd.cell.x, cmd.cell.z, cmd.rot, side);
     case 'sell':
-      return sellStructure(world, cmd.id);
+      return sellStructure(world, cmd.id, side);
     case 'move':
       if (!isPoint(cmd.cell) || !isInt(cmd.cell.x) || !isInt(cmd.cell.z) || !isInt(cmd.rot)) {
         return reject('cell');
       }
-      return moveStructure(world, cmd.id, cmd.cell.x, cmd.cell.z, cmd.rot);
+      return moveStructure(world, cmd.id, cmd.cell.x, cmd.cell.z, cmd.rot, side);
     case 'upgrade':
       return upgradeStructure(world, cmd.id, cmd.upgrade);
     case 'buyGuard':

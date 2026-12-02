@@ -76,6 +76,8 @@ export function createStructure(
     attachedTo: 0,
     readyTick: 0,
     openUntil: -1,
+    construction: null,
+    lastHitTick: -1e9,
   };
   if (layer === 1) s.pos.y = world.nav.wallWalkHeight;
   world.entities.set(s.id, s);

@@ -1,10 +1,10 @@
 /** Global match and limit values (TECH_PLAN §6.1). */
 export const GLOBAL = {
-  prepSeconds: 45,
+  prepSeconds: 90,
   countdownSeconds: 3,
-  battleSeconds: 360,
+  battleSeconds: 600,
   /** Added once per round when an outer wall segment or the main gate is first destroyed. */
-  breachBonusSeconds: 180,
+  breachBonusSeconds: 120,
   overtimeSeconds: 30,
   roundEndSeconds: 6,
   /** OVERTIME starts if core HP < this fraction of maxHp at BATTLE 0:00. */

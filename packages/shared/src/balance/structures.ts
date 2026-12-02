@@ -6,6 +6,8 @@ import type {
   UpgradeId,
 } from '../entityTypes';
 import { Zone } from '../maps/types';
+import { BUILDINGS } from './buildings';
+import type { BuildingType } from '../entityTypes';
 
 /** Status applied by a hit (magic tower slow + weaken). */
 export interface HitEffectDef {
@@ -126,6 +128,19 @@ const trap: TrapStats = {
 
 const tower = { aggroTarget: true, wallWalkRangeBonus: 4, hidden: 'offWall' } as const;
 
+/** Structure stats of the v1.1 buildings, derived from `BUILDINGS`. */
+const buildingStats = (t: BuildingType): StructureStats => {
+  const d = BUILDINGS[t];
+  return {
+    ...s,
+    hp: d.hp,
+    cost: d.cost,
+    footprint: d.footprint,
+    height: d.height,
+    destructible: d.destructible,
+  };
+};
+
 export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   // ---- defender built (§6.4) ----
   arrowTower: {
@@ -238,7 +253,7 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   stoneWall: { ...s, hp: 1000, cost: 70, footprint: [2, 1], height: 4 },
   gate: {
     ...s,
-    hp: 1500,
+    hp: 2500,
     cost: 150,
     footprint: [4, 1],
     height: 4,
@@ -260,10 +275,28 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   // ---- map (§6.4) ----
   map_wall: { ...s, hp: 1500, height: 8 },
   map_wall_weak: { ...s, hp: 900, height: 8 },
-  map_gate: { ...s, hp: 3000, height: 8, gate: true, breachCostFactor: 0.3 },
+  map_gate: { ...s, hp: 8000, height: 8, gate: true, breachCostFactor: 0.3 },
   map_inner_wall: { ...s, hp: 2000, height: 10 },
-  map_inner_gate: { ...s, hp: 2500, height: 10, gate: true, breachCostFactor: 0.3 },
+  map_inner_gate: { ...s, hp: 5000, height: 10, gate: true, breachCostFactor: 0.3 },
   core: { ...s, hp: 6000, height: 4 },
+  // ---- v1.1 buildings (balance/buildings.ts) ----
+  supplyCamp: buildingStats('supplyCamp'),
+  lumberCamp: buildingStats('lumberCamp'),
+  treasury: buildingStats('treasury'),
+  market: buildingStats('market'),
+  warCamp: buildingStats('warCamp'),
+  armory: buildingStats('armory'),
+  archeryRange: buildingStats('archeryRange'),
+  siegeWorkshop: buildingStats('siegeWorkshop'),
+  greatWorkshop: buildingStats('greatWorkshop'),
+  sappersLodge: buildingStats('sappersLodge'),
+  shrine: buildingStats('shrine'),
+  guardhouse: buildingStats('guardhouse'),
+  barracks: buildingStats('barracks'),
+  chapel: buildingStats('chapel'),
+  forge: buildingStats('forge'),
+  mageTower: buildingStats('mageTower'),
+  listeningStation: buildingStats('listeningStation'),
 };
 
 /** Visual damage stage thresholds as HP fractions (TECH_PLAN §11.3): 100–66, 66–33, 33–0. */

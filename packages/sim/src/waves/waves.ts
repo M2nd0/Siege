@@ -19,11 +19,11 @@ import {
   type WaveTemplate,
   inRect,
 } from '@siege/shared';
-import { canAfford, spend } from '../economy/economy';
+import { canAfford } from '../economy/economy';
+import { purchase } from '../economy/queue';
 import { isStructureTargetable } from '../structures/structures';
 import { isKnownToAtt } from '../fog/reveal';
 import { enterTunnel } from '../tunnel/tunnel';
-import { spawnGroup } from '../units/guards';
 import { updateRamAssault } from '../units/ram';
 import {
   followCoreFlow,
@@ -118,18 +118,22 @@ export function livePop(world: World): number {
   return n;
 }
 
-/** `buyUnits{type,count}`: idle units spawn in the deploy zone (staging group). */
-export function buyUnits(world: World, type: string, count: number): CommandResult {
+/**
+ * `buyUnits{type, count, buildingId?}`: units spawn in the deploy zone (or at the given own
+ * production building); without enough gold they are queued (v1.1 §3.3).
+ */
+export function buyUnits(
+  world: World,
+  type: string,
+  count: number,
+  buildingId: EntityId | 0 = 0,
+): CommandResult {
   if (!ATT_PHASES.includes(world.phase)) return reject('phase');
   if (!BUYABLE.includes(type)) return reject('type');
   if (!Number.isInteger(count) || count < 1) return reject('count');
   const t = type as AttUnitType;
-  if (livePop(world) + UNIT_STATS[t].pop * count > GLOBAL.maxAttackerPop)
-    return reject('pop_limit');
-  if (!spend(world, 'ATT', UNIT_STATS[t].cost * count)) return reject('gold');
-  const at = world.map.def.attackerSpawn;
-  const units = spawnGroup(world, t, 'ATT', at.x, at.z, count, WAVES.stagingSpread);
-  return { ok: true, ids: units.map((u) => u.id) };
+  if (livePop(world) + UNIT_STATS[t].pop > GLOBAL.maxAttackerPop) return reject('pop_limit');
+  return purchase(world, 'ATT', t, count, buildingId);
 }
 
 function validTarget(world: World, target: WaveTarget): boolean {

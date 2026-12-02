@@ -76,8 +76,17 @@ const CASES: Record<CommandType, Case> = {
     p: ATT,
     ok: 'BATTLE',
     wrong: 'COUNTDOWN',
-    gold: true,
+    // Without gold the units are queued (v1.1 §3.3, queue.test.ts).
     cmd: () => ({ t: 'buyUnits', unitType: 'swordsman', count: 2 }),
+  },
+  cancelQueued: {
+    p: ATT,
+    ok: 'BATTLE',
+    wrong: 'COUNTDOWN',
+    cmd: (m) => {
+      m.world.queue.items.push({ seq: 1, side: 'ATT', buildingId: 0, unitType: 'swordsman' });
+      return { t: 'cancelQueued', buildingId: 0 };
+    },
   },
   saveTemplate: {
     p: ATT,
@@ -170,7 +179,6 @@ const CASES: Record<CommandType, Case> = {
     p: DEF,
     ok: 'OVERTIME',
     wrong: 'COUNTDOWN',
-    gold: true,
     cmd: () => ({ t: 'buyGuard', guardType: 'crossbowman', count: 2, spawn: 'core' }),
   },
   repair: {
@@ -228,7 +236,6 @@ const CASES: Record<CommandType, Case> = {
     p: DEF,
     ok: 'BATTLE',
     wrong: 'PREP',
-    gold: true,
     cmd: () => ({ t: 'wheel', option: 'buyFootmen' }),
   },
   surrenderRound: { p: DEF, ok: 'BATTLE', wrong: 'PREP', cmd: () => ({ t: 'surrenderRound' }) },

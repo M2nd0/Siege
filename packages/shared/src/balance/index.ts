@@ -4,6 +4,7 @@
  */
 import { ABILITIES } from './abilities';
 import { BOT } from './bot';
+import { BUILDINGS, CAMP } from './buildings';
 import { CAMERA, CLIENT, NET, RENDER, UI } from './client';
 import { COMBAT } from './combat';
 import { ECONOMY, STRUCTURE_BOUNTY_CLASS } from './economy';
@@ -24,6 +25,7 @@ import { UNIT_STATS, VS_TYPE_MULT } from './units';
 export * from './abilities';
 export * from './audio';
 export * from './bot';
+export * from './buildings';
 export * from './client';
 export * from './combat';
 export * from './economy';
@@ -50,6 +52,8 @@ export const BALANCE = {
   WHEEL,
   ECONOMY,
   STRUCTURE_BOUNTY_CLASS,
+  BUILDINGS,
+  CAMP,
   UNIT_STATS,
   VS_TYPE_MULT,
   STRUCTURE_STATS,

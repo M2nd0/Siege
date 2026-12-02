@@ -1,6 +1,5 @@
 import {
   COMMAND_RULES,
-  ECONOMY,
   GLOBAL,
   HERO,
   HERO_CLASSES,
@@ -21,7 +20,8 @@ import {
   type Side,
 } from '@siege/shared';
 import { loadoutOf } from '../abilities/abilities';
-import { spend, spentFraction, spentQuarter } from '../economy/economy';
+import { incomeOf, spend, spentFraction, spentQuarter } from '../economy/economy';
+import { processQueues } from '../economy/queue';
 import { updateVisibility } from '../fog/visibility';
 import { visibleEntitiesFor } from '../fog/view';
 import { secondsToTicks, TICK_DT } from '../time';
@@ -293,7 +293,7 @@ export class Match {
       side,
       sides: { 0: w.sideOf[0], 1: w.sideOf[1] },
       gold: w.economy[side].gold,
-      income: ECONOMY.passiveIncome[side],
+      income: incomeOf(w, side),
       spentFraction: spentFraction(w, side),
       enemySpentQuarter: spentQuarter(w, otherSide(side)),
       ready: [this.ready[0], this.ready[1]],
@@ -576,6 +576,7 @@ function structuredCloneTemplate(
  * PREP / COUNTDOWN tick: nothing fights or earns; placements still update the nav and fog.
  */
 function stepIdle(world: World): void {
+  processQueues(world);
   updateNav(world);
   world.units = collectUnits(world);
   world.grid.rebuild(world.units);

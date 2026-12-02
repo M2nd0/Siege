@@ -6,6 +6,7 @@ import type {
   PlayerIdx,
   RouteId,
   Side,
+  UnitType,
 } from '@siege/shared';
 
 /** Hero attacks and abilities named in `hero_ability` events (TECH_PLAN §7.2). */
@@ -51,6 +52,10 @@ export type SimEvent =
   | { t: 'breach'; id: EntityId }
   /** BATTLE extended after the first outer wall / main gate breach (once per round). */
   | { t: 'battle_extended'; seconds: number }
+  /** A queued unit was paid and spawned (v1.1 §3.3). */
+  | { t: 'queue_spawn'; side: Side; id: EntityId; unitType: UnitType }
+  /** A construction site finished (v1.1 §3.4). */
+  | { t: 'building_done'; id: EntityId; side: Side }
   | { t: 'bounty'; side: Side; amount: number; reason: string }
   | { t: 'wave_sent'; waveId: number; route: RouteId; size: number }
   | { t: 'wave_incoming'; waveId: number; route: RouteId }

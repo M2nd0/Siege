@@ -51,7 +51,13 @@ export type Phase =
 
 /** Result of a validated command (TECH_PLAN §5.9). Invalid commands change nothing. */
 export type CommandResult =
-  { ok: true; id?: EntityId; ids?: EntityId[] } | { ok: false; reason: string };
+  | {
+      ok: true;
+      id?: EntityId;
+      ids?: EntityId[];
+      /** Units put in the purchase queue. */ queued?: number;
+    }
+  | { ok: false; reason: string };
 
 export const OK: CommandResult = { ok: true };
 export const reject = (reason: string): CommandResult => ({ ok: false, reason });

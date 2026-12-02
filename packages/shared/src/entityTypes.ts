@@ -51,7 +51,39 @@ export type MapStructureType = (typeof MAP_STRUCTURE_TYPES)[number];
 /** Attacker-owned structures. */
 export type AttStructureType = 'ladder';
 
-export type StructureType = BuiltStructureType | MapStructureType | AttStructureType;
+/** Economy buildings (v1.1 §3.2): gold income, count limit, diminishing returns. */
+export const ECONOMY_BUILDING_TYPES = ['supplyCamp', 'lumberCamp', 'treasury', 'market'] as const;
+export type EconomyBuildingType = (typeof ECONOMY_BUILDING_TYPES)[number];
+
+/** Production buildings (v1.1 §4): unlock units, structures and abilities. */
+export const PRODUCTION_BUILDING_TYPES = [
+  'warCamp',
+  'armory',
+  'archeryRange',
+  'siegeWorkshop',
+  'greatWorkshop',
+  'sappersLodge',
+  'shrine',
+  'guardhouse',
+  'barracks',
+  'chapel',
+  'forge',
+  'mageTower',
+  'listeningStation',
+] as const;
+export type ProductionBuildingType = (typeof PRODUCTION_BUILDING_TYPES)[number];
+
+/** Buildings of both sides (economy + production, v1.1). */
+export const BUILDING_TYPES = [...ECONOMY_BUILDING_TYPES, ...PRODUCTION_BUILDING_TYPES] as const;
+export type BuildingType = EconomyBuildingType | ProductionBuildingType;
+
+const BUILDING_SET: ReadonlySet<string> = new Set(BUILDING_TYPES);
+export const isBuildingType = (t: string): t is BuildingType => BUILDING_SET.has(t);
+
+/** Everything a `place` command can name. */
+export type PlaceableType = BuiltStructureType | BuildingType;
+
+export type StructureType = BuiltStructureType | MapStructureType | AttStructureType | BuildingType;
 
 export type ProjectileType = 'arrow' | 'bolt' | 'stone' | 'magic';
 
