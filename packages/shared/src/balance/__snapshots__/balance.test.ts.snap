@@ -359,6 +359,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "tunnelFeintLead": "number",
   },
   "CAMERA": {
+    "dragPanPerPx": "number",
     "dragRotatePerPx": "number",
     "edgePx": "number",
     "followLerp": "number",
@@ -373,7 +374,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     },
     "panSpeed": "number",
     "pitchDeg": "number",
-    "rotateSpeed": "number",
     "startHeight": "number",
     "zoomStep": "number",
   },
@@ -834,8 +834,11 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "fogDensity": "number",
     "maxTorchLights": "number",
     "shadowMapSize": "number",
+    "stairsRunPerHeight": "number",
     "treeDensity": "number",
     "treeTypes": "number",
+    "wallOverlapM": "number",
+    "wallSinkM": "number",
   },
   "SIEGE_TOWER": {
     "dockGap": "number",
