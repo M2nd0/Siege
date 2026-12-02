@@ -9,7 +9,9 @@ import { mapStructure, newWorld, run, tracePath } from './helpers';
 
 describe('breach cost factor and ram gate targeting', () => {
   it('gates use breachCostFactor 0.3, walls and other structures 1.0', () => {
-    expect(STRUCTURE_STATS.map_gate.breachCostFactor * STRUCTURE_STATS.map_gate.hp).toBeCloseTo(900);
+    expect(STRUCTURE_STATS.map_gate.breachCostFactor * STRUCTURE_STATS.map_gate.hp).toBeCloseTo(
+      900,
+    );
     expect(STRUCTURE_STATS.map_inner_gate.breachCostFactor * 5000).toBeCloseTo(750);
     expect(STRUCTURE_STATS.gate.breachCostFactor * 2500).toBeCloseTo(450);
     expect(STRUCTURE_STATS.map_wall.breachCostFactor).toBe(1);

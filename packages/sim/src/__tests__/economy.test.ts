@@ -32,10 +32,10 @@ describe('economy (TECH_PLAN §5.8, §6.2)', () => {
     expect(w.economy.ATT.gold).toBe(600 + 4);
     const troll = spawnUnit(w, 'troll', 'ATT', 210, 200);
     applyDamage(w, troll, 5000, { id: 0, side: 'DEF', x: 0, z: 0 }, 'projectile');
-    expect(w.economy.DEF.gold).toBe(1200 + 20);
+    expect(w.economy.DEF.gold).toBe(900 + 20);
     const own = spawnUnit(w, 'swordsman', 'ATT', 220, 200);
     applyDamage(w, own, 1000, { id: 0, side: 'ATT', x: 0, z: 0 }, 'aoe');
-    expect(w.economy.ATT.gold).toBe(804);
+    expect(w.economy.ATT.gold).toBe(604);
   });
 
   it('pays ATT structure bounties: wall 15, tower 40, gate 60', () => {

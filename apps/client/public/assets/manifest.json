@@ -1,5 +1,5 @@
 {
- "totalBytes": 7129368,
+ "totalBytes": 7272192,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -410,6 +410,34 @@
    ],
    "skinned": false
   },
+  "struct.archeryRange": {
+   "file": "models/struct.archeryRange.glb",
+   "source": "generated",
+   "tris": 204,
+   "bytes": 8764,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.armory": {
+   "file": "models/struct.armory.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7808,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
   "struct.arrowTower": {
    "file": "models/struct.arrowTower.glb",
    "source": "generated",
@@ -442,6 +470,20 @@
    ],
    "skinned": false
   },
+  "struct.barracks": {
+   "file": "models/struct.barracks.glb",
+   "source": "generated",
+   "tris": 204,
+   "bytes": 8764,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
   "struct.burningOil": {
    "file": "models/struct.burningOil.glb",
    "source": "generated",
@@ -453,6 +495,20 @@
     "root_metal",
     "root_body",
     "root_glow_fire"
+   ],
+   "skinned": false
+  },
+  "struct.chapel": {
+   "file": "models/struct.chapel.glb",
+   "source": "generated",
+   "tris": 156,
+   "bytes": 8336,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
    ],
    "skinned": false
   },
@@ -472,6 +528,20 @@
    ],
    "skinned": false
   },
+  "struct.forge": {
+   "file": "models/struct.forge.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7800,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
   "struct.gate": {
    "file": "models/struct.gate.glb",
    "source": "generated",
@@ -488,6 +558,34 @@
     "door_open",
     "door_open_body",
     "door_open_metal"
+   ],
+   "skinned": false
+  },
+  "struct.greatWorkshop": {
+   "file": "models/struct.greatWorkshop.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7940,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.guardhouse": {
+   "file": "models/struct.guardhouse.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7848,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
    ],
    "skinned": false
   },
@@ -530,6 +628,49 @@
     "root_team_trim",
     "root_metal",
     "root_glow_gold"
+   ],
+   "skinned": false
+  },
+  "struct.listeningStation": {
+   "file": "models/struct.listeningStation.glb",
+   "source": "generated",
+   "tris": 156,
+   "bytes": 8232,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.lumberCamp": {
+   "file": "models/struct.lumberCamp.glb",
+   "source": "generated",
+   "tris": 196,
+   "bytes": 8596,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.mageTower": {
+   "file": "models/struct.mageTower.glb",
+   "source": "generated",
+   "tris": 188,
+   "bytes": 10044,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_glow_magic",
+    "root_team_trim",
+    "root_team_primary"
    ],
    "skinned": false
   },
@@ -673,6 +814,20 @@
    ],
    "skinned": false
   },
+  "struct.market": {
+   "file": "models/struct.market.glb",
+   "source": "generated",
+   "tris": 136,
+   "bytes": 8124,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
   "struct.reinforcementGate": {
    "file": "models/struct.reinforcementGate.glb",
    "source": "generated",
@@ -693,6 +848,49 @@
     "door_open",
     "door_open_body",
     "door_open_metal"
+   ],
+   "skinned": false
+  },
+  "struct.sappersLodge": {
+   "file": "models/struct.sappersLodge.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7852,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.shrine": {
+   "file": "models/struct.shrine.glb",
+   "source": "generated",
+   "tris": 188,
+   "bytes": 10008,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_glow_magic",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.siegeWorkshop": {
+   "file": "models/struct.siegeWorkshop.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7884,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
    ],
    "skinned": false
   },
@@ -732,6 +930,20 @@
    ],
    "skinned": false
   },
+  "struct.supplyCamp": {
+   "file": "models/struct.supplyCamp.glb",
+   "source": "generated",
+   "tris": 136,
+   "bytes": 8124,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
   "struct.trapdoor": {
    "file": "models/struct.trapdoor.glb",
    "source": "generated",
@@ -744,6 +956,34 @@
     "door",
     "door_body",
     "door_metal"
+   ],
+   "skinned": false
+  },
+  "struct.treasury": {
+   "file": "models/struct.treasury.glb",
+   "source": "generated",
+   "tris": 220,
+   "bytes": 8748,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.warCamp": {
+   "file": "models/struct.warCamp.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7952,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
    ],
    "skinned": false
   },

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STRUCTURE_STATS } from '@siege/shared';
 import { findPath } from '../nav/astar';
 import { recomputeFlowFields } from '../world/world';
 import { setGateOpen } from '../structures/structures';
@@ -32,7 +33,9 @@ describe('nav: FF_ATT_CORE', () => {
     const closedCost = w.ffAttCore.dist[start]!;
     expect(Number.isFinite(closedCost)).toBe(true);
     expect(closedCost).toBeGreaterThan(openCost);
-    expect(nav.entryCost(gate.cells[0]!, 'ATT')).toBeCloseTo(1 + (gate.hp / 150) * 0.3);
+    expect(nav.entryCost(gate.cells[0]!, 'ATT')).toBeCloseTo(
+      1 + (gate.hp * STRUCTURE_STATS.map_gate.breachCostFactor) / 150,
+    );
     expect(nav.entryCost(gate.cells[0]!, 'DEF')).toBeCloseTo(1);
   });
 

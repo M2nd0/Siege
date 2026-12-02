@@ -588,9 +588,42 @@ function structurePlaceholder(type: string, ctx: AssetCtx): Object3D {
       g.rotation.x = 0.35;
       return g;
     }
-    default:
-      return wallBox(ctx, C.stone);
+    default: {
+      const look = BUILDING_LOOK[type];
+      return look ? buildingBox(ctx, look) : wallBox(ctx, C.stone);
+    }
   }
+}
+
+/** v1.1 buildings: wall colour, roof colour, accent colour (distinct per type). */
+const BUILDING_LOOK: Record<string, [number, number, number]> = {
+  supplyCamp: [0x9a8460, 0x6b4a2a, 0xc9a24a],
+  lumberCamp: [0x7a5a38, 0x3f5a2a, 0x8b6a3e],
+  treasury: [0x8d8a83, 0x4a4a62, 0xd4a53a],
+  market: [0xa88a5a, 0xa23a32, 0xe0c060],
+  warCamp: [0x6e5a44, 0x4b3a2a, 0xa23a32],
+  armory: [0x77736c, 0x3b3f46, 0xb9c1c9],
+  archeryRange: [0x7d6a4a, 0x5a3f22, 0xe8e4da],
+  siegeWorkshop: [0x7a5a38, 0x4b3220, 0x6c727a],
+  greatWorkshop: [0x6e6a64, 0x2f2f3a, 0xd4a53a],
+  sappersLodge: [0x5a4a38, 0x3a3026, 0xb85a22],
+  shrine: [0xcfc8e0, 0x3b2d6b, 0x8a6fe0],
+  guardhouse: [0x8d8a83, 0x5a3a22, 0x4a6fa5],
+  barracks: [0x8a7a66, 0x6a3a2a, 0x4a6fa5],
+  chapel: [0xdad4c6, 0x4a5a7a, 0xd4a53a],
+  forge: [0x6a6660, 0x2a2826, 0xe06a1c],
+  mageTower: [0x5e5a78, 0x3b2d6b, 0x66ccff],
+  listeningStation: [0x6a7a62, 0x3a4a32, 0x9ad0b0],
+};
+
+function buildingBox(ctx: AssetCtx, [wall, roof, accent]: [number, number, number]): Group {
+  const g = new Group();
+  const h = ctx.h;
+  g.add(mesh(box(ctx.w - 0.4, h, ctx.d - 0.4), mat(wall), 0, h / 2, 0));
+  g.add(mesh(box(ctx.w, 0.4, ctx.d), mat(roof), 0, h + 0.2, 0));
+  g.add(mesh(box(ctx.w * 0.3, 0.8, ctx.d * 0.3), mat(accent), 0, h + 0.8, 0));
+  g.add(mesh(box(ctx.w - 0.3, 0.12, ctx.d - 0.3), mat(ctx.team), 0, h - 0.3, 0));
+  return g;
 }
 
 // ------------------------------------------------------------------ projectiles, areas

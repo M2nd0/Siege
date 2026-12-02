@@ -99,7 +99,7 @@ describe('structures', () => {
     expect(mapStructure(w, 'outer_gate').hp).toBe(8000);
     expect(mapStructure(w, 'outer_west_10').hp).toBe(900);
     expect(mapStructure(w, 'outer_north_0').hp).toBe(1500);
-    expect(mapStructure(w, 'inner_gate').hp).toBe(2500);
+    expect(mapStructure(w, 'inner_gate').hp).toBe(5000);
     expect(mapStructure(w, 'inner_north_0').hp).toBe(2000);
     expect(mapStructure(w, 'core').hp).toBe(6000);
   });
