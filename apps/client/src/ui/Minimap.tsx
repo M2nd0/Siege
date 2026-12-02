@@ -103,7 +103,7 @@ export function Minimap() {
   return (
     <canvas
       ref={ref}
-      className="minimap"
+      className="hud-minimap"
       data-testid="minimap"
       width={UI.minimapPx}
       height={UI.minimapPx}

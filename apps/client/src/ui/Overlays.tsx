@@ -36,19 +36,19 @@ export function PrepOverlay() {
     else c.toast(`Pick ${ABILITIES.loadoutSize} abilities`);
   };
   return (
-    <div className="prep" data-testid="prep-overlay">
-      <div className="prep-head">
+    <div className="hud-prep" data-testid="prep-overlay">
+      <div className="hud-prep-head">
         {prep ? 'Preparation' : 'Battle begins in'}{' '}
-        <span className="big" data-testid="prep-timer">
+        <span className="ui-big" data-testid="prep-timer">
           {prep ? fmtTime(h.phaseTimeLeft) : Math.ceil(h.phaseTimeLeft)}
         </span>
       </div>
-      <div className="row center">
+      <div className="ui-row center">
         {HERO_CLASSES.map((hc) => (
           <Btn
             key={hc}
             data-testid={`hero-pick-${hc}`}
-            className="hero"
+            className="hud-herobtn"
             active={h.heroPicks.own === hc}
             disabled={!prep}
             onMouseEnter={() => setHover(hc)}
@@ -60,19 +60,19 @@ export function PrepOverlay() {
         ))}
       </div>
       {hover && (
-        <div className="tooltip" data-testid="hero-tooltip">
+        <div className="hud-tooltip" data-testid="hero-tooltip">
           {heroTooltip(hover as (typeof HERO_CLASSES)[number]).map((l) => (
             <div key={l}>{l}</div>
           ))}
         </div>
       )}
-      <div className="muted" data-testid="enemy-hero">
+      <div className="ui-muted" data-testid="enemy-hero">
         Enemy hero:{' '}
         {h.heroPicks.enemy ? nameOf(h.heroPicks.enemy) : prep ? 'hidden until the countdown' : '—'}
       </div>
       {h.side === 'ATT' && (
-        <div className="row center" data-testid="loadout">
-          <span className="muted">Abilities ({ABILITIES.loadoutSize}):</span>
+        <div className="ui-row center" data-testid="loadout">
+          <span className="ui-muted">Abilities ({ABILITIES.loadoutSize}):</span>
           {ABILITY_IDS.map((a) => (
             <Btn
               key={a}
@@ -88,7 +88,7 @@ export function PrepOverlay() {
         </div>
       )}
       {prep && (
-        <div className="row center">
+        <div className="ui-row center">
           <Btn
             data-testid="ready-btn"
             className="primary"
@@ -98,7 +98,7 @@ export function PrepOverlay() {
           >
             {h.ready[h.me] ? 'Ready ✓' : 'Ready'}
           </Btn>
-          <span className="muted">
+          <span className="ui-muted">
             {h.ready[enemyIdx] ? 'Opponent is ready' : 'Opponent preparing…'}
           </span>
         </div>
@@ -128,12 +128,12 @@ export function RoundEndOverlay() {
   const enemy = h.me === 0 ? 1 : 0;
   const next = h.side === 'ATT' ? 'defend' : 'attack';
   return (
-    <div className="modal" data-testid="round-end">
-      <div className={`result ${won ? 'good' : 'bad'}`}>
+    <div className="ui-modal" data-testid="round-end">
+      <div className={`ui-result ${won ? 'good' : 'bad'}`}>
         Round {re.round}: {won ? 'won' : 'lost'}
       </div>
-      <div className="muted">Reason: {REASON[re.reason] ?? re.reason}</div>
-      <div className="big" data-testid="round-end-score">
+      <div className="ui-muted">Reason: {REASON[re.reason] ?? re.reason}</div>
+      <div className="ui-big" data-testid="round-end-score">
         {h.score[h.me]} : {h.score[enemy]}
       </div>
       {h.round < GLOBAL.maxRounds && (
@@ -154,15 +154,15 @@ export function MatchEndOverlay() {
   const won = m.winner === h.me;
   const enemy = h.me === 0 ? 1 : 0;
   return (
-    <div className="modal wide" data-testid="match-end">
-      <div className={`result ${won ? 'good' : 'bad'}`}>
+    <div className="ui-modal wide" data-testid="match-end">
+      <div className={`ui-result ${won ? 'good' : 'bad'}`}>
         {m.winner === null ? 'Match aborted' : won ? 'Victory' : 'Defeat'}
       </div>
-      <div className="muted">{REASON[m.reason] ?? m.reason}</div>
-      <div className="big">
+      <div className="ui-muted">{REASON[m.reason] ?? m.reason}</div>
+      <div className="ui-big">
         {m.score[h.me]} : {m.score[enemy]}
       </div>
-      <table className="rounds">
+      <table className="ui-table">
         <thead>
           <tr>
             <th>Round</th>
@@ -182,7 +182,7 @@ export function MatchEndOverlay() {
           ))}
         </tbody>
       </table>
-      <div className="row center muted">
+      <div className="ui-row center ui-muted">
         <span data-testid="elo">
           {m.elo
             ? `ELO: ${m.elo[0]} → ${m.elo[1]} (${(m.eloDelta ?? 0) >= 0 ? '+' : ''}${m.eloDelta ?? 0})`
@@ -191,7 +191,7 @@ export function MatchEndOverlay() {
         <span data-testid="xp">XP: +{m.xpGained}</span>
       </div>
       <MatchProgressView m={m} />
-      <div className="row center">
+      <div className="ui-row center">
         <RematchButton />
         {!g.rematchBot && !g.roomCode && !g.isOnline && (
           <Btn
@@ -229,14 +229,14 @@ function MatchProgressView({
   if (!p) return null;
   const done = p.challenges.filter((c) => c.completed);
   return (
-    <div className="progress" data-testid="match-progress">
-      <div className="muted">
+    <div className="profile-progress" data-testid="match-progress">
+      <div className="ui-muted">
         Level {p.levelBefore}
         {p.level > p.levelBefore ? ` → ${p.level}` : ''} · {p.baseXp} XP match
         {p.challengeXp > 0 ? ` + ${p.challengeXp} XP challenges` : ''}
       </div>
-      <div className="xpbar" data-testid="match-xpbar">
-        <div className="xpfill" style={{ width: `${pct}%` }} />
+      <div className="profile-xpbar" data-testid="match-xpbar">
+        <div className="profile-xpfill" style={{ width: `${pct}%` }} />
         <span>
           {after.into} / {after.need}
         </span>
@@ -247,7 +247,7 @@ function MatchProgressView({
         </div>
       )}
       {done.length > 0 && (
-        <div className="muted">
+        <div className="ui-muted">
           Challenge completed: {done.map((c) => c.description).join(' · ')}
         </div>
       )}
@@ -281,19 +281,19 @@ export function EscMenu() {
     else setConfirm(null);
   };
   return (
-    <div className="modal-back" data-testid="esc-menu">
-      <div className="modal">
+    <div className="ui-modal-back" data-testid="esc-menu">
+      <div className="ui-modal">
         {confirm ? (
           <>
-            <div className="result bad">
+            <div className="ui-result bad">
               {confirm === 'round' ? 'Surrender this round?' : 'Surrender the whole match?'}
             </div>
-            <div className="muted">
+            <div className="ui-muted">
               {confirm === 'round'
                 ? 'The opponent wins the round.'
                 : 'The opponent wins the match.'}
             </div>
-            <div className="row center">
+            <div className="ui-row center">
               <Btn className="danger" data-testid="confirm-yes" onClick={() => void go(confirm)}>
                 Surrender
               </Btn>
@@ -304,7 +304,7 @@ export function EscMenu() {
           </>
         ) : (
           <>
-            <div className="result">Menu</div>
+            <div className="ui-result">Menu</div>
             <Btn data-testid="menu-resume" onClick={close}>
               Resume
             </Btn>
@@ -341,18 +341,18 @@ export function Scoreboard() {
   if (!g.commander?.scoreboard || !h) return null;
   const enemy = h.me === 0 ? 1 : 0;
   return (
-    <div className="modal" data-testid="scoreboard">
-      <div className="result">
+    <div className="ui-modal" data-testid="scoreboard">
+      <div className="ui-result">
         Round {h.round} · {h.score[h.me]} : {h.score[enemy]}
       </div>
-      <div className="muted">
+      <div className="ui-muted">
         You are the {h.side === 'ATT' ? 'attacker' : 'defender'} · first to a {GLOBAL.winLead}-point
         lead or best of {GLOBAL.maxRounds}
       </div>
-      <div className="muted" data-testid="ping">
+      <div className="ui-muted" data-testid="ping">
         Ping {Math.round(g.pingMs)} ms
       </div>
-      <table className="rounds">
+      <table className="ui-table">
         <tbody>
           {g.state.roundLog.map((r) => (
             <tr key={r.round}>
@@ -375,22 +375,22 @@ export function NetOverlay() {
   if (g.opponentAway) return <OpponentBanner until={g.opponentAway.until} />;
   if (g.netStatus === 'reconnecting') {
     return (
-      <div className="net-banner" data-testid="reconnecting">
+      <div className="app-net-banner" data-testid="reconnecting">
         Connection lost — reconnecting…
       </div>
     );
   }
   if (!g.state.hud && g.netStatus === 'open' && g.roomCode) {
     return (
-      <div className="modal-back" data-testid="waiting-room">
-        <div className="modal">
-          <div className="muted">Waiting for your opponent. Room code</div>
-          <div className="room-code" data-testid="room-code">
+      <div className="ui-modal-back" data-testid="waiting-room">
+        <div className="ui-modal">
+          <div className="ui-muted">Waiting for your opponent. Room code</div>
+          <div className="menu-room-code" data-testid="room-code">
             {g.roomCode}
           </div>
-          <div className="muted">Share the code, or this link:</div>
+          <div className="ui-muted">Share the code, or this link:</div>
           <input
-            className="room-link"
+            className="menu-room-link"
             readOnly
             value={`${window.location.origin}/?room=${g.roomCode}`}
             onFocus={(e) => e.currentTarget.select()}
@@ -414,7 +414,7 @@ export function OpponentBanner({ until }: { until: number }) {
   }, []);
   const left = Math.max(0, Math.ceil((until - now) / 1000));
   return (
-    <div className="net-banner" data-testid="opponent-away">
+    <div className="app-net-banner" data-testid="opponent-away">
       Opponent disconnected — they lose the match in {left} s unless they return
     </div>
   );
@@ -456,7 +456,7 @@ export function RematchButton() {
       >
         {ranked ? 'Find new match' : `Rematch (${left} s)`}
       </Btn>
-      {err && <span className="err">{err}</span>}
+      {err && <span className="ui-err">{err}</span>}
     </>
   );
 }

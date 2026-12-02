@@ -94,7 +94,7 @@ export function UnlocksScreen({ onBack }: { onBack: () => void }) {
     else setEquipped((m) => ({ ...m, [c.kind]: c.id }));
   };
 
-  if (!session || !profile) return <div className="muted">Log in to see your unlocks.</div>;
+  if (!session || !profile) return <div className="ui-muted">Log in to see your unlocks.</div>;
   const lv = levelFromXp(profile.xp);
   const nextRewards = [...Array(4)]
     .map((_, i) => LEVEL_REWARDS.get(lv.level + 1 + i))
@@ -103,25 +103,25 @@ export function UnlocksScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="menu-col unlocks" data-testid="unlocks">
-      <div className="big">
-        Level {lv.level} <span className="muted">({profile.xp} XP)</span>
+      <div className="ui-big">
+        Level {lv.level} <span className="ui-muted">({profile.xp} XP)</span>
       </div>
-      <div className="xpbar" data-testid="xp-track" title={`${lv.into} / ${lv.need} XP`}>
-        <div className="xpfill" style={{ width: `${(100 * lv.into) / lv.need}%` }} />
+      <div className="profile-xpbar" data-testid="xp-track" title={`${lv.into} / ${lv.need} XP`}>
+        <div className="profile-xpfill" style={{ width: `${(100 * lv.into) / lv.need}%` }} />
         <span>
           {lv.into} / {lv.need}
         </span>
       </div>
-      <div className="muted" data-testid="next-rewards">
+      <div className="ui-muted" data-testid="next-rewards">
         {lv.level >= LEVEL_REWARD_MAX
           ? 'All level rewards unlocked'
           : `Next: ${nextRewards.map((c) => `Lv ${(c.unlock as { level: number }).level} ${c.name}`).join(' · ')}`}
       </div>
 
-      <div className="challenges" data-testid="challenges">
-        <div className="muted">Daily challenges</div>
+      <div className="unlocks-challenges" data-testid="challenges">
+        <div className="ui-muted">Daily challenges</div>
         {challenges.map((c) => (
-          <div key={c.challenge_id} className={`challenge${c.completed ? ' done' : ''}`}>
+          <div key={c.challenge_id} className={`unlocks-challenge${c.completed ? ' done' : ''}`}>
             <span>{c.description}</span>
             <span>
               {Math.min(c.progress, c.target)} / {c.target} · {c.xp} XP{c.completed ? ' ✓' : ''}
@@ -130,14 +130,14 @@ export function UnlocksScreen({ onBack }: { onBack: () => void }) {
         ))}
       </div>
 
-      <div className="row slots" data-testid="slot-tabs">
+      <div className="ui-row unlocks-slots" data-testid="slot-tabs">
         {COSMETIC_SLOTS.map((s) => (
           <Btn key={s} active={s === slot} onClick={() => setSlot(s)} data-testid={`slot-${s}`}>
             {SLOT_LABEL[s]}
           </Btn>
         ))}
       </div>
-      <div className="catalog-grid" data-testid="catalog-grid">
+      <div className="unlocks-grid" data-testid="catalog-grid">
         {items.map((c) => {
           const has = owned?.has(c.id) ?? false;
           const on = equipped[c.kind] === c.id;
@@ -145,7 +145,7 @@ export function UnlocksScreen({ onBack }: { onBack: () => void }) {
             <button
               key={c.id}
               type="button"
-              className={`tile${has ? '' : ' locked'}${on ? ' equipped' : ''}`}
+              className={`unlocks-tile${has ? '' : ' locked'}${on ? ' equipped' : ''}`}
               data-testid={`item-${c.id}`}
               data-state={on ? 'equipped' : has ? 'unlocked' : 'locked'}
               style={{ borderColor: RARITY_COLOR[c.rarity] }}
@@ -153,14 +153,17 @@ export function UnlocksScreen({ onBack }: { onBack: () => void }) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void equip(c)}
             >
-              <span className="swatch" style={{ background: c.color ? hex(c.color) : '#555' }} />
+              <span
+                className="unlocks-swatch"
+                style={{ background: c.color ? hex(c.color) : '#555' }}
+              />
               <b>{c.name}</b>
               <small>{on ? 'Equipped' : has ? 'Equip' : requirementText(c)}</small>
             </button>
           );
         })}
       </div>
-      {error && <div className="err">{error}</div>}
+      {error && <div className="ui-err">{error}</div>}
       <Btn onClick={onBack}>Back</Btn>
     </div>
   );

@@ -1,0 +1,57 @@
+/* Design tokens: docs/UI_STYLE.md. Only place for raw colours, fonts, spacing. */
+:root {
+  --c-page: #0b110f;
+  --c-oak-900: #130b06;
+  --c-oak-800: #24160d;
+  --c-oak-700: #41291a;
+  --c-oak-500: #5c4220;
+  --c-brass-700: #7a4a12;
+  --c-brass-500: #9a763a;
+  --c-brass-300: #d9b66a;
+  --c-brass-100: #f0dca0;
+  --c-parch-300: #cdb98c;
+  --c-parch-500: #a98f60;
+  --c-parch-700: #a58b5e;
+  --c-ink: #2a1b0c;
+  --c-ink-2: #4a2c10;
+  --c-text: #e6d9b8;
+  --c-text-dim: #b9a574;
+  --c-def: #35639c;
+  --c-def-2: #1f3f6a;
+  --c-att: #a04632;
+  --c-att-2: #6a2418;
+  --c-ember: #e0a24a;
+  --c-ember-2: #a3501e;
+  --c-active-1: #f2dc9c;
+  --c-active-2: #d6b45f;
+  --c-good: #8ef0a4;
+  --c-bad: #e0755f;
+  --c-well: #0c0805;
+  --c-red-1: #a8381f;
+  --c-red-2: #5c170b;
+  --c-hp-1: #cf4a34;
+  --c-hp-2: #7a1c10;
+  --f-head: 'Cinzel', Georgia, serif;
+  --f-body: 'EB Garamond', Georgia, serif;
+  --fs-xs: 11px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 20px;
+  --fs-xl: 26px;
+  --fs-title: 96px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --tex-wood: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27300%27%20height%3D%27300%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.012%200.35%27%20numOctaves%3D%273%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%20.55%20%200%200%200%200%20.38%20%200%200%200%200%20.25%20%200%200%200%201.6%20-.45%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url(%23n)%27%2F%3E%3C%2Fsvg%3E');
+  --tex-parch: url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27300%27%20height%3D%27300%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.9%27%20numOctaves%3D%273%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%20.45%20%200%200%200%200%20.32%20%200%200%200%200%20.18%20%200%200%200%20.9%20-.25%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url(%23n)%27%2F%3E%3C%2Fsvg%3E');
+  --oak: var(--tex-wood), linear-gradient(var(--c-oak-700), var(--c-oak-800));
+  --parch: linear-gradient(var(--c-parch-300), var(--c-parch-500));
+  --frame:
+    inset 0 0 0 2px var(--c-brass-500), inset 0 0 0 4px var(--c-oak-900),
+    inset 0 0 0 5px var(--c-oak-500), 0 6px 16px #000b;
+}

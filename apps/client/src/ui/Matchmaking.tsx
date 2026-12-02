@@ -60,8 +60,8 @@ export function Matchmaking({ onCancel }: { onCancel: () => void }) {
 
   return (
     <div data-testid="matchmaking" className="menu-col">
-      <div className="big">Searching for an opponent…</div>
-      <div className="muted" data-testid="mm-timer">
+      <div className="ui-big">Searching for an opponent…</div>
+      <div className="ui-muted" data-testid="mm-timer">
         {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
       </div>
       {offer && (
@@ -72,7 +72,7 @@ export function Matchmaking({ onCancel }: { onCancel: () => void }) {
       <Btn data-testid="mm-cancel" onClick={onCancel}>
         Cancel
       </Btn>
-      {error && <div className="err">{error}</div>}
+      {error && <div className="ui-err">{error}</div>}
     </div>
   );
 }

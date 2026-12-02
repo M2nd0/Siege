@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource/cinzel": "^5.3.0",
+    "@fontsource/eb-garamond": "^5.3.0",
     "@siege/shared": "workspace:*",
     "@siege/sim": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",

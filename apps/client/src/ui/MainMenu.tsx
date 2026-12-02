@@ -73,14 +73,14 @@ export function MainMenu() {
     });
 
   return (
-    <div className="menu" data-testid="menu">
+    <div className="menu-card" data-testid="menu">
       <NicknameSetup />
       {screen === 'main' && (
         <>
           {promptTutorial && (
-            <div className="panel tutorial-prompt" data-testid="tutorial-prompt">
+            <div className="ui-panel tut-prompt" data-testid="tutorial-prompt">
               <div>New here? Learn the basics in a short tutorial (2 rounds).</div>
-              <div className="row">
+              <div className="ui-row">
                 <Btn
                   className="primary"
                   data-testid="tutorial-prompt-start"
@@ -104,16 +104,16 @@ export function MainMenu() {
             </div>
           )}
           {notice && (
-            <div className="muted" data-testid="menu-notice">
+            <div className="ui-muted" data-testid="menu-notice">
               {notice}
             </div>
           )}
-          <div className="account" data-testid="account-bar">
+          <div className="profile-account" data-testid="account-bar">
             {session && profile ? (
               <>
                 <span data-testid="account-name">{profile.nickname}</span>
                 <LeagueBadge elo={profile.elo} />
-                <span className="muted">
+                <span className="ui-muted">
                   {profile.elo} · Lv {profile.level}
                 </span>
                 <Btn data-testid="logout" onClick={() => void signOut()}>
@@ -122,7 +122,7 @@ export function MainMenu() {
               </>
             ) : (
               <>
-                <span className="muted">Guest</span>
+                <span className="ui-muted">Guest</span>
                 <Btn data-testid="menu-login" onClick={() => setScreen('auth')}>
                   Log in / Register
                 </Btn>
@@ -145,7 +145,7 @@ export function MainMenu() {
           <Btn data-testid="menu-join-room" onClick={() => setScreen('join')}>
             Join with code
           </Btn>
-          <div className="row">
+          <div className="ui-row">
             <Btn data-testid="menu-profile" onClick={() => setScreen(session ? 'profile' : 'auth')}>
               Profile
             </Btn>
@@ -156,7 +156,7 @@ export function MainMenu() {
               Leaderboard
             </Btn>
           </div>
-          <div className="row">
+          <div className="ui-row">
             <Btn
               data-testid="menu-tutorial"
               onClick={() => (window.location.href = '/?tutorial=1')}
@@ -184,8 +184,8 @@ export function MainMenu() {
       {screen === 'leaderboard' && <Leaderboard onBack={() => setScreen('main')} />}
       {screen === 'bot' && (
         <>
-          <div className="muted">Bot difficulty</div>
-          <div className="row">
+          <div className="ui-muted">Bot difficulty</div>
+          <div className="ui-row">
             {BOT_LEVELS.map((l) => (
               <Btn key={l} active={difficulty === l} onClick={() => setDifficulty(l)}>
                 {l}
@@ -206,8 +206,8 @@ export function MainMenu() {
       )}
       {screen === 'room' && (
         <>
-          <div className="muted">First attacker</div>
-          <div className="row">
+          <div className="ui-muted">First attacker</div>
+          <div className="ui-row">
             {(['creator', 'joiner', 'random'] as const).map((f) => (
               <Btn key={f} active={first === f} onClick={() => setFirst(f)}>
                 {f === 'creator' ? 'Me' : f === 'joiner' ? 'Friend' : 'Random'}
@@ -226,7 +226,7 @@ export function MainMenu() {
       )}
       {screen === 'join' && (
         <>
-          <div className="row">
+          <div className="ui-row">
             <input
               data-testid="room-code-input"
               value={code}
@@ -250,7 +250,7 @@ export function MainMenu() {
         <Btn onClick={() => setScreen('main')}>Back</Btn>
       )}
       {error && (
-        <div className="err" data-testid="menu-error">
+        <div className="ui-err" data-testid="menu-error">
           {error}
         </div>
       )}

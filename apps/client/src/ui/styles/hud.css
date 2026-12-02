@@ -1,0 +1,288 @@
+/* Commander HUD (hud-*): top bar, minimap, command / selection panels, prep, announcements. */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--f-body);
+  font-size: var(--fs-sm);
+}
+.hud .ui-panel,
+.hud .hud-topbar,
+.hud .hud-minimap,
+.hud .hud-prep,
+.hud .ui-modal,
+.hud .ui-modal-back {
+  pointer-events: auto;
+}
+.hud-topbar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--sp-4);
+  align-items: center;
+  padding: var(--sp-2) var(--sp-5);
+  white-space: nowrap;
+  min-height: 44px;
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 2px solid var(--c-oak-900);
+  border-top: 0;
+  border-radius: 0 0 26px 26px;
+  box-shadow: var(--frame);
+  font-family: var(--f-head);
+  color: var(--c-brass-100);
+}
+.hud-topbar .hud-gold {
+  color: var(--c-brass-100);
+  font-weight: 700;
+  font-size: var(--fs-md);
+}
+.hud-core {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  color: var(--c-text-dim);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.hud-corebar {
+  position: relative;
+  display: inline-block;
+  width: 120px;
+  height: 12px;
+  background: var(--c-well);
+  border: 1px solid #000;
+  box-shadow: 0 0 0 1px var(--c-brass-500);
+  overflow: hidden;
+}
+.hud-corefill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(var(--c-ember), var(--c-ember-2));
+}
+.hud-coremark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--c-active-1);
+}
+.hud-phase {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.hud-role {
+  padding: 1px var(--sp-3);
+  border-radius: var(--r-sm);
+  border: 1px solid #000;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: var(--fs-xs);
+}
+.hud-role.att {
+  background: linear-gradient(var(--c-att), var(--c-att-2));
+}
+.hud-role.def {
+  background: linear-gradient(var(--c-def), var(--c-def-2));
+}
+.hud-announce {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.hud-ann {
+  padding: var(--sp-1) var(--sp-4);
+  border-radius: var(--r-md);
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 2px solid var(--c-oak-900);
+  box-shadow: var(--frame);
+  font-family: var(--f-head);
+  font-size: var(--fs-md);
+  color: var(--c-brass-100);
+}
+.hud-ann.good {
+  color: var(--c-good);
+}
+.hud-ann.bad {
+  color: var(--c-bad);
+}
+.hud-toasts {
+  position: absolute;
+  bottom: 260px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.hud-toast {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-md);
+  background: linear-gradient(var(--c-att), var(--c-att-2));
+  color: var(--c-brass-100);
+  border: 1px solid #000;
+}
+.hud-minimap {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  border: 2px solid var(--c-oak-900);
+  border-radius: var(--r-md);
+  box-shadow:
+    0 0 0 2px var(--c-brass-500),
+    0 6px 16px #000b;
+  background: #111;
+  cursor: crosshair;
+}
+.hud-cmdpanel {
+  position: absolute;
+  bottom: 10px;
+  left: 244px;
+  max-width: calc(100vw - 600px);
+  padding: var(--sp-2) var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  align-items: flex-start;
+}
+.hud-selpanel {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 320px;
+  padding: var(--sp-2) var(--sp-3);
+}
+.hud-cmdpanel .ui-section {
+  padding: var(--sp-2);
+  background: var(--parch);
+  background-image: var(--tex-parch), var(--parch);
+  background-blend-mode: multiply, normal;
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-sm);
+  color: var(--c-ink);
+}
+.hud-cmdpanel .ui-label,
+.hud-selpanel .ui-label {
+  color: var(--c-ink-2);
+}
+.hud-selpanel .ui-label {
+  color: var(--c-text-dim);
+}
+.hud-grid {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: var(--sp-1);
+}
+.hud-grid.hud-units {
+  grid-template-columns: repeat(5, auto);
+}
+.hud-grid .ui-btn {
+  min-width: 68px;
+  min-height: 76px;
+  font-size: var(--fs-xs);
+}
+.hud-tpl {
+  display: inline-flex;
+  gap: 1px;
+}
+.hud-waves {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 110px;
+  overflow-y: auto;
+}
+.hud-wave {
+  display: flex;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.hud-wname {
+  cursor: pointer;
+  min-width: 120px;
+}
+.hud-hint {
+  flex-basis: 100%;
+  color: var(--c-brass-100);
+}
+.hud-sendbox {
+  flex-direction: row;
+  align-items: center;
+}
+.hud-send {
+  flex-direction: row;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+}
+.hud-ring-bg {
+  fill: none;
+  stroke: var(--c-oak-900);
+  stroke-width: 3;
+}
+.hud-ring-fg {
+  fill: none;
+  stroke: var(--c-ember);
+  stroke-width: 3;
+}
+.hud-ptitle {
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  color: var(--c-brass-100);
+}
+.hud-selbox {
+  position: absolute;
+  border: 1px solid var(--c-brass-300);
+  background: rgba(217, 182, 106, 0.15);
+}
+.hud-prep {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: center;
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 2px solid var(--c-oak-900);
+  border-radius: var(--r-md);
+  box-shadow: var(--frame);
+  color: var(--c-text);
+}
+.hud-prep-head {
+  font-family: var(--f-head);
+  font-size: var(--fs-md);
+}
+.hud-herobtn {
+  min-width: 80px;
+  font-size: var(--fs-sm);
+  padding: var(--sp-2) var(--sp-3);
+}
+.hud-tooltip {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  padding: var(--sp-2) var(--sp-3);
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-md);
+  max-width: 280px;
+}
+.tut-panel,
+.tut-prompt {
+  color: var(--c-text);
+}

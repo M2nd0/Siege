@@ -11,7 +11,7 @@ export function TopBar() {
   const h = g.state.hud;
   if (!h) {
     return (
-      <div className="topbar" data-testid="topbar">
+      <div className="hud-topbar" data-testid="topbar">
         <span data-testid="match-connecting">Connecting…</span>
       </div>
     );
@@ -19,21 +19,24 @@ export function TopBar() {
   const corePct = Math.max(0, Math.min(1, h.coreHp / h.coreMaxHp));
   const enemy = h.me === 0 ? 1 : 0;
   return (
-    <div className="topbar" data-testid="topbar">
-      <span className="gold" data-testid="gold" title="Gold">
+    <div className="hud-topbar" data-testid="topbar">
+      <span className="hud-gold" data-testid="gold" title="Gold">
         {h.gold} g
       </span>
-      <span className="muted" data-testid="income">
+      <span className="ui-muted" data-testid="income">
         +{h.income}/s
       </span>
-      <span className="core" title="Heart of the Castle">
+      <span className="hud-core" title="Heart of the Castle">
         Core
-        <span className="corebar" data-testid="core-bar">
-          <span className="corefill" style={{ width: `${corePct * 100}%` }} />
-          <span className="coremark" style={{ left: `${GLOBAL.overtimeCoreThreshold * 100}%` }} />
+        <span className="hud-corebar" data-testid="core-bar">
+          <span className="hud-corefill" style={{ width: `${corePct * 100}%` }} />
+          <span
+            className="hud-coremark"
+            style={{ left: `${GLOBAL.overtimeCoreThreshold * 100}%` }}
+          />
         </span>
       </span>
-      <span className="phase">
+      <span className="hud-phase">
         <span data-testid="match-phase">{h.phase}</span>{' '}
         <span data-testid="phase-timer">{fmtTime(h.phaseTimeLeft)}</span>
       </span>
@@ -43,10 +46,10 @@ export function TopBar() {
       <span data-testid="round">
         Round {h.round}/{GLOBAL.maxRounds}
       </span>
-      <span data-testid="match-side" className={h.side === 'ATT' ? 'role att' : 'role def'}>
+      <span data-testid="match-side" className={h.side === 'ATT' ? 'hud-role att' : 'hud-role def'}>
         {h.side === 'ATT' ? 'Attacker' : 'Defender'}
       </span>
-      <span className="muted" data-testid="enemy-spent">
+      <span className="ui-muted" data-testid="enemy-spent">
         Enemy has spent: {QUARTERS[h.enemySpentQuarter]}
       </span>
     </div>
@@ -61,16 +64,16 @@ export function Announcements() {
   const toasts = g.commander?.toasts ?? [];
   return (
     <>
-      <div className="announce" data-testid="announcements">
+      <div className="hud-announce" data-testid="announcements">
         {list.map((a) => (
-          <div key={a.id} className={`ann ${a.tone}`}>
+          <div key={a.id} className={`hud-ann ${a.tone}`}>
             {a.text}
           </div>
         ))}
       </div>
-      <div className="toasts" data-testid="toasts">
+      <div className="hud-toasts" data-testid="toasts">
         {toasts.map((t) => (
-          <div key={t.id} className="toast">
+          <div key={t.id} className="hud-toast">
             {t.text}
           </div>
         ))}

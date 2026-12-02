@@ -24,7 +24,7 @@ function SelectBox() {
   const r = normRect(b);
   return (
     <div
-      className="selbox"
+      className="hud-selbox"
       data-testid="selbox"
       style={{ left: r.x0, top: r.y0, width: r.x1 - r.x0, height: r.y1 - r.y0 }}
     />

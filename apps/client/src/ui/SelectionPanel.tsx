@@ -40,16 +40,16 @@ export function SelectionPanel() {
         ? ECONOMY.rebuildGate.cost
         : ECONOMY.rebuildWall.cost;
     return (
-      <div className="panel selpanel" data-testid="selection-panel">
-        <div className="ptitle">
+      <div className="ui-panel hud-selpanel" data-testid="selection-panel">
+        <div className="hud-ptitle">
           {nameOf(s.type)} {own ? '' : '(enemy)'}
         </div>
-        <div className="muted" data-testid="sel-hp">
+        <div className="ui-muted" data-testid="sel-hp">
           {rubble ? 'Destroyed' : `HP ${Math.ceil(s.hp)} / ${s.maxHp}`}
           {repairing ? ' · repairing' : ''}
         </div>
         {def && (
-          <div className="row">
+          <div className="ui-row">
             {!rubble && s.hp < s.maxHp && (
               <Btn
                 data-testid="sel-repair"
@@ -119,14 +119,14 @@ export function SelectionPanel() {
   }
   const units = c.ownSelectedUnits().length;
   return (
-    <div className="panel selpanel" data-testid="selection-panel">
-      <div className="ptitle">
+    <div className="ui-panel hud-selpanel" data-testid="selection-panel">
+      <div className="hud-ptitle">
         {enemy ? 'Enemy: ' : ''}
         {c.selection.size} selected
       </div>
-      <div className="muted">{[...counts].map(([t, n]) => `${n}× ${nameOf(t)}`).join(', ')}</div>
+      <div className="ui-muted">{[...counts].map(([t, n]) => `${n}× ${nameOf(t)}`).join(', ')}</div>
       {units > 0 && (
-        <div className="row">
+        <div className="ui-row">
           <Btn
             data-testid="order-attackMove"
             active={c.mode.k === 'attackMove'}
@@ -144,7 +144,7 @@ export function SelectionPanel() {
         </div>
       )}
       {c.mode.k === 'attackMove' && (
-        <div className="hint">Attack-move: click the ground — RMB cancels</div>
+        <div className="hud-hint">Attack-move: click the ground — RMB cancels</div>
       )}
     </div>
   );

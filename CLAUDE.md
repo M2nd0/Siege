@@ -14,3 +14,4 @@
 - Run only the relevant tests while working and the full `pnpm check` once at the end.
 - Never run `sim:balance` with more than 50 rounds unless a DoD requires it.
 - Don't write throwaway scripts to investigate; read the code instead.
+- Every UI element (colours, fonts, spacing, panels, buttons, icons, HUD) follows docs/UI_STYLE.md. Use its tokens, prefix CSS classes by screen, never add global generic class names.

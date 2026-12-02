@@ -9,6 +9,7 @@ import {
 } from '@siege/shared';
 import { Btn } from './Btn';
 import { useGame } from './context';
+import { iconOf } from './Icon';
 import { nameOf } from './names';
 
 const TRAPS: readonly string[] = TRAP_TYPES;
@@ -25,16 +26,17 @@ export function DefPanel() {
   const preview = c.buildPreview();
   const gates = c.reinforcementGates();
   return (
-    <div className="panel cmdpanel" data-testid="def-panel">
-      <div className="section">
-        <div className="label">Build</div>
-        <div className="grid">
+    <div className="ui-panel hud-cmdpanel" data-testid="def-panel">
+      <div className="ui-section">
+        <div className="ui-label">Build</div>
+        <div className="hud-grid">
           {BUILT_STRUCTURE_TYPES.map((t) => {
             const cost = STRUCTURE_STATS[t].cost;
             const blocked = !playing || (h.phase === 'OVERTIME' && !TRAPS.includes(t));
             return (
               <Btn
                 key={t}
+                icon={iconOf(t)}
                 data-testid={`build-${t}`}
                 active={mode.k === 'build' && mode.type === t && mode.moveId === null}
                 disabled={blocked}
@@ -49,8 +51,8 @@ export function DefPanel() {
           })}
         </div>
       </div>
-      <div className="section">
-        <div className="label">
+      <div className="ui-section">
+        <div className="ui-label">
           Guards → spawn at{' '}
           <select
             data-testid="guard-spawn"
@@ -69,10 +71,11 @@ export function DefPanel() {
             ))}
           </select>
         </div>
-        <div className="row">
+        <div className="ui-row">
           {DEF_GUARD_TYPES.map((t) => (
             <Btn
               key={t}
+              icon={iconOf(t)}
               data-testid={`guard-${t}`}
               disabled={!playing}
               title={`Shift: ×${UI.shiftBuyCount}`}
@@ -92,7 +95,7 @@ export function DefPanel() {
         </div>
       </div>
       {mode.k === 'build' && (
-        <div className="hint" data-testid="build-hint">
+        <div className="hud-hint" data-testid="build-hint">
           {mode.moveId !== null ? 'Moving' : 'Placing'} {nameOf(mode.type)} — R rotate, Shift+LMB
           repeat, RMB cancel
           {preview && preview.pieces > 1 && (

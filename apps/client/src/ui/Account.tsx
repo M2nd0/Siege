@@ -29,7 +29,7 @@ export function AuthPanel({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <div className="row">
+      <div className="ui-row">
         <Btn active={mode === 'login'} onClick={() => setMode('login')}>
           Log in
         </Btn>
@@ -72,7 +72,7 @@ export function AuthPanel({ onDone }: { onDone: () => void }) {
         Play as guest
       </Btn>
       {msg && (
-        <div className="err" data-testid="auth-error">
+        <div className="ui-err" data-testid="auth-error">
           {msg}
         </div>
       )}
@@ -88,9 +88,9 @@ export function NicknameSetup() {
   if (!needsNickname(profile)) return null;
   const save = async (): Promise<void> => setErr((await saveNickname(nick.trim())) ?? '');
   return (
-    <div className="modal" data-testid="nickname-setup">
-      <div className="big">Choose a nickname</div>
-      <div className="muted">3–16 letters, digits or _</div>
+    <div className="ui-modal" data-testid="nickname-setup">
+      <div className="ui-big">Choose a nickname</div>
+      <div className="ui-muted">3–16 letters, digits or _</div>
       <input
         data-testid="nickname-input"
         value={nick}
@@ -103,7 +103,7 @@ export function NicknameSetup() {
       </Btn>
       <Btn onClick={() => void signOut()}>Log out</Btn>
       {err && (
-        <div className="err" data-testid="nickname-error">
+        <div className="ui-err" data-testid="nickname-error">
           {err}
         </div>
       )}

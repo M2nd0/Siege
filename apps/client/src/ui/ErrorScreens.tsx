@@ -24,9 +24,9 @@ export function ErrorModal({ kind, message }: { kind: ErrorKind; message?: strin
     window.location.href = '/';
   };
   return (
-    <div className="modal-back" data-testid="error-screen" data-kind={kind}>
-      <div className="modal">
-        <div className="result bad" data-testid="error-text">
+    <div className="ui-modal-back" data-testid="error-screen" data-kind={kind}>
+      <div className="ui-modal">
+        <div className="ui-result bad" data-testid="error-text">
           {kind === 'unavailable' && message ? message : TEXT[kind]}
         </div>
         {kind === 'version' && (

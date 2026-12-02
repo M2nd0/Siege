@@ -11,6 +11,7 @@ import {
 import { routeName } from '../game/MatchState';
 import { Btn } from './Btn';
 import { useGame } from './context';
+import { iconOf } from './Icon';
 import { nameOf } from './names';
 
 /** Cooldown ring around the "Send wave" button (fraction 0..1 remaining). */
@@ -18,13 +19,13 @@ function Ring({ frac }: { frac: number }) {
   const r = 15;
   const len = 2 * Math.PI * r;
   return (
-    <svg className="ring" width="36" height="36" viewBox="0 0 36 36" data-testid="send-ring">
-      <circle cx="18" cy="18" r={r} className="ring-bg" />
+    <svg className="hud-ring" width="36" height="36" viewBox="0 0 36 36" data-testid="send-ring">
+      <circle cx="18" cy="18" r={r} className="hud-ring-bg" />
       <circle
         cx="18"
         cy="18"
         r={r}
-        className="ring-fg"
+        className="hud-ring-fg"
         strokeDasharray={len}
         strokeDashoffset={len * (1 - frac)}
         transform="rotate(-90 18 18)"
@@ -53,13 +54,14 @@ export function AttPanel() {
   const toSend = c.waveUnits().length;
   const t = c.attTarget;
   return (
-    <div className="panel cmdpanel" data-testid="att-panel">
-      <div className="section">
-        <div className="label">Units (staged in the deploy zone)</div>
-        <div className="grid units">
+    <div className="ui-panel hud-cmdpanel" data-testid="att-panel">
+      <div className="ui-section">
+        <div className="ui-label">Units (staged in the deploy zone)</div>
+        <div className="hud-grid hud-units">
           {ATT_UNIT_TYPES.filter((u) => u !== 'troll').map((u) => (
             <Btn
               key={u}
+              icon={iconOf(u)}
               data-testid={`buy-${u}`}
               disabled={!playing}
               title={`${nameOf(u)} — ${UNIT_STATS[u].cost} g (Shift ×${UI.shiftBuyCount})`}
@@ -74,11 +76,11 @@ export function AttPanel() {
           ))}
         </div>
       </div>
-      <div className="section">
-        <div className="label">Templates</div>
-        <div className="row">
+      <div className="ui-section">
+        <div className="ui-label">Templates</div>
+        <div className="ui-row">
           {c.templates.map((tpl, i) => (
-            <span key={i} className="tpl">
+            <span key={i} className="hud-tpl">
               <Btn
                 data-testid={`tpl-send-${i + 1}`}
                 disabled={!live || !tpl}
@@ -98,12 +100,13 @@ export function AttPanel() {
           ))}
         </div>
       </div>
-      <div className="section">
-        <div className="label">Route</div>
-        <div className="row">
+      <div className="ui-section">
+        <div className="ui-label">Route</div>
+        <div className="ui-row">
           {ROUTE_IDS.map((r) => (
             <Btn
               key={r}
+              icon={iconOf(r)}
               data-testid={`route-${r}`}
               active={c.attRoute === r}
               onClick={() => c.setRoute(r)}
@@ -112,8 +115,8 @@ export function AttPanel() {
             </Btn>
           ))}
         </div>
-        <div className="label">Target: {targetLabel(t)}</div>
-        <div className="row">
+        <div className="ui-label">Target: {targetLabel(t)}</div>
+        <div className="ui-row">
           <Btn data-testid="target-core" active={t === 'core'} onClick={() => c.setTarget('core')}>
             Core
           </Btn>
@@ -133,10 +136,10 @@ export function AttPanel() {
           </Btn>
         </div>
       </div>
-      <div className="section sendbox">
+      <div className="ui-section hud-sendbox">
         <Btn
           data-testid="send-wave"
-          className="send"
+          className="hud-send"
           disabled={!live || cd > 0}
           onClick={() => c.sendWave()}
         >
@@ -148,6 +151,7 @@ export function AttPanel() {
           return (
             <Btn
               key={a}
+              icon={iconOf(a)}
               data-testid={`ability-${a}`}
               disabled={!live || ready > 0}
               active={c.mode.k === 'ability' && c.mode.ability === a}
@@ -161,12 +165,12 @@ export function AttPanel() {
         })}
       </div>
       {h.waves.length > 0 && (
-        <div className="section">
-          <div className="label">Active waves</div>
-          <div className="waves" data-testid="wave-list">
+        <div className="ui-section">
+          <div className="ui-label">Active waves</div>
+          <div className="hud-waves" data-testid="wave-list">
             {h.waves.map((w) => (
-              <div key={w.id} className="wave" data-testid={`wave-${w.id}`}>
-                <span className="wname" onClick={() => c.selectWave(w.unitIds)}>
+              <div key={w.id} className="hud-wave" data-testid={`wave-${w.id}`}>
+                <span className="hud-wname" onClick={() => c.selectWave(w.unitIds)}>
                   #{w.id} {w.route} · {w.unitIds.length}
                   {w.paused ? ' (paused)' : ''}
                 </span>
@@ -186,10 +190,10 @@ export function AttPanel() {
         </div>
       )}
       {c.mode.k === 'pickTarget' && (
-        <div className="hint">Click an enemy structure — RMB cancels</div>
+        <div className="hud-hint">Click an enemy structure — RMB cancels</div>
       )}
       {c.mode.k === 'ability' && (
-        <div className="hint">
+        <div className="hud-hint">
           {nameOf(c.mode.ability)}: click the target{' '}
           {c.mode.ability === 'freezeWall' ? 'wall segment' : 'point'} — RMB cancels
         </div>

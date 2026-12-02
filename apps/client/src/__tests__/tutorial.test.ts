@@ -1,4 +1,4 @@
-import type { Command } from '@siege/shared';
+import { toEntityId as E, type Command } from '@siege/shared';
 import { describe, expect, it } from 'vitest';
 import { TUTORIAL_STEPS, TutorialDirector, type TutorialControl } from '../tutorial/director';
 
@@ -46,10 +46,10 @@ describe('TutorialDirector (§12.4)', () => {
   it('second wave needs route R2 and a ladder bearer', () => {
     const { d, cmd } = mk();
     while (d.step?.id !== 'wave2') d.advance();
-    cmd({ t: 'sendWave', route: 'R1', unitIds: [1] });
-    cmd({ t: 'sendWave', route: 'R2', unitIds: [2] });
+    cmd({ t: 'sendWave', route: 'R1', unitIds: [E(1)] });
+    cmd({ t: 'sendWave', route: 'R2', unitIds: [E(2)] });
     expect(d.step?.id).toBe('wave2');
-    cmd({ t: 'sendWave', route: 'R2', unitIds: [1, 2] });
+    cmd({ t: 'sendWave', route: 'R2', unitIds: [E(1), E(2)] });
     expect(d.step?.id).toBe('core');
   });
 
@@ -66,7 +66,7 @@ describe('TutorialDirector (§12.4)', () => {
     cmd({ t: 'place', structureType: 'arrowTower', cell: { x: 1, z: 1 }, rot: 0 });
     cmd({ t: 'place', structureType: 'spikes', cell: { x: 2, z: 2 }, rot: 0 });
     cmd({ t: 'buyGuard', guardType: 'footman', count: 1, spawn: 'core' });
-    cmd({ t: 'repair', id: 3 }, false);
+    cmd({ t: 'repair', id: E(3) }, false);
     cmd({ t: 'wheel', option: 'guardsHold' as never });
     d.feed({ k: 'roundEnd', round: 2, won: true });
     expect(d.finished).toBe(true);

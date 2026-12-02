@@ -1,0 +1,189 @@
+/* Shared kit (ui-*): panel, button, bars, modal, form controls. Spec: docs/UI_STYLE.md §5. */
+.ui-panel,
+.ui-modal {
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 2px solid var(--c-oak-900);
+  border-radius: var(--r-md);
+  box-shadow: var(--frame);
+  color: var(--c-text);
+}
+.ui-muted {
+  opacity: 0.7;
+}
+.ui-label {
+  font-family: var(--f-head);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--c-text-dim);
+}
+.ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.ui-row.center {
+  justify-content: center;
+}
+.ui-err {
+  color: var(--c-bad);
+  text-align: center;
+}
+.ui-big {
+  font-family: var(--f-head);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--c-brass-100);
+}
+.ui-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  fill: currentColor;
+  filter: url(#sg-rough);
+}
+.ui-btn {
+  font-family: var(--f-head);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-ink);
+  background: var(--parch);
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-sm);
+  box-shadow:
+    inset 0 1px 0 #f3e3b8,
+    0 1px 0 #0006;
+  padding: var(--sp-1) var(--sp-2);
+  cursor: pointer;
+  min-height: 32px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.1;
+}
+.ui-btn .ui-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--c-ink);
+}
+.ui-btn small {
+  font-family: var(--f-head);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-ink-2);
+}
+.ui-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.ui-btn.active {
+  background: linear-gradient(var(--c-active-1), var(--c-active-2));
+  box-shadow:
+    inset 0 0 0 2px var(--c-brass-700),
+    0 0 10px #ffc25a99;
+}
+.ui-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ui-btn.poor small {
+  color: var(--c-bad);
+}
+.ui-btn.primary {
+  background: linear-gradient(var(--c-red-1), var(--c-red-2));
+  color: var(--c-brass-100);
+  font-size: var(--fs-md);
+  padding: var(--sp-2) var(--sp-4);
+  box-shadow:
+    inset 0 0 0 2px var(--c-brass-300),
+    inset 0 0 0 4px var(--c-oak-900);
+  text-shadow: 0 2px 0 #000;
+}
+.ui-btn.danger {
+  background: linear-gradient(var(--c-att), var(--c-att-2));
+  color: var(--c-brass-100);
+}
+.ui-btn.primary .ui-icon,
+.ui-btn.danger .ui-icon {
+  color: var(--c-brass-100);
+}
+.ui-modal-back {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ui-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: var(--sp-4) var(--sp-5);
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  align-items: stretch;
+  text-align: center;
+}
+.ui-modal-back .ui-modal {
+  position: static;
+  transform: none;
+}
+.ui-modal.wide {
+  min-width: 480px;
+}
+.ui-result {
+  font-family: var(--f-head);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+.ui-result.good {
+  color: var(--c-good);
+}
+.ui-result.bad {
+  color: var(--c-bad);
+}
+.ui-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.ui-table td,
+.ui-table th {
+  padding: 2px var(--sp-2);
+  border-bottom: 1px solid var(--c-oak-500);
+}
+.ui-table tr.me td {
+  background: rgba(217, 182, 106, 0.25);
+  font-weight: 700;
+}
+.ui-badge {
+  display: inline-block;
+  padding: 1px var(--sp-2);
+  border-radius: var(--r-md);
+  color: var(--c-ink);
+  font-family: var(--f-head);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  vertical-align: middle;
+}
+.ui-panel select,
+.ui-modal select,
+.menu-card select,
+.hud-cmdpanel select {
+  font: inherit;
+  color: var(--c-ink);
+  background: var(--c-parch-300);
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-sm);
+}

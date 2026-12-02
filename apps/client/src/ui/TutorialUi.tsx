@@ -11,13 +11,13 @@ export function TutorialPanel() {
   const s = t.visible;
   if (!s) return null;
   return (
-    <div className="tutorial-panel" data-testid="tutorial-panel" data-step={s.id}>
-      <div className="muted">
+    <div className="tut-panel" data-testid="tutorial-panel" data-step={s.id}>
+      <div className="ui-muted">
         Tutorial · step {t.index + 1} / {TUTORIAL_STEPS.length}
       </div>
-      <div className="result">{s.title}</div>
+      <div className="ui-result">{s.title}</div>
       <div data-testid="tutorial-text">{s.text}</div>
-      <div className="row">
+      <div className="ui-row">
         {t.waiting && (
           <Btn className="primary" data-testid="tutorial-continue" onClick={() => t.dismiss()}>
             Continue
@@ -36,9 +36,9 @@ export function TutorialComplete() {
   if (!g.tutorial?.finished) return null;
   const r = g.tutorialReward;
   return (
-    <div className="modal wide" data-testid="tutorial-complete">
-      <div className="result good">Tutorial complete</div>
-      <div data-testid="tutorial-xp" className="muted">
+    <div className="ui-modal wide" data-testid="tutorial-complete">
+      <div className="ui-result good">Tutorial complete</div>
+      <div data-testid="tutorial-xp" className="ui-muted">
         {r === null
           ? 'Saving…'
           : r.xp > 0

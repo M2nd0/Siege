@@ -1,0 +1,71 @@
+/* App shell: page, canvas, desktop gate, title overlay. */
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--c-page);
+  color: var(--c-text);
+  font-family: var(--f-body);
+  font-size: var(--fs-md);
+}
+.scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.app-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 12vh;
+}
+.app-title {
+  margin: 0;
+  font-family: var(--f-head);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  background: linear-gradient(var(--c-active-1), var(--c-brass-500) 55%, var(--c-brass-700));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 var(--c-oak-900)) drop-shadow(0 8px 14px #000);
+}
+.app-subtitle {
+  margin-top: var(--sp-2);
+  font-style: italic;
+  letter-spacing: 0.15em;
+  color: var(--c-text-dim);
+  text-shadow: 0 2px 4px #000;
+}
+.app-gate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5);
+  text-align: center;
+  font-size: var(--fs-lg);
+}
+.app-net-banner {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--sp-2) var(--sp-4);
+  background: linear-gradient(var(--c-att), var(--c-att-2));
+  color: var(--c-brass-100);
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-md);
+  pointer-events: none;
+}

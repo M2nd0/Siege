@@ -15,7 +15,7 @@ const LEAGUE_COLOR: Record<string, string> = {
 export function LeagueBadge({ elo }: { elo: number }) {
   const l = leagueOf(elo);
   return (
-    <span className="badge" style={{ background: LEAGUE_COLOR[l] }} data-testid="league">
+    <span className="ui-badge" style={{ background: LEAGUE_COLOR[l] }} data-testid="league">
       {l.toUpperCase()}
     </span>
   );
@@ -59,23 +59,23 @@ export function ProfileScreen({ onBack }: { onBack: () => void }) {
       .maybeSingle()
       .then(({ data }) => setRow(data as ProfileRow | null));
   }, [session]);
-  if (!row) return <div className="muted">Loading…</div>;
+  if (!row) return <div className="ui-muted">Loading…</div>;
   const s = row.stats;
   const games = (s?.match_wins ?? 0) + (s?.match_losses ?? 0);
   const need = 500 + 100 * (row.level - 1);
   return (
     <div className="menu-col" data-testid="profile">
-      <div className="big">
+      <div className="ui-big">
         {row.nickname} <LeagueBadge elo={row.elo} />
       </div>
       <div>
         Rating {row.elo} · Season {row.season_elo} · Level {row.level}
       </div>
-      <div className="muted">
+      <div className="ui-muted">
         XP {row.xp} (level n→n+1 needs {need})
       </div>
       {s && (
-        <table className="rounds">
+        <table className="ui-table">
           <tbody>
             <tr>
               <td>Matches</td>
@@ -162,7 +162,7 @@ export function Leaderboard({ onBack }: { onBack: () => void }) {
   }, [profile, rows, kind]);
   return (
     <div className="menu-col" data-testid="leaderboard">
-      <div className="row">
+      <div className="ui-row">
         <Btn active={kind === 'all'} onClick={() => pick('all')}>
           Overall
         </Btn>
@@ -171,13 +171,13 @@ export function Leaderboard({ onBack }: { onBack: () => void }) {
         </Btn>
       </div>
       {!rows ? (
-        <div className="muted">Loading…</div>
+        <div className="ui-muted">Loading…</div>
       ) : rows.length === 0 ? (
-        <div className="muted">
+        <div className="ui-muted">
           No ranked players yet ({RANKED.minLeaderboardGames} ranked games needed)
         </div>
       ) : (
-        <table className="rounds">
+        <table className="ui-table">
           <thead>
             <tr>
               <th>#</th>
@@ -206,7 +206,7 @@ export function Leaderboard({ onBack }: { onBack: () => void }) {
           </tbody>
         </table>
       )}
-      {ownRank && profile && <div className="muted">Your rank: {ownRank}</div>}
+      {ownRank && profile && <div className="ui-muted">Your rank: {ownRank}</div>}
       <Btn onClick={onBack}>Back</Btn>
     </div>
   );

@@ -14,7 +14,7 @@ export function App() {
 
   if (!desktopOk) {
     return (
-      <div className="gate" data-testid="desktop-gate">
+      <div className="app-gate" data-testid="desktop-gate">
         {GATE_MESSAGE}
       </div>
     );
@@ -35,9 +35,9 @@ export function App() {
   return (
     <>
       <SceneView />
-      <div className="overlay" data-testid="main-menu">
-        <h1 className="title">SIEGE</h1>
-        <div className="subtitle">Castle siege · 1v1</div>
+      <div className="app-overlay" data-testid="main-menu">
+        <h1 className="app-title">SIEGE</h1>
+        <div className="app-subtitle">Castle siege · 1v1</div>
         <MainMenu />
       </div>
       {simulated && (

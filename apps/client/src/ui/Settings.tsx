@@ -52,13 +52,13 @@ export function Settings({ onBack }: { onBack: () => void }) {
   }, [listening]);
 
   return (
-    <div className="settings" data-testid="settings">
+    <div className="set-root" data-testid="settings">
       <h3>Controls</h3>
       {GROUPS.map((g) => (
         <div key={g.title}>
-          <div className="muted">{g.title}</div>
+          <div className="ui-muted">{g.title}</div>
           {ACTIONS.filter((a) => (g.modes as string[]).includes(a.mode)).map((a) => (
-            <div key={a.id} className="keyrow">
+            <div key={a.id} className="set-keyrow">
               <span>{a.label}</span>
               <Btn
                 active={listening === a.id}
@@ -74,9 +74,9 @@ export function Settings({ onBack }: { onBack: () => void }) {
           ))}
         </div>
       ))}
-      <div className="catalog-note muted">Esc, digits and mouse buttons are fixed.</div>
+      <div className="unlocks-note ui-muted">Esc, digits and mouse buttons are fixed.</div>
       {msg && (
-        <div className="err" data-testid="key-conflict">
+        <div className="ui-err" data-testid="key-conflict">
           {msg}
         </div>
       )}
@@ -91,7 +91,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
         Reset controls to defaults
       </Btn>
       <h3>Mouse</h3>
-      <label className="row">
+      <label className="ui-row">
         Sensitivity
         <input
           type="range"
@@ -108,7 +108,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
         />
       </label>
       <h3>Graphics</h3>
-      <label className="row" data-testid="gfx-setting">
+      <label className="ui-row" data-testid="gfx-setting">
         Preset
         <select
           data-testid="gfx-select"
@@ -129,7 +129,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
       <h3>Audio</h3>
       <div data-testid="audio-settings">
         {AUDIO_CHANNELS.map((c) => (
-          <label key={c} className="row">
+          <label key={c} className="ui-row">
             {c}
             <input
               type="range"
