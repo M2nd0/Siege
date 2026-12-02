@@ -480,7 +480,7 @@ export class AttBrain implements Brain {
       .filter((u) => u.x >= BOT.idleSendBelowX);
     if (reinf.length >= BOT.reinforceMin && v.waveCooldown === 0)
       return this.send(ctx, reinf, plan.reinforceRoute);
-    if (t < GLOBAL.battleSeconds - BOT.reinforceLastSeconds) {
+    if (v.phaseTimeLeft > BOT.reinforceLastSeconds) {
       const want: Units = { ...plan.reinforce };
       // Adaptive (Hard): many revealed towers → a catapult joins the reinforcements.
       if (ctx.P.adaptive && plan.route !== 'R3') {

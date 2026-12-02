@@ -1,4 +1,5 @@
-import type { BotLevel, HeroClass, PlayerIdx, RouteId } from '@siege/shared';
+import { GLOBAL, type BotLevel, type HeroClass, type PlayerIdx, type RouteId } from '@siege/shared';
+import { secondsToTicks } from '../time';
 import { createMatch, type Match, type MatchResult, type RoundResult } from '../match/match';
 import type { SimEvent } from '../world/events';
 import { createBotFactory } from './bot';
@@ -44,7 +45,15 @@ export function runHeadless(o: HeadlessOptions): HeadlessResult {
   let ticks = 0;
   const maxRounds = o.maxRounds ?? Infinity;
   // Hard cap: 5 rounds of every phase at full length, plus slack.
-  const cap = 5 * 20 * (45 + 3 + 180 + 30 + 6) + 1000;
+  const G = GLOBAL;
+  const roundSeconds =
+    G.prepSeconds +
+    G.countdownSeconds +
+    G.battleSeconds +
+    G.breachBonusSeconds +
+    G.overtimeSeconds +
+    G.roundEndSeconds;
+  const cap = G.maxRounds * secondsToTicks(roundSeconds) + 1000;
   while (match.phase !== 'MATCH_END' && ticks < cap) {
     match.step();
     ticks++;

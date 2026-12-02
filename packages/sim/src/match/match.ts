@@ -10,6 +10,7 @@ import {
   type BotLevel,
   type Command,
   type CommandResult,
+  type EntityId,
   type HeroClass,
   type HeroInput,
   type Phase,
@@ -61,6 +62,8 @@ export interface MatchConfig {
   clock?: () => number;
   /** Per-phase duration overrides in seconds (dev `fast=1`: PREP 5 s, TECH_PLAN §15.4). */
   phaseSeconds?: Partial<Record<Phase, number>>;
+  /** Tests/tools only: let non-bot players use wave commands (humans normally cannot). */
+  humanWaves?: boolean;
 }
 
 export interface RoundResult {
@@ -122,6 +125,17 @@ const PHASE_SECONDS: Partial<Record<Phase, number>> = {
 };
 
 /** Meta commands handled by the match itself; the rest go to `applyWorldCommand`. */
+/** Wave commands: bots only (humans command their units directly). */
+const WAVE_COMMANDS: ReadonlySet<string> = new Set([
+  'saveTemplate',
+  'sendWave',
+  'redirectWave',
+  'cancelWave',
+]);
+
+/** Map structures whose first destruction extends BATTLE (outer wall segments, main gate). */
+const BREACH_BONUS_TYPES: ReadonlySet<string> = new Set(['map_wall', 'map_wall_weak', 'map_gate']);
+
 const META: ReadonlySet<string> = new Set([
   'pickHero',
   'ready',
@@ -150,7 +164,11 @@ export class Match {
   ready: [boolean, boolean] = [false, false];
   heroPick: [HeroClass | null, HeroClass | null] = [null, null];
   overtimeUsed = false;
+  /** The +3 min breach bonus was added this round (GLOBAL.breachBonusSeconds). */
+  breachBonusUsed = false;
   private readonly rng: Rng;
+  /** Set while bot commands are applied: only bots may use waves (DECISIONS "No human waves"). */
+  private applyingBot = false;
   private events: SimEvent[] = [];
   private bots: [BotController | null, BotController | null] = [null, null];
   private botDifficulty: [BotDifficulty | null, BotDifficulty | null] = [null, null];
@@ -193,6 +211,12 @@ export class Match {
     if (!rule.phases.includes(this.phase)) return reject('phase');
     const side = this.sideOf(player);
     if (rule.side !== 'both' && rule.side !== side) return reject('side');
+    const waveCmd =
+      WAVE_COMMANDS.has(cmd.t) ||
+      (cmd.t === 'wheel' && String(cmd.option).startsWith('sendTemplate'));
+    if (waveCmd && !this.applyingBot && !this.cfg.humanWaves) {
+      return reject('bot_only');
+    }
     try {
       return META.has(cmd.t)
         ? this.applyMeta(player, cmd)
@@ -370,7 +394,13 @@ export class Match {
       if (!bot) continue;
       const out = bot.update(this.viewFor(p), this.world.tick);
       for (const c of out.commands) {
-        const res = this.applyCommand(p, c);
+        this.applyingBot = true;
+        let res: CommandResult;
+        try {
+          res = this.applyCommand(p, c);
+        } finally {
+          this.applyingBot = false;
+        }
         bot.onResult?.(c, res);
       }
       if (out.heroInputs.length > 0) this.applyHeroInputs(p, out.heroInputs);
@@ -402,6 +432,7 @@ export class Match {
     if (phase === 'PREP') {
       this.ready = [false, false];
       this.overtimeUsed = false;
+      this.breachBonusUsed = false;
       this.roundCoreDamage = 0;
       this.roundKills = [0, 0];
       this.roundStats = [newRoundStats(), newRoundStats()];
@@ -494,6 +525,17 @@ export class Match {
     this.events.push({ t: 'match_end', winner, reason });
   }
 
+  /** First outer wall segment / main gate destroyed in BATTLE: +3 min, once per round. */
+  private onBreach(id: EntityId): void {
+    if (this.breachBonusUsed || this.phase !== 'BATTLE') return;
+    const s = this.world.entities.get(id);
+    if (!s || s.kind !== 'Structure' || !BREACH_BONUS_TYPES.has(s.type)) return;
+    if (s.type !== 'map_gate' && !s.wallWalk) return;
+    this.breachBonusUsed = true;
+    this.phaseTicksLeft += secondsToTicks(GLOBAL.breachBonusSeconds);
+    this.events.push({ t: 'battle_extended', seconds: GLOBAL.breachBonusSeconds });
+  }
+
   private collectEvents(): void {
     const w = this.world;
     const evs = drainEvents(w);
@@ -508,6 +550,7 @@ export class Match {
         if (ev.structure && WALL_TYPES.has(ev.structure)) this.roundStats[killer].wallsDestroyed++;
       } else if (ev.t === 'hero_spawn') this.heroIds.add(ev.id);
       else if (ev.t === 'wave_repelled') this.roundStats[otherPlayer(att)].wavesRepelled++;
+      else if (ev.t === 'breach') this.onBreach(ev.id);
       else if (ev.t === 'charge_planted') this.roundStats[att].chargesPlanted++;
       else if (ev.t === 'tunnel_open') this.roundStats[att].tunnelsOpened++;
       this.events.push(ev);

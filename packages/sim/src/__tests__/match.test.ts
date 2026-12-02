@@ -30,19 +30,19 @@ function playRound(m: Match, winner: PlayerIdx): void {
 }
 
 function newMatch(): Match {
-  const m = createMatch({ seed: 3, firstAttacker: 0 });
+  const m = createMatch({ seed: 3, firstAttacker: 0, humanWaves: true });
   m.start();
   return m;
 }
 
 describe('match flow (TECH_PLAN §5.11)', () => {
-  it('runs PREP 45 s → COUNTDOWN 3 s → BATTLE 180 s → ROUND_END 6 s with the right durations', () => {
+  it('runs PREP 45 s → COUNTDOWN 3 s → BATTLE 360 s → ROUND_END 6 s with the right durations', () => {
     const m = newMatch();
     expect(m.phase).toBe('PREP');
     const seen: [Phase, number][] = [];
     let last = m.phase;
     let since = 0;
-    for (let i = 0; i < secondsToTicks(45 + 3 + 180 + 6) + 5 && m.round === 1; i++) {
+    for (let i = 0; i < secondsToTicks(45 + 3 + 360 + 6) + 5 && m.round === 1; i++) {
       m.step();
       since++;
       if (m.phase !== last) {

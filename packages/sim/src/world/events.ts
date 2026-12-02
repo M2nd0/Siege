@@ -49,6 +49,8 @@ export type SimEvent =
   | { t: 'attack'; id: EntityId; targetId: EntityId }
   | { t: 'structure_stage'; id: EntityId; stage: number }
   | { t: 'breach'; id: EntityId }
+  /** BATTLE extended after the first outer wall / main gate breach (once per round). */
+  | { t: 'battle_extended'; seconds: number }
   | { t: 'bounty'; side: Side; amount: number; reason: string }
   | { t: 'wave_sent'; waveId: number; route: RouteId; size: number }
   | { t: 'wave_incoming'; waveId: number; route: RouteId }

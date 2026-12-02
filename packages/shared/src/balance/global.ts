@@ -2,7 +2,9 @@
 export const GLOBAL = {
   prepSeconds: 45,
   countdownSeconds: 3,
-  battleSeconds: 180,
+  battleSeconds: 360,
+  /** Added once per round when an outer wall segment or the main gate is first destroyed. */
+  breachBonusSeconds: 180,
   overtimeSeconds: 30,
   roundEndSeconds: 6,
   /** OVERTIME starts if core HP < this fraction of maxHp at BATTLE 0:00. */
