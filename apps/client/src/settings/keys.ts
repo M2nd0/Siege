@@ -14,12 +14,6 @@ export interface ActionDef {
 
 export const ACTIONS = [
   { id: 'toggleHero', label: 'Enter / exit hero mode', mode: 'both', def: 'KeyF' },
-  { id: 'panUp', label: 'Pan forward', mode: 'commander', def: 'KeyW' },
-  { id: 'panDown', label: 'Pan back', mode: 'commander', def: 'KeyS' },
-  { id: 'panLeft', label: 'Pan left', mode: 'commander', def: 'KeyA' },
-  { id: 'panRight', label: 'Pan right', mode: 'commander', def: 'KeyD' },
-  { id: 'rotLeft', label: 'Rotate camera left', mode: 'commander', def: 'KeyQ' },
-  { id: 'rotRight', label: 'Rotate camera right', mode: 'commander', def: 'KeyE' },
   { id: 'camHero', label: 'Camera to hero', mode: 'commander', def: 'Space' },
   { id: 'camCore', label: 'Camera to core', mode: 'commander', def: 'KeyC' },
   { id: 'camLast', label: 'Camera to last attacked area', mode: 'commander', def: 'KeyX' },
@@ -27,6 +21,7 @@ export const ACTIONS = [
   { id: 'attackMove', label: 'Attack-move', mode: 'commander', def: 'KeyA' },
   { id: 'stop', label: 'Stop', mode: 'commander', def: 'KeyS' },
   { id: 'hold', label: 'Hold position', mode: 'commander', def: 'KeyH' },
+  { id: 'selectSameType', label: 'Select same type on screen', mode: 'commander', def: 'KeyQ' },
   { id: 'rotateBuild', label: 'Rotate build ghost', mode: 'commander', def: 'KeyR' },
   { id: 'heroForward', label: 'Move forward', mode: 'hero', def: 'KeyW' },
   { id: 'heroBack', label: 'Move back', mode: 'hero', def: 'KeyS' },
@@ -43,11 +38,8 @@ export const ACTIONS = [
 
 export type ActionId = (typeof ACTIONS)[number]['id'];
 
-/** Commander actions that intentionally share a key (selected units: order, none: pan). */
-const SHARED_OK: readonly [ActionId, ActionId][] = [
-  ['panLeft', 'attackMove'],
-  ['panDown', 'stop'],
-];
+/** Actions that intentionally share a key in the same mode (none since the WASD pan was removed). */
+const SHARED_OK: readonly [ActionId, ActionId][] = [];
 
 const KEY = 'siege.keys';
 const DEFS = new Map<string, ActionDef>(ACTIONS.map((a) => [a.id, a]));

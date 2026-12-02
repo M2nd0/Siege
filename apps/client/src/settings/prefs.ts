@@ -43,3 +43,22 @@ export function setShowFps(on: boolean): void {
   }
   globalThis.dispatchEvent?.(new Event('siege-prefs'));
 }
+
+const INVERT_KEY = 'siege.invertRotate';
+
+/** "Invert camera rotation" (commander RMB drag), off by default. */
+export function getInvertRotate(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(INVERT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setInvertRotate(on: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(INVERT_KEY, on ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}

@@ -25,6 +25,7 @@ import {
   type CamState,
 } from '../camera/commanderCamera';
 import { CommanderInput, type CamJump } from '../input/commanderInput';
+import { dragPan } from '../input/mapping';
 import type { GameSource, NetStatus, Unsub, Welcome } from '../net/GameSource';
 import { AudioDirector } from '../audio/AudioDirector';
 import { audio, type AudioStats } from '../audio/AudioManager';
@@ -389,9 +390,13 @@ export class GameClient {
         const v = panSpeed(this.cam) * dt;
         this.cam = panCam(this.cam, i.right * v, i.forward * v, size);
       }
+      if (c.panPx.x || c.panPx.y) {
+        this.goal = null;
+        const d = dragPan(c.panPx.x, c.panPx.y, this.cam.height);
+        this.cam = panCam(this.cam, d.right, d.forward, size);
+      }
       if (c.wheel) this.cam = zoomCam(this.cam, c.wheel, size);
-      if (i.rotate || c.dragYaw)
-        this.cam = rotateCam(this.cam, i.rotate * CAMERA.rotateSpeed * dt + c.dragYaw);
+      if (c.dragYaw) this.cam = rotateCam(this.cam, c.dragYaw);
     }
     if (this.goal) {
       const k = 1 - Math.exp(-CAMERA.followLerp * dt);

@@ -13,7 +13,9 @@ import { ACTIONS, keyLabel, keyOf, resetKeys, setKey, type ActionDef } from '../
 import {
   SENS_RANGE,
   getSensitivity,
+  getInvertRotate,
   getShowFps,
+  setInvertRotate,
   setSensitivity,
   setShowFps,
 } from '../settings/prefs';
@@ -32,6 +34,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const [sens, setSens] = useState(getSensitivity() / HERO_VIEW.sensitivity);
   const [gfx, setGfx] = useState<GfxLevel | 'auto'>(getUserGfx() ?? 'auto');
   const [showFps, setFps] = useState(getShowFps());
+  const [invert, setInvert] = useState(getInvertRotate());
   const [vols, setVols] = useState<Record<AudioChannel, number>>(
     () =>
       Object.fromEntries(AUDIO_CHANNELS.map((c) => [c, audio.getVolume(c)])) as Record<
@@ -111,6 +114,18 @@ export function Settings({ onBack }: { onBack: () => void }) {
             const v = Number(ev.target.value);
             setSens(v);
             setSensitivity(v * HERO_VIEW.sensitivity);
+          }}
+        />
+      </label>
+      <label className="ui-row">
+        Invert camera rotation
+        <input
+          type="checkbox"
+          data-testid="invert-rotate"
+          checked={invert}
+          onChange={(ev) => {
+            setInvertRotate(ev.target.checked);
+            setInvert(ev.target.checked);
           }}
         />
       </label>

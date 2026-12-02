@@ -31,14 +31,15 @@ export const CAMERA = {
   minHeight: 20,
   maxHeight: 120,
   startHeight: 70,
-  /** Keyboard / edge pan speed at height 60 m (m/s), scales with height. */
+  /** Screen-edge pan speed at height 60 m (m/s), scales with height. */
   panSpeed: 60,
   edgePx: 10,
   /** Height change per wheel notch, as a fraction of the height. */
   zoomStep: 0.12,
-  /** Q/E rotation (rad/s) and middle-mouse drag rotation (rad per px). */
-  rotateSpeed: 1.6,
+  /** Right-mouse drag rotation (rad per px). */
   dragRotatePerPx: 0.006,
+  /** Middle-mouse drag pan (m per px per m of camera height). */
+  dragPanPerPx: 0.0016,
   /** Camera target smoothing (1/s); jump-to targets also ease. */
   followLerp: 10,
   fovDeg: 50,

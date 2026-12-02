@@ -1,7 +1,8 @@
 /**
- * Commander-mode interaction (TECH_PLAN §11.4, P7-1..P7-3): selection (click, box, Shift,
- * control groups, double-click type), orders (RMB move / attack, A+LMB attack-move, S stop,
- * H hold), the DEF build ghost (R rotates, wall drag-line, Shift keeps placing, RMB cancels),
+ * Commander-mode interaction (TECH_PLAN §11.4, P7-1..P7-3): selection (LMB click, LMB box,
+ * Shift adds, control groups, Q / double-click same type), orders (LMB ground = move, LMB enemy
+ * = attack, A+LMB attack-move, S stop, H hold), the DEF build ghost (R rotates, wall drag-line,
+ * Shift keeps placing, RMB / Esc cancels). MMB/RMB drags move the camera (`commanderInput.ts`).
  * ATT ability targeting and the wave target picker. React panels call the action methods;
  * the HUD reads the public fields.
  */
@@ -36,13 +37,8 @@ import {
 import type { GameRenderer, GroundPick } from '../render/GameRenderer';
 import type { GhostPiece } from '../render/overlays';
 import type { MatchState } from './MatchState';
-import {
-  boxSelect,
-  mergeSelection,
-  nearestOnScreen,
-  type Pickable,
-  type ScreenRect,
-} from './selection';
+import { boxResult, leftClickAction, sameTypeIds, type ClickTarget } from '../input/mapping';
+import { boxSelect, nearestOnScreen, type Pickable, type ScreenRect } from './selection';
 
 export type Mode =
   | { k: 'none' }
@@ -208,12 +204,9 @@ export class Commander {
     return e && e.kind === 'Structure' ? e : null;
   }
 
-  /** Keys that must not pan the camera right now (A/S are order keys with units selected). */
-  blocksKey(code: string): boolean {
-    if (this.menuOpen) return true;
-    return (
-      (code === keyOf('attackMove') || code === keyOf('stop')) && this.ownSelectedUnits().length > 0
-    );
+  /** Keys that must not jump the camera right now. */
+  blocksKey(_code: string): boolean {
+    return this.menuOpen;
   }
 
   private ownPickables(): Pickable[] {
@@ -238,9 +231,9 @@ export class Commander {
 
   private onDown(ev: MouseEvent): void {
     const p = this.local(ev);
+    // RMB drag rotates the camera (commanderInput); a right press also cancels a pending mode.
     if (ev.button === 2) {
       if (this.mode.k !== 'none') this.cancelMode();
-      else this.orderAt(p.x, p.y);
       return;
     }
     if (ev.button !== 0) return;
@@ -268,7 +261,7 @@ export class Commander {
         const { w, h } = this.r.viewSize();
         const ids = boxSelect(this.ownPickables(), this.r.viewProj(), w, h, this.box);
         this.box = null;
-        this.selection = mergeSelection(this.selection, ids, d.shift);
+        this.selection = boxResult(this.unitSelection(), ids, d.shift);
         this.changed();
       } else {
         this.clickSelect(p.x, p.y, d.shift);
@@ -281,21 +274,69 @@ export class Commander {
     else if (m.k === 'pickTarget') this.pickTargetAt(p.x, p.y);
   }
 
+  /** Own units / hero currently selected (structures are never mixed into a unit selection). */
+  private unitSelection(): Set<number> {
+    return new Set(
+      [...this.selection].filter((s) => {
+        const k = this.ent(s)?.kind;
+        return k === 'Unit' || k === 'Hero';
+      }),
+    );
+  }
+
+  /** LMB click (no drag): select / Shift-add / move / attack (`input/mapping.ts`). */
   private clickSelect(x: number, y: number, shift: boolean): void {
     const id = this.pickAt(x, y);
     const e = id !== null ? this.ent(id) : undefined;
-    if (!e) {
-      if (!shift) this.selection = new Set();
-    } else if (e.side === this.side && (e.kind === 'Unit' || e.kind === 'Hero')) {
-      // Shift-click toggles units; structures are never mixed into a unit selection.
-      const base = [...this.selection].filter((s) => {
-        const k = this.ent(s)?.kind;
-        return k === 'Unit' || k === 'Hero';
-      });
-      this.selection = mergeSelection(new Set(base), [e.id], shift, true);
-    } else {
-      this.selection = new Set([e.id]);
+    const own = e?.side === this.side;
+    const target: ClickTarget = !e
+      ? 'ground'
+      : own && (e.kind === 'Unit' || e.kind === 'Hero')
+        ? 'ownUnit'
+        : own
+          ? 'ownStructure'
+          : e.kind === 'Projectile' || e.kind === 'AreaEffect'
+            ? 'ground'
+            : e.side === 'ATT' || e.side === 'DEF'
+              ? 'enemy'
+              : 'neutral';
+    const action = leftClickAction(target, this.ownSelectedUnits().length > 0, shift);
+    switch (action) {
+      case 'select':
+        this.selection = new Set([e!.id]);
+        break;
+      case 'add':
+        this.selection = boxResult(this.unitSelection(), [e!.id], true);
+        break;
+      case 'clear':
+        this.selection = new Set();
+        break;
+      case 'move':
+      case 'attack':
+        this.orderAt(x, y, action === 'attack' ? e!.id : null);
+        return;
+      case 'none':
+        return;
     }
+    this.changed();
+  }
+
+  /** Q: every own unit on screen whose type is in the current selection (TECH_PLAN §11.4). */
+  selectSameType(): void {
+    const types = new Set<string>();
+    for (const id of this.ownSelectedUnits()) {
+      const t = this.ent(id)?.type;
+      if (t) types.add(t);
+    }
+    if (types.size === 0) return;
+    const { w, h } = this.r.viewSize();
+    const onScreen = boxSelect(this.ownPickables(), this.r.viewProj(), w, h, {
+      x0: 0,
+      y0: 0,
+      x1: w,
+      y1: h,
+    }).map((id) => ({ id, type: this.ent(id)?.type ?? '' }));
+    this.selection = boxResult(this.unitSelection(), sameTypeIds(types, onScreen), true);
     this.changed();
   }
 
@@ -314,16 +355,15 @@ export class Commander {
       y1: h,
     });
     const same = onScreen.filter((i) => this.ent(i)?.type === e.type);
-    this.selection = mergeSelection(this.selection, same, ev.shiftKey);
+    this.selection = boxResult(this.unitSelection(), same, ev.shiftKey);
     this.changed();
   }
 
-  /** RMB: attack an enemy under the cursor, else move to the ground point. */
-  private orderAt(x: number, y: number): void {
+  /** LMB order: attack `targetId` if given, else move to the ground point. */
+  private orderAt(x: number, y: number, targetId: number | null): void {
     const units = this.ownSelectedUnits();
     if (units.length === 0) return;
-    const id = this.r.pickEntity(x, y);
-    const target = id !== null ? this.ent(id) : undefined;
+    const target = targetId !== null ? this.ent(targetId) : undefined;
     if (
       target &&
       target.side !== this.side &&
@@ -388,6 +428,7 @@ export class Commander {
     if (ev.code === keyOf('attackMove') && units) this.setMode({ k: 'attackMove' });
     else if (ev.code === keyOf('stop') && units) this.order('stop');
     else if (ev.code === keyOf('hold') && units) this.order('hold');
+    else if (ev.code === keyOf('selectSameType') && units) this.selectSameType();
     else if (ev.code === keyOf('rotateBuild') && this.mode.k === 'build') {
       const m = this.mode;
       this.setMode({ ...m, rot: (m.rot + 1) % 4 });
