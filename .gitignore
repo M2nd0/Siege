@@ -14,7 +14,7 @@ assets-src/*
 !assets-src/pack-map.json
 !assets-src/kenney-castle-kit/
 !assets-src/kenney-nature-kit/
-!assets-src/kaykit-adventurers/License.txt
+!assets-src/kaykit/
 .env
 .env.*
 e2e/artifacts/*

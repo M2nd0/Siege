@@ -14,7 +14,8 @@ import {
   type Bone,
   Mesh,
   Box3,
-  type MeshStandardMaterial,
+  MeshStandardMaterial,
+  BoxGeometry,
   Group,
   MeshBasicMaterial,
   RingGeometry,
@@ -26,6 +27,7 @@ import {
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { PHYSICS, RENDER, UnitState, ViewFlag, type ViewEntity } from '@siege/shared';
 import { wallExtent } from '../render/world/wallFit';
+import { boneMapFor } from './boneMap';
 import { getModel, type ModelSource } from './models';
 
 export interface ModelCtx {
@@ -124,6 +126,8 @@ function variantOf(src: Material, ctx: Pick<ModelCtx, 'team' | 'skin' | 'masonry
   else if (name === 'team_trim') color = lerpHex(ctx.team, CREAM, 0.45);
   else if (name === 'cloth' && ctx.skin !== undefined) color = lerpHex(0xffffff, ctx.skin, 0.8);
   else if (name === 'body' && ctx.skin !== undefined) color = lerpHex(0xffffff, ctx.skin, 0.3);
+  else if (name === 'team_body')
+    color = lerpHex(0xffffff, ctx.skin ?? ctx.team, ctx.skin !== undefined ? 0.3 : 0.18);
   else if (name === 'body' && ctx.masonry !== undefined)
     color = lerpHex(0xffffff, ctx.masonry, 0.5);
   // Always a per-match clone (never the store's shared material): fog patches attach to it.
@@ -131,7 +135,10 @@ function variantOf(src: Material, ctx: Pick<ModelCtx, 'team' | 'skin' | 'masonry
   let v = variants.get(key);
   if (!v) {
     v = src.clone();
-    if (color !== null) (v as MeshStandardMaterial).color.setHex(color);
+    const c = (v as MeshStandardMaterial).color;
+    // Textured pack bodies keep their own base factor (e.g. the green troll): multiply.
+    if (color !== null && name === 'team_body') c.multiply(new Color(color));
+    else if (color !== null) c.setHex(color);
     variants.set(key, v);
   }
   return v;
@@ -162,6 +169,9 @@ class HumanoidRig implements Rig {
   private currentName = '';
   private readonly spine: Bone | null;
   private readonly head: Bone | null;
+  private readonly arms: (Bone | null)[];
+  /** Rig without a climb clip: walk + arms raised in code (climbOverlay). */
+  private climbing = false;
   /** Active stagger: start / duration (s of `clock`), peak angle and lean axis in world XZ. */
   private stag: { t0: number; dur: number; angle: number; dx: number; dz: number } | null = null;
   private clock = 0;
@@ -174,8 +184,12 @@ class HumanoidRig implements Rig {
     private readonly kind: 'Unit' | 'Hero',
   ) {
     this.mixer = new AnimationMixer(root);
-    this.spine = (root.getObjectByName('spine') as Bone | undefined) ?? null;
-    this.head = (root.getObjectByName('head') as Bone | undefined) ?? null;
+    const bm = boneMapFor(root);
+    this.spine = (root.getObjectByName(bm.spine) as Bone | undefined) ?? null;
+    this.head = (root.getObjectByName(bm.head) as Bone | undefined) ?? null;
+    this.arms = [bm.upperArm_L, bm.upperArm_R].map(
+      (n) => (root.getObjectByName(n) as Bone | undefined) ?? null,
+    );
     for (const c of src.clips) {
       const a = this.mixer.clipAction(c);
       if (c.name === 'hit' || c.name === 'death_fallback') {
@@ -206,8 +220,10 @@ class HumanoidRig implements Rig {
       this.actions.has(n),
     );
     // A 'hit' that already played must not restart every frame: it only enters once per hit.
-    this.play(name);
+    this.climbing = f.e.state === UnitState.CLIMBING && !this.actions.has('climb');
+    this.play(this.climbing ? 'walk' : name);
     this.mixer.update(f.dt);
+    if (this.climbing) this.climbOverlay();
     this.applyStagger();
   }
 
@@ -227,6 +243,21 @@ class HumanoidRig implements Rig {
       dx: dirX / len,
       dz: dirZ / len,
     };
+  }
+
+  /** Code-authored climb for rigs without the clip: both arms reach up, alternating. */
+  private climbOverlay(): void {
+    // Rotation about the character's right axis (model-local +X), applied in each bone's frame.
+    this.root.updateMatrixWorld(true);
+    const rootQ = this.root.getWorldQuaternion(_sq);
+    this.arms.forEach((b, i) => {
+      if (!b?.parent) return;
+      const swing = Math.sin(this.clock * 6 + i * Math.PI) * 0.35;
+      const axisW = _sv.set(1, 0, 0).applyQuaternion(rootQ);
+      const pq = b.parent.getWorldQuaternion(_sq2).invert();
+      axisW.applyQuaternion(pq).normalize();
+      b.quaternion.premultiply(new Quaternion().setFromAxisAngle(axisW, -2.4 + swing));
+    });
   }
 
   /** Additive pose offset on spine and head: lean in the hit direction and spring back. */
@@ -433,6 +464,29 @@ function wrapFit(
   return fit;
 }
 
+const ladderMat = new MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9 });
+let ladderGeo: BoxGeometry[] | null = null;
+
+function shoulderLadder(): Group {
+  ladderGeo ??= [new BoxGeometry(0.06, 0.06, 3), new BoxGeometry(0.5, 0.04, 0.04)];
+  const g = new Group();
+  g.name = 'ladder';
+  for (const x of [-0.22, 0.22]) {
+    const r = new Mesh(ladderGeo[0], ladderMat);
+    r.position.x = x;
+    g.add(r);
+  }
+  for (let i = 0; i < 7; i++) {
+    const r = new Mesh(ladderGeo[1], ladderMat);
+    r.position.z = -1.3 + i * 0.43;
+    g.add(r);
+  }
+  g.position.set(0.25, 1.45, -0.2);
+  g.rotation.set(0.25, 0, 0.5);
+  g.traverse((o) => (o.castShadow = true));
+  return g;
+}
+
 /** A model object for the asset ID, or null (use the placeholder). */
 export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
   const src = getModel(id);
@@ -449,6 +503,10 @@ export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
     const holder = new Group();
     holder.add(model);
     out.add(holder);
+    if (src.skinned && type === 'ladderBearer' && !model.getObjectByName('ladder')) {
+      // Pack rigs carry no ladder: a simple wooden ladder over the shoulder.
+      holder.add(shoulderLadder());
+    }
     if (src.skinned) {
       const kind = prefix === 'hero' ? 'Hero' : 'Unit';
       out.userData.rig = new HumanoidRig(model, src, kind);

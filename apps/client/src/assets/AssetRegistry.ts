@@ -33,6 +33,8 @@ import {
   type ViewKind,
 } from '@siege/shared';
 import { createModelObject, disposeModelCaches } from './modelObject';
+/** Per-rig bone maps (ragdoll + hit stagger use roles, not bone names). */
+export { BONE_MAPS, boneMapFor, type BoneMap, type BoneRole } from './boneMap';
 
 export interface AssetCtx {
   /** Viewer-relative team colour (own blue / enemy red). */

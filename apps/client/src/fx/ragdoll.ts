@@ -6,6 +6,7 @@
  * `ragdollSleepAfter` (the pose is frozen), the corpse sinks after `ragdollSinkAfter`, and is
  * removed after `ragdollRemoveAfter`; beyond the cap the oldest goes at once.
  */
+import { boneMapFor } from '../assets/boneMap';
 import { Quaternion, Vector3, type Bone, type Object3D } from 'three';
 import { PHYSICS } from '@siege/shared';
 import { GROUP_BODY, type PhysicsWorld } from './physics';
@@ -81,6 +82,7 @@ export class Ragdoll {
     input.model.traverse((o) => {
       if ((o as Bone).isBone) bones.set(o.name, o as Bone);
     });
+    const map = boneMapFor(input.model) as Record<string, string>;
     const wp = (b: Bone): Vector3 => b.getWorldPosition(new Vector3());
     const byRole = new Map<string, Part>();
     const centers = new Map<string, Vector3>();
@@ -89,10 +91,10 @@ export class Ragdoll {
     // The impulse lands on the torso; limbs get a share through the joints.
     const imp = input.impulse;
     for (const s of BODY_SPECS) {
-      const bone = bones.get(s.bone);
+      const bone = bones.get(map[s.bone] ?? s.bone);
       if (!bone) continue;
       const a = wp(bone);
-      const endBone = s.end ? bones.get(s.end) : undefined;
+      const endBone = s.end ? bones.get(map[s.end] ?? s.end) : undefined;
       const b = endBone ? wp(endBone) : a.clone().add(new Vector3(0, s.tail ?? 0.2, 0));
       const dir = b.clone().sub(a);
       const len = Math.max(0.06, dir.length());

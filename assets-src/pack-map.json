@@ -3,24 +3,623 @@
     "file": "kenney-castle-kit/siege-ram.glb",
     "scale": 2,
     "yaw": 90,
-    "renameSeq": { "wheel": "wheel", "ram": "ram_log" }
+    "renameSeq": {
+      "wheel": "wheel",
+      "ram": "ram_log"
+    }
   },
   "unit.catapult": {
     "file": "kenney-castle-kit/siege-catapult.glb",
     "scale": 2.2,
     "yaw": 90,
-    "renameSeq": { "wheel": "wheel" }
+    "renameSeq": {
+      "wheel": "wheel"
+    }
   },
   "unit.siegeTower": {
     "file": "kenney-castle-kit/siege-tower.glb",
     "scale": 3.4,
     "yaw": 90,
-    "renameSeq": { "wheel": "wheel" }
+    "renameSeq": {
+      "wheel": "wheel"
+    }
   },
   "env.tree_pine": "kenney-nature-kit/tree_pineTallA.glb",
   "env.tree_oak": "kenney-nature-kit/tree_oak.glb",
   "env.tree_birch": "kenney-nature-kit/tree_default.glb",
   "env.rock_a": "kenney-nature-kit/stone_largeA.glb",
   "env.rock_b": "kenney-nature-kit/stone_tallB.glb",
-  "env.rock_c": "kenney-nature-kit/stone_largeC.glb"
+  "env.rock_c": "kenney-nature-kit/stone_largeC.glb",
+  "hero.knight": {
+    "file": "kaykit/characters/Knight.glb",
+    "height": 2.0,
+    "team": [
+      "Knight_Cape"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/sword_2handed.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_2H_Attack_Slice",
+          "block": "Melee_Blocking"
+        }
+      }
+    ]
+  },
+  "hero.archer": {
+    "file": "kaykit/characters/Ranger.glb",
+    "height": 2.0,
+    "team": [
+      "Ranger_Cape"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.l",
+        "file": "kaykit/weapons/bow_withString.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatRanged.glb",
+        "clips": {
+          "attack_ranged": "Ranged_Bow_Release"
+        }
+      }
+    ],
+    "simplify": 0.9
+  },
+  "hero.mage": {
+    "file": "kaykit/characters/Mage.glb",
+    "height": 2.0,
+    "team": [
+      "Mage_Cape",
+      "Mage_Hat"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/staff.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatRanged.glb",
+        "clips": {
+          "cast": "Ranged_Magic_Spellcasting"
+        }
+      }
+    ]
+  },
+  "hero.thief": {
+    "file": "kaykit/characters/Rogue_Hooded.glb",
+    "height": 2.0,
+    "team": [
+      "RogueHooded_Cape"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/dagger.gltf"
+      },
+      {
+        "slot": "handslot.l",
+        "file": "kaykit/weapons/dagger.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_Dualwield_Attack_Slice",
+          "block": "Melee_Blocking"
+        }
+      }
+    ]
+  },
+  "unit.swordsman": {
+    "file": "kaykit/characters/Barbarian.glb",
+    "height": 1.8,
+    "simplify": 0.85,
+    "team": [
+      "Barbarian_BearHat"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/sword_1handed.gltf"
+      },
+      {
+        "slot": "handslot.l",
+        "file": "kaykit/weapons/shield_round.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      }
+    ]
+  },
+  "unit.shieldbearer": {
+    "file": "kaykit/characters/Knight.glb",
+    "height": 1.8,
+    "simplify": 0.85,
+    "team": [
+      "Knight_Cape",
+      "Knight_HelmetVisor"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.l",
+        "file": "kaykit/weapons/shield_square.gltf"
+      },
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/axe_1handed_Large.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      }
+    ]
+  },
+  "unit.archer": {
+    "file": "kaykit/characters/Rogue.glb",
+    "height": 1.8,
+    "simplify": 0.85,
+    "team": [
+      "Rogue_Cape"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.l",
+        "file": "kaykit/weapons/bow_withString.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatRanged.glb",
+        "clips": {
+          "attack_ranged": "Ranged_Bow_Release"
+        }
+      }
+    ]
+  },
+  "unit.ladderBearer": {
+    "file": "kaykit/characters/Engineer.glb",
+    "height": 1.8,
+    "simplify": 0.85,
+    "team": [
+      "Engineer_Backpack"
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A",
+          "carry": "Walking_C"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      }
+    ]
+  },
+  "unit.sapper": {
+    "file": "kaykit/characters/Engineer.glb",
+    "height": 1.8,
+    "simplify": 0.78,
+    "team": [
+      "Engineer_Backpack"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/engineer_Wrench.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "block": "Melee_Blocking"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_Tools.glb",
+        "clips": {
+          "attack_melee": "Pickaxing"
+        }
+      }
+    ]
+  },
+  "unit.sniper": {
+    "file": "kaykit/characters/Rogue_Hooded.glb",
+    "height": 1.8,
+    "simplify": 0.85,
+    "team": [
+      "RogueHooded_Cape",
+      "RogueHooded_Mask"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/crossbow_2handed.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatRanged.glb",
+        "clips": {
+          "attack_ranged": "Ranged_2H_Shoot"
+        }
+      }
+    ]
+  },
+  "unit.troll": {
+    "file": "kaykit/characters/Barbarian_Large.glb",
+    "height": 3.2,
+    "simplify": 0.85,
+    "tint": [
+      0.55,
+      0.8,
+      0.45
+    ],
+    "team": [
+      "Barbarian_Large_ShoulderpadLeft",
+      "Barbarian_Large_ShoulderpadRight"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/axe_2handed_Large.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Large_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Large_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Large_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_2H_Attack",
+          "block": "Melee_Blocking"
+        }
+      }
+    ]
+  },
+  "unit.footman": {
+    "file": "kaykit/characters/Knight.glb",
+    "height": 1.8,
+    "simplify": 0.85,
+    "team": [
+      "Knight_Cape",
+      "Knight_Helmet"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/sword_1handed.gltf"
+      },
+      {
+        "slot": "handslot.l",
+        "file": "kaykit/weapons/shield_badge_color.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      }
+    ]
+  },
+  "unit.crossbowman": {
+    "file": "kaykit/characters/Ranger.glb",
+    "height": 1.8,
+    "simplify": 0.85,
+    "team": [
+      "Ranger_Cape",
+      "Ranger_Quiver"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/crossbow_2handed.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatRanged.glb",
+        "clips": {
+          "attack_ranged": "Ranged_2H_Shoot"
+        }
+      }
+    ]
+  },
+  "unit.priest": {
+    "file": "kaykit/characters/Druid.glb",
+    "height": 1.8,
+    "simplify": 0.85,
+    "team": [
+      "Druid_Backpack"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/druid_staff.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "attack_melee": "Melee_1H_Attack_Chop",
+          "block": "Melee_Blocking"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatRanged.glb",
+        "clips": {
+          "cast": "Ranged_Magic_Spellcasting"
+        }
+      }
+    ]
+  }
 }

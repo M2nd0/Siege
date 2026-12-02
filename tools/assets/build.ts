@@ -17,8 +17,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Logger, NodeIO, type Document, type Node } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, textureCompress, weld } from '@gltf-transform/functions';
-import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { dedup, meshopt, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import { composeCharacter, type ComposeOps } from './compose';
 import { ALTERNATIVE_PREFIXES, TEXTURE_MAX_PX, TOTAL_BYTES_BUDGET, triBudget } from './budgets';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -38,8 +39,10 @@ export interface ManifestEntry {
 }
 
 /** Adaptation of a pack file to the game's conventions (units in m, forward +Z, named nodes). */
-export interface PackOps {
+export interface PackOps extends ComposeOps {
   file: string;
+  /** Simplify meshes until the visible triangles fit this share of the budget (0–1). */
+  simplify?: number;
   /** Uniform scale applied to the whole model. */
   scale?: number;
   /** Rotation about Y in degrees (pack models face another way than +Z). */
@@ -153,6 +156,7 @@ export function visibleTris(doc: Document): number {
 async function main(): Promise<void> {
   await MeshoptEncoder.ready;
   await MeshoptDecoder.ready;
+  await MeshoptSimplifier.ready;
   const io = new NodeIO()
     .setLogger(new Logger(Logger.Verbosity.WARN))
     .registerExtensions(ALL_EXTENSIONS)
@@ -175,13 +179,22 @@ async function main(): Promise<void> {
   let total = 0;
   for (const [id, s] of sources) {
     const doc = await io.read(s.path);
-    if (s.ops) applyPackOps(doc, s.ops);
+    if (s.ops) {
+      applyPackOps(doc, s.ops);
+      if (s.ops.anims || s.ops.attach || s.ops.team) await composeCharacter(io, doc, src, s.ops);
+    }
     const hasTextures = doc.getRoot().listTextures().length > 0;
     const fns = [dedup(), prune(), weld()];
     if (hasTextures && sharp)
       fns.push(
         textureCompress({ encoder: sharp as never, resize: [TEXTURE_MAX_PX, TEXTURE_MAX_PX] }),
       );
+    if (s.ops?.simplify) {
+      const before = visibleTris(doc);
+      const target = triBudget(id) * s.ops.simplify;
+      if (before > target)
+        fns.push(simplify({ simplifier: MeshoptSimplifier, ratio: target / before, error: 0.05 }));
+    }
     fns.push(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
     doc.setLogger(new Logger(Logger.Verbosity.WARN));
     await doc.transform(...fns);
