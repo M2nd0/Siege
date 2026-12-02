@@ -1,5 +1,5 @@
 import { FOG, type EntityId, type Side, type ViewEntity } from '@siege/shared';
-import type { StructureEntity } from '../world/entities';
+import type { Entity, StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
 
 /**
@@ -63,4 +63,18 @@ export function updateReveal(world: World): void {
     if (e.trap && !trapSpotted(world, e)) continue;
     rv.revealed.add(e.id);
   }
+}
+
+/**
+ * Line of sight for AI targeting (TECH_PLAN §5.4, DECISIONS "LOS"): an enemy is a valid AI
+ * target only while it is visible to the attacker's side. Structures count as visible when any
+ * footprint cell is in vision (for ATT they must also be known).
+ */
+export function seenBySide(world: World, side: Side, e: Entity): boolean {
+  if (e.kind === 'Structure') {
+    const s = e;
+    if (side === 'ATT' && s.side === 'DEF' && !isKnownToAtt(world, s)) return false;
+    return structureInVision(world, s, side);
+  }
+  return world.vis.isVisible(side, e.pos.x, e.pos.z);
 }

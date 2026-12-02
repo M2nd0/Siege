@@ -180,6 +180,10 @@ describe('generic combat', () => {
     b.attack = null;
     orderHold(a);
     orderHold(b);
+    // Line of sight: a held ATT spotter gives vision of the gate (catapult sight 14 m < range).
+    const spot = spawnUnit(w, 'swordsman', 'ATT', gate.rect.x1 + 6, 134.5);
+    spot.attack = null;
+    orderHold(spot);
     // Catapults attack structures only (DECISIONS P6); the stone splashes nearby units.
     orderAttackTarget(w, cat, gate.id);
     const ev = run(w, secondsToTicks(COMBAT.stoneFlightTime + 1));

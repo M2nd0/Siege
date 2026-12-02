@@ -63,6 +63,11 @@ describe('attacker units (TECH_PLAN §5.6, §6.3)', () => {
     orderHold(cat);
     const foot = spawnUnit(w, 'footman', 'DEF', 185.5, 128.5);
     foot.attack = null;
+    // Line of sight: a spotter gives vision of the gate (catapult sight 14 m < range).
+    const gate0 = mapStructure(w, 'outer_gate');
+    const spot = spawnUnit(w, 'swordsman', 'ATT', gate0.rect.x1 + 6, 136.5);
+    spot.attack = null;
+    orderHold(spot);
     run(w, 10);
     expect(cat.combat.targetId).toBe(mapStructure(w, 'outer_gate').id);
     const near = spawnUnit(w, 'footman', 'DEF', 194.5, 120.5);
@@ -84,7 +89,8 @@ describe('attacker units (TECH_PLAN §5.6, §6.3)', () => {
     orderHold(sn);
     run(w, 2);
     expect(hasStatus(sn.statuses, 'invisible', w.tick - 1)).toBe(true);
-    const cb = spawnUnit(w, 'crossbowman', 'DEF', 30.5, 222.5);
+    // 15 m: within both sides' sight (line of sight, DECISIONS "LOS").
+    const cb = spawnUnit(w, 'crossbowman', 'DEF', 30.5, 215.5);
     orderHold(cb);
     let fired = -1;
     let seenAfterFire = false;

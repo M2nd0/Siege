@@ -3,6 +3,7 @@ import type { Entity, HeroEntity, StructureEntity, UnitEntity } from '../world/e
 import type { World } from '../world/world';
 import { closestOnRect, distToRect, isStructureTargetable } from '../structures/structures';
 import { hasStatus } from './status';
+import { seenBySide } from '../fog/reveal';
 
 /** A hero can be attacked: alive, not on a link, not invisible (TECH_PLAN §7.2 Smoke Bomb). */
 export function isHeroTargetable(world: World, h: HeroEntity): boolean {
@@ -43,6 +44,14 @@ export function isValidTarget(world: World, u: UnitEntity, t: Entity | undefined
   }
   if (u.attack.kind === 'melee' && t.layer !== u.layer) return false;
   return true;
+}
+
+/**
+ * Line of sight (DECISIONS "LOS"): a unit only acquires and fires at enemies its side can see.
+ * Ordered targets are kept while unseen (the unit walks toward them) but not shot at.
+ */
+export function canSeeTarget(world: World, u: UnitEntity, t: Target): boolean {
+  return seenBySide(world, u.side, t);
 }
 
 /**
@@ -113,7 +122,8 @@ export function updateTargeting(world: World): void {
     if (!u.attack || !u.alive) continue;
     const c = u.combat;
     const cur = c.targetId ? world.entities.get(c.targetId) : undefined;
-    const curValid = isValidTarget(world, u, cur);
+    // Auto-acquired targets are dropped once out of sight; ordered ones are kept.
+    const curValid = isValidTarget(world, u, cur) && (c.forced || canSeeTarget(world, u, cur));
     if (!curValid) {
       c.targetId = 0;
       c.forced = false;
@@ -139,6 +149,7 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
     const range = attackRange(u);
     for (const e of world.entities.values()) {
       if (e.kind !== 'Structure' || !isValidTarget(world, u, e)) continue;
+      if (!canSeeTarget(world, u, e)) continue;
       const d = reach(u, e);
       if (d <= range && d >= a.minRange && d < bestD) {
         bestD = d;
@@ -149,7 +160,7 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   }
   if (autoEngage) {
     world.grid.query(u.pos.x, u.pos.z, aggro + 3, (_i, o) => {
-      if (!isValidTarget(world, u, o)) return;
+      if (!isValidTarget(world, u, o) || !canSeeTarget(world, u, o)) return;
       const d = reach(u, o);
       if (d > aggro || (a.minRange > 0 && d < a.minRange)) return;
       const rank = priorityRank(a.priority, o);
@@ -160,7 +171,7 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
       }
     });
     for (const h of world.heroList) {
-      if (!isValidTarget(world, u, h)) continue;
+      if (!isValidTarget(world, u, h) || !canSeeTarget(world, u, h)) continue;
       const d = reach(u, h);
       if (d > aggro || (a.minRange > 0 && d < a.minRange)) continue;
       const rank = priorityRank(a.priority, h);
@@ -173,6 +184,7 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
     if (!best) {
       for (const e of world.entities.values()) {
         if (e.kind !== 'Structure' || !e.aggroTarget || !isValidTarget(world, u, e)) continue;
+        if (!canSeeTarget(world, u, e)) continue;
         const d = reach(u, e);
         if (d <= aggro && d < bestD) {
           bestD = d;
@@ -183,6 +195,6 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   }
   if (best) return (best as Target).id;
   const ob = u.move.obstructionId ? world.entities.get(u.move.obstructionId) : undefined;
-  if (isValidTarget(world, u, ob)) return ob.id;
+  if (isValidTarget(world, u, ob) && canSeeTarget(world, u, ob)) return ob.id;
   return 0;
 }

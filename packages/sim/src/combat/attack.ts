@@ -6,7 +6,7 @@ import { attackerMultiplier, hit, hitArea, type HitSource } from './damage';
 import { spawnProjectile } from './projectiles';
 import { hasStatus } from './status';
 import { onMeleeHit } from '../units/specials';
-import { inAttackRange, isValidTarget, targetPoint } from './targeting';
+import { canSeeTarget, inAttackRange, isValidTarget, targetPoint } from './targeting';
 
 const windupTicks = (): number => secondsToTicks(COMBAT.meleeWindup);
 
@@ -58,6 +58,7 @@ export function updateAttacks(world: World): void {
     if (c.windupEndTick >= 0 || now < c.nextAttackTick || !c.targetId) continue;
     const t = world.entities.get(c.targetId);
     if (!isValidTarget(world, u, t) || !inAttackRange(u, t)) continue;
+    if (!canSeeTarget(world, u, t)) continue; // no shooting into the unseen
     const p = targetPoint(u, t);
     if (p.x !== u.pos.x || p.z !== u.pos.z) u.rot = yawOf({ x: p.x - u.pos.x, z: p.z - u.pos.z });
     c.nextAttackTick = now + a.intervalTicks;

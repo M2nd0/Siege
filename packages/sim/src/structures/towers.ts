@@ -30,6 +30,7 @@ function validTowerTarget(world: World, s: StructureEntity, u: Entity | undefine
   } else {
     return false;
   }
+  if (!world.vis.isVisible(s.side, u.pos.x, u.pos.z)) return false;
   return towerReach(s, u) <= towerRange(s);
 }
 
