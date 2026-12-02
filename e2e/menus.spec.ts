@@ -86,11 +86,10 @@ test('P15-4: opponent disconnected banner counts down', async ({ page }) => {
   await expect(banner).toBeVisible({ timeout: 60_000 });
   const secs = async () => Number(/in (\d+) s/.exec((await banner.textContent()) ?? '')?.[1]);
   const a = await secs();
-  await page.waitForTimeout(2500);
-  expect(await secs()).toBeLessThan(a);
+  await expect.poll(secs, { timeout: 30_000 }).toBeLessThan(a);
 });
 
-const step = (page: Page) => page.evaluate(() => window.__siegeTest!.tutorial.stepId());
+const step = (page: Page) => page.evaluate(() => window.__siegeTest?.tutorial.stepId() ?? null);
 const waitStep = (page: Page, id: string) =>
   expect.poll(() => step(page), { timeout: 90_000, message: `step ${id}` }).toBe(id);
 const phase = (page: Page) => page.evaluate(() => window.__siege?.state.hud?.phase ?? null);

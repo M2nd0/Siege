@@ -35,16 +35,16 @@ export function App() {
   return (
     <>
       <SceneView />
-      {simulated && (
-        <div className="hud">
-          <ErrorModal kind={simulated} />
-        </div>
-      )}
       <div className="overlay" data-testid="main-menu">
         <h1 className="title">SIEGE</h1>
         <div className="subtitle">Castle siege · 1v1</div>
         <MainMenu />
       </div>
+      {simulated && (
+        <div className="hud">
+          <ErrorModal kind={simulated} />
+        </div>
+      )}
     </>
   );
 }
