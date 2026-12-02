@@ -62,6 +62,10 @@ export function toViewEntity(world: World, e: Entity): ViewEntity {
     state,
     flags: flagsOf(world, e),
   };
+  if (e.kind === 'Structure' && e.construction) {
+    const c = e.construction;
+    v.build = Math.min(1, Math.max(0, 1 - (c.endTick - world.tick) / c.totalTicks));
+  }
   if (e.kind === 'Hero') {
     const now = world.tick;
     v.hero = {

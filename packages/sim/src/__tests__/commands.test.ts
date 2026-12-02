@@ -20,7 +20,7 @@ const ATT: PlayerIdx = 0;
 const DEF: PlayerIdx = 1;
 
 function match(phase: Phase): Match {
-  const m = createMatch({ seed: 11, firstAttacker: 0, humanWaves: true , techLocks: false });
+  const m = createMatch({ seed: 11, firstAttacker: 0, humanWaves: true, techLocks: false });
   m.start();
   setPhase(m, phase);
   return m;

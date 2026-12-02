@@ -10,7 +10,7 @@ import { setPhase } from './helpers';
 const ATT: PlayerIdx = 0;
 
 function battle(): Match {
-  const m = createMatch({ seed: 5, firstAttacker: 0 , techLocks: false });
+  const m = createMatch({ seed: 5, firstAttacker: 0, techLocks: false });
   m.start();
   m.heroPick = ['thief', 'mage'];
   setPhase(m, 'BATTLE');
@@ -33,7 +33,7 @@ const steps = (m: Match, n: number): void => {
 
 describe('hero inputs and hero mode (TECH_PLAN §7.1, §11.5)', () => {
   it('heroes spawn at BATTLE start at their spawn points', () => {
-    const m = createMatch({ seed: 5, firstAttacker: 0 , techLocks: false });
+    const m = createMatch({ seed: 5, firstAttacker: 0, techLocks: false });
     m.start();
     const gold = m.world.economy.ATT.gold;
     expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'archer' }).ok).toBe(true);

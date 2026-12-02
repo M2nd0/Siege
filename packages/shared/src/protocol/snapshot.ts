@@ -10,7 +10,9 @@ import {
   HERO_CLASSES,
   MAP_STRUCTURE_TYPES,
   UNIT_TYPES,
+  type BuildingType,
   type HeroClass,
+  type UnitType,
 } from '../entityTypes';
 import { ROUTE_IDS, type RouteId } from '../maps/types';
 import type { EntityId, Layer, Phase, PlayerIdx, Side } from '../types';
@@ -18,7 +20,7 @@ import type { OwnHeroView, PlayerView, ViewEntity, ViewEntityType, ViewKind } fr
 
 // ---------------------------------------------------------------- codes
 
-export const SNAP_VERSION = 3;
+export const SNAP_VERSION = 4;
 
 const KINDS: readonly ViewKind[] = ['Unit', 'Hero', 'Structure', 'Projectile', 'AreaEffect'];
 /** Type code tables per kind (hero class `archer` and unit `archer` share a name). */
@@ -102,6 +104,8 @@ export interface EntitySnap {
   state: number;
   flags: number;
   hero?: { vy: number; pitch: number; cooldowns: number[] };
+  /** Construction progress 0..255 (construction sites only). */
+  build?: number;
 }
 
 export interface Snapshot {
@@ -137,6 +141,10 @@ export interface Snapshot {
   ownHero: OwnHeroSnap | null;
   /** ATT only: own active waves (wave list, redirect / cancel; TECH_PLAN §11.4). */
   waves: { id: number; route: RouteId; paused: boolean; unitIds: number[] }[];
+  /** Own purchase queue, FIFO (v1.1 §3.3). */
+  queue: { buildingId: number; unitType: UnitType }[];
+  /** Own finished building types (v1.1 §4). */
+  tech: BuildingType[];
 }
 
 /** Quantized `PlayerView.ownHero` (TECH_PLAN §11.5 HUD). The input ack is `heroAck`. */
@@ -203,6 +211,7 @@ export function snapEntity(e: ViewEntity): EntitySnap {
       cooldowns: e.hero.abilityCooldowns.map(qSec),
     };
   }
+  if (e.build !== undefined) s.build = clampInt(e.build * 255, 0, 255);
   return s;
 }
 
@@ -230,6 +239,7 @@ export function unsnapEntity(s: EntitySnap): ViewEntity {
       abilityCooldowns: s.hero.cooldowns.map((c) => c / 10),
     };
   }
+  if (s.build !== undefined) e.build = s.build / 255;
   return e;
 }
 
@@ -344,6 +354,8 @@ export class SnapshotBuilder {
         paused: w.paused,
         unitIds: w.unitIds.slice(),
       })),
+      queue: view.queue.map((q) => ({ buildingId: q.buildingId, unitType: q.unitType })),
+      tech: view.tech.slice(),
     };
   }
 }
@@ -479,7 +491,8 @@ const HeaderFlag = {
   HAS_ABILITIES: 128,
 } as const;
 
-const EntFlag = { DEF: 1, LAYER1: 2, HERO: 4 } as const;
+/** Bits 3..5 hold the kind; bit 6 marks a construction site (progress byte follows). */
+const EntFlag = { DEF: 1, LAYER1: 2, HERO: 4, BUILD: 64 } as const;
 
 export function encodeSnapshot(s: Snapshot): Uint8Array {
   const w = new Writer(1024 + s.entities.length * 20 + s.fogDelta.length);
@@ -520,6 +533,7 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
     if (e.side === 'DEF') ef |= EntFlag.DEF;
     if (e.layer === 1) ef |= EntFlag.LAYER1;
     if (e.hero) ef |= EntFlag.HERO;
+    if (e.build !== undefined) ef |= EntFlag.BUILD;
     w.u8(ef);
     w.u8(e.type);
     w.u16(e.x);
@@ -536,6 +550,7 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
       w.u8(e.hero.cooldowns.length);
       for (const c of e.hero.cooldowns) w.u16(c);
     }
+    if (e.build !== undefined) w.u8(e.build);
   }
   w.varint(s.banners.length);
   for (const b of s.banners) {
@@ -574,6 +589,14 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
     w.varint(wv.unitIds.length);
     for (const id of wv.unitIds) w.u32(id);
   }
+  w.varint(s.queue.length);
+  for (const q of s.queue) {
+    w.u32(q.buildingId);
+    w.u8(UNIT_TYPES.indexOf(q.unitType));
+  }
+  let tech = 0;
+  for (const t of s.tech) tech |= 1 << BUILDING_TYPES.indexOf(t);
+  w.u32(tech);
   return w.bytes();
 }
 
@@ -604,7 +627,7 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
   for (let k = r.varint(); k > 0; k--) {
     const id = r.u32();
     const ef = r.u8();
-    const kind = KINDS[ef >> 3];
+    const kind = KINDS[(ef >> 3) & 7];
     if (!kind) throw new RangeError('bad entity kind');
     const e: EntitySnap = {
       id,
@@ -628,6 +651,7 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
       for (let c = r.u8(); c > 0; c--) cooldowns.push(r.u16());
       e.hero = { vy, pitch, cooldowns };
     }
+    if (ef & EntFlag.BUILD) e.build = r.u8();
     entities.push(e);
   }
   const banners: Snapshot['banners'] = [];
@@ -683,6 +707,15 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
     for (let n = r.varint(); n > 0; n--) unitIds.push(r.u32());
     waves.push({ id, route, paused: (rb & 0x80) !== 0, unitIds });
   }
+  const queue: Snapshot['queue'] = [];
+  for (let k = r.varint(); k > 0; k--) {
+    const buildingId = r.u32();
+    const unitType = UNIT_TYPES[r.u8()];
+    if (!unitType) throw new RangeError('bad unit type');
+    queue.push({ buildingId, unitType });
+  }
+  const techBits = r.u32();
+  const tech = BUILDING_TYPES.filter((_t, i) => (techBits & (1 << i)) !== 0);
   return {
     tick,
     phase,
@@ -710,5 +743,7 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
     abilities,
     ownHero,
     waves,
+    queue,
+    tech,
   };
 }

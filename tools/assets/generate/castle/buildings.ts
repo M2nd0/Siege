@@ -128,6 +128,24 @@ function building(id: string, s: Spec): ModelDef {
   };
 }
 
-export const BUILDING_MODELS: ModelDef[] = Object.entries(BUILDING_SPECS).map(([id, s]) =>
-  building(id, s),
-);
+/** Barricade in a destroyed gate's gap (CHANGES_v1_1 §6): planks, crossed stakes, 4 m wide. */
+const BARRICADE: ModelDef = {
+  id: 'struct.barricade',
+  category: 'struct',
+  note: 'Barricade 4 m wide, 3 m high: plank wall with crossed stakes and a team trim',
+  build() {
+    const b = new ModelBuilder('barricade');
+    b.add('body', [
+      ...[0, 1, 2, 3].map((i) => at(bevelBox(3.8, 0.6, 0.35, 0.04, 0x6b4a2a), 0, i * 0.7, 0)),
+      ...[-1.6, 0, 1.6].map((x) => at(box(0.3, 3.0, 0.4, 0x4b3220), x, 0, -0.25)),
+      ...[-1, 1].map((x) => at(cyl(0.12, 0.12, 2.6, 0x8b6a3e, 6), x, 0.4, 0.45)),
+    ]);
+    b.add('team_trim', at(box(3.9, 0.12, 0.4, 0xffffff, 0), 0, 2.85, 0));
+    return { root: b.build() };
+  },
+};
+
+export const BUILDING_MODELS: ModelDef[] = [
+  ...Object.entries(BUILDING_SPECS).map(([id, s]) => building(id, s)),
+  BARRICADE,
+];

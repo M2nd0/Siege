@@ -1,3 +1,4 @@
+import { finishedBuildingTypes } from '../economy/tech';
 import {
   COMMAND_RULES,
   GLOBAL,
@@ -332,6 +333,10 @@ export class Match {
         ? Math.max(0, w.waves.lastSendTick + secondsToTicks(GLOBAL.waveSendCooldown) - w.tick) *
           TICK_DT
         : 0,
+      queue: w.queue.items
+        .filter((q) => q.side === side)
+        .map((q) => ({ buildingId: q.buildingId, unitType: q.unitType })),
+      tech: finishedBuildingTypes(w, side),
     };
   }
 

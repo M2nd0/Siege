@@ -310,6 +310,8 @@ export interface StructureEntity extends EntityBase {
 /** Construction site (v1.1 §3.4): HP grows linearly from 25 % to 100 % until `endTick`. */
 export interface ConstructionState {
   endTick: number;
+  /** Build time in ticks (progress = 1 − ticks left / totalTicks). */
+  totalTicks: number;
   hpPerTick: number;
 }
 

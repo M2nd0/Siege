@@ -81,6 +81,7 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `struct.forge` | generated | Building forge 4×4 m: chimney accent, team banner and trim |
 | `struct.mageTower` | generated | Building mageTower 4×4 m: orb accent, team banner and trim |
 | `struct.listeningStation` | generated | Building listeningStation 4×4 m: bell accent, team banner and trim |
+| `struct.barricade` | generated | Barricade 4 m wide, 3 m high: plank wall with crossed stakes and a team trim |
 | `env.tree_pine` | pack: `kenney-nature-kit/tree_pineTallA.glb` | Used instead of the generated model (kept in `generated/` as fallback): Pine: tapered trunk and 4 stacked cones |
 | `env.tree_oak` | pack: `kenney-nature-kit/tree_oak.glb` | Used instead of the generated model (kept in `generated/` as fallback): Oak: thick trunk with forked limbs and a lumpy canopy |
 | `env.tree_birch` | pack: `kenney-nature-kit/tree_default.glb` | Used instead of the generated model (kept in `generated/` as fallback): Birch: white trunk with dark bands and a light, narrow canopy |

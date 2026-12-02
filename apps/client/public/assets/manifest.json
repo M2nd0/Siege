@@ -1,5 +1,5 @@
 {
- "totalBytes": 7272192,
+ "totalBytes": 7280124,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -481,6 +481,19 @@
     "root_body",
     "root_team_trim",
     "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.barricade": {
+   "file": "models/struct.barricade.glb",
+   "source": "generated",
+   "tris": 208,
+   "bytes": 7932,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim"
    ],
    "skinned": false
   },

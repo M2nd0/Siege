@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILDINGS,
   ECONOMY,
+  SnapshotBuilder,
+  decodeSnapshot,
+  encodeSnapshot,
+  unsnapEntity,
   UNIT_STATS,
   type EntityId,
 } from '@siege/shared';
@@ -15,7 +19,8 @@ import { buyGuards } from '../units/guards';
 import { buyUnits } from '../waves/waves';
 import type { StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
-import { newWorld, placeNear, run } from './helpers';
+import { newWorld, placeNear, run, setPhase } from './helpers';
+import { secondsToTicks } from '../time';
 
 /** World with the v1.1 tech tree on (start buildings + locks). */
 const techWorld = (phase: World['phase'] = 'BATTLE'): World => {
@@ -27,7 +32,13 @@ const techWorld = (phase: World['phase'] = 'BATTLE'): World => {
 };
 
 const kill = (w: World, s: StructureEntity): void => {
-  applyDamage(w, s, s.hp + 1, { id: 0, side: s.side === 'ATT' ? 'DEF' : 'ATT', x: 0, z: 0 }, 'other');
+  applyDamage(
+    w,
+    s,
+    s.hp + 1,
+    { id: 0, side: s.side === 'ATT' ? 'DEF' : 'ATT', x: 0, z: 0 },
+    'other',
+  );
 };
 
 const ofType = (w: World, type: string): StructureEntity[] =>
@@ -89,9 +100,9 @@ describe('C2-1 start buildings and tech requirements (v1.1 §4)', () => {
     w.economy.ATT.gold = 10_000;
     processQueues(w);
     expect(queuedCount(w, 'ATT')).toBe(0);
-    expect([...w.entities.values()].some((e) => e.kind === 'Unit' && e.type === 'shieldbearer')).toBe(
-      false,
-    );
+    expect(
+      [...w.entities.values()].some((e) => e.kind === 'Unit' && e.type === 'shieldbearer'),
+    ).toBe(false);
   });
 
   it('buildings need their required building (Siege Workshop needs a finished Armory)', () => {
@@ -181,5 +192,40 @@ describe('C2-2 unit spawning at buildings (v1.1 §4)', () => {
       ok: false,
       reason: 'locked',
     });
+  });
+});
+
+describe('C2-5 player view and snapshot carry queue, tech and construction', () => {
+  it('viewFor → snapshot roundtrip', () => {
+    const m = createMatch({ seed: 4, firstAttacker: 0 });
+    m.start();
+    setPhase(m, 'BATTLE');
+    const w = m.world;
+    w.economy.ATT.gold = 1000;
+    const site = placeNear(w, 'armory', 'ATT', 230, 120);
+    w.economy.ATT.gold = 0;
+    expect(buyUnits(w, 'swordsman', 2)).toMatchObject({ ok: true, queued: 2 });
+    run(w, 20);
+    const v = m.viewFor(0);
+    expect(v.tech).toEqual(['warCamp']);
+    expect(v.queue).toEqual([
+      { buildingId: 0, unitType: 'swordsman' },
+      { buildingId: 0, unitType: 'swordsman' },
+    ]);
+    const sv = v.entities.find((e) => e.id === site.id)!;
+    expect(sv.build).toBeGreaterThan(0);
+    expect(sv.build).toBeLessThan(0.2);
+    expect(m.viewFor(1).queue).toEqual([]);
+    expect(m.viewFor(1).tech).toEqual(['guardhouse']);
+    const back = decodeSnapshot(encodeSnapshot(new SnapshotBuilder().build(v)));
+    expect(back.queue).toEqual(v.queue);
+    expect(back.tech).toEqual(['warCamp']);
+    const bs = back.entities.map(unsnapEntity).find((e) => e.id === site.id)!;
+    expect(bs.build).toBeCloseTo(sv.build!, 2);
+    expect(bs.type).toBe('armory');
+    run(w, secondsToTicks(BUILDINGS.armory.buildSeconds));
+    const v2 = m.viewFor(0);
+    expect(v2.tech).toEqual(['warCamp', 'armory']);
+    expect(v2.entities.find((e) => e.id === site.id)!.build).toBeUndefined();
   });
 });

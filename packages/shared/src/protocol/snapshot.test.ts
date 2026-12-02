@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from '../rng';
 import type { EntityId } from '../types';
 import {
+  SNAP_VERSION,
   SnapshotBuilder,
   applyFogDelta,
   decodeSnapshot,
@@ -44,6 +45,8 @@ function view(entities: ViewEntity[], fog: Uint8Array, tick = 100): PlayerView {
       readyIn: { fireRain: 12.3, freezeWall: 0, summonTroll: 0 },
     },
     waveCooldown: 4.5,
+    queue: [],
+    tech: ['warCamp'],
   };
 }
 
@@ -178,6 +181,52 @@ describe('snapshot codec (TECH_PLAN §8.3)', () => {
       { id: 3, route: 'R2', paused: true, unitIds: [10, 11, 300000] },
       { id: 4, route: 'R3', paused: false, unitIds: [] },
     ]);
+  });
+
+  it('C2-5: carries queue, tech state, construction progress and the new types (v4)', () => {
+    const b = new SnapshotBuilder();
+    const site: ViewEntity = {
+      id: 77 as EntityId,
+      kind: 'Structure',
+      type: 'siegeWorkshop',
+      side: 'ATT',
+      x: 230,
+      y: 0,
+      z: 120,
+      yaw: 0,
+      hp: 700,
+      maxHp: 1400,
+      layer: 0,
+      state: 0,
+      flags: 0,
+      build: 0.5,
+    };
+    const bar: ViewEntity = { ...site, id: 78 as EntityId, type: 'barricade', side: 'DEF' };
+    delete bar.build;
+    const v = view([site, bar], fogGrid(1));
+    v.queue = [
+      { buildingId: 77 as EntityId, unitType: 'ram' },
+      { buildingId: 0, unitType: 'swordsman' },
+      { buildingId: 400000 as EntityId, unitType: 'priest' },
+    ];
+    v.tech = ['warCamp', 'armory', 'siegeWorkshop', 'listeningStation'];
+    const bytes = encodeSnapshot(b.build(v));
+    expect(bytes[0]).toBe(SNAP_VERSION);
+    expect(SNAP_VERSION).toBe(4);
+    const back = decodeSnapshot(bytes);
+    expect(back.queue).toEqual(v.queue);
+    expect(back.tech).toEqual(v.tech);
+    const [s2, b2] = back.entities.map(unsnapEntity);
+    expect(s2).toMatchObject({ type: 'siegeWorkshop', side: 'ATT' });
+    expect(s2!.build).toBeCloseTo(0.5, 2);
+    expect(b2).toMatchObject({ type: 'barricade', side: 'DEF' });
+    expect(b2!.build).toBeUndefined();
+    // Empty queue / no tech.
+    v.queue = [];
+    v.tech = [];
+    const e = decodeSnapshot(encodeSnapshot(b.build(v)));
+    expect(e.queue).toEqual([]);
+    expect(e.tech).toEqual([]);
   });
 
   it('a 200-entity snapshot with a fog delta is ≤ 10 KB', () => {

@@ -76,7 +76,9 @@ describe('C2-3 camp protection (v1.1 §5.3)', () => {
     expect(site.construction).not.toBeNull();
     const g2 = spawnUnit(w, 'footman', 'DEF', site.pos.x, site.rect.z0 - 6);
     // Out of War Camp range, next to the construction site only.
-    expect(Math.hypot(g2.pos.x - wc.pos.x, g2.pos.z - wc.pos.z)).toBeGreaterThan(CAMP.watchRange + 4);
+    expect(Math.hypot(g2.pos.x - wc.pos.x, g2.pos.z - wc.pos.z)).toBeGreaterThan(
+      CAMP.watchRange + 4,
+    );
     run(w, 20);
     expect(g2.hp).toBe(UNIT_STATS.footman.hp);
   });

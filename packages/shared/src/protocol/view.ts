@@ -4,7 +4,13 @@
  */
 import type { AbilityId } from '../balance/abilities';
 import type { WaveTemplate } from '../commands';
-import type { HeroClass, ProjectileType, StructureType, UnitType } from '../entityTypes';
+import type {
+  BuildingType,
+  HeroClass,
+  ProjectileType,
+  StructureType,
+  UnitType,
+} from '../entityTypes';
 import type { RouteId } from '../maps/types';
 import type { Vec2 } from '../math';
 import type { EntityId, Layer, Phase, PlayerIdx, Side } from '../types';
@@ -65,6 +71,15 @@ export interface ViewEntity {
   state: number;
   flags: number;
   hero?: HeroViewExtra;
+  /** v1.1 construction site: build progress 0..1 (absent once finished). */
+  build?: number;
+}
+
+/** One queued purchase of the viewer's side, in FIFO order (v1.1 §3.3). */
+export interface QueueItemView {
+  /** Production building / reinforcement gate, 0 = default spawn. */
+  buildingId: EntityId | 0;
+  unitType: UnitType;
 }
 
 export interface BannerView {
@@ -144,6 +159,10 @@ export interface PlayerView {
   /** ATT only: loadout and seconds until each ability is ready; wave send cooldown left. */
   abilities: { loadout: AbilityId[]; readyIn: Record<AbilityId, number> } | null;
   waveCooldown: number;
+  /** Own purchase queue in FIFO order (v1.1 §3.3). */
+  queue: QueueItemView[];
+  /** Own finished building types (tech state, v1.1 §4), in `BUILDING_TYPES` order. */
+  tech: BuildingType[];
 }
 
 /**

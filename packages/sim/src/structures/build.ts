@@ -144,7 +144,11 @@ export function placeStructure(
   const ph = phaseAllowsPlace(world, type);
   if (ph) return reject(ph);
   // v1.1 §4: structures and traps need their unlocking building, buildings their requirement.
-  if (building ? !requirementMet(world, side, type as BuildingType) : !isUnlocked(world, side, type as BuiltStructureType))
+  if (
+    building
+      ? !requirementMet(world, side, type as BuildingType)
+      : !isUnlocked(world, side, type as BuiltStructureType)
+  )
     return reject('locked');
   if (
     building &&
@@ -167,6 +171,7 @@ export function placeStructure(
     s.hp = s.maxHp * ECONOMY.constructionStartHpFrac;
     s.construction = {
       endTick: world.tick + ticks,
+      totalTicks: ticks,
       hpPerTick: (s.maxHp * (1 - ECONOMY.constructionStartHpFrac)) / ticks,
     };
   }

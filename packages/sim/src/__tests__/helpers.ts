@@ -131,4 +131,3 @@ export function placeNear(
   expect(r).toMatchObject({ ok: true });
   return w.entities.get((r as { id: EntityId }).id) as StructureEntity;
 }
-

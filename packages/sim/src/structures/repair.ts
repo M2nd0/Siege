@@ -118,6 +118,7 @@ function placeBarricade(world: World, gate: StructureEntity): CommandResult {
   b.hp = b.maxHp * ECONOMY.constructionStartHpFrac;
   b.construction = {
     endTick: world.tick + ticks,
+    totalTicks: ticks,
     hpPerTick: (b.maxHp * (1 - ECONOMY.constructionStartHpFrac)) / ticks,
   };
   gate.attachedTo = b.id;

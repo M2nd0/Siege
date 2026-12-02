@@ -35,8 +35,7 @@ for (const t of BUILDING_TYPES) {
 /** Items no building unlocks are always available (e.g. the barricade, the troll). */
 export const isTechGated = (item: TechItem): boolean => UNLOCKED_BY.has(item);
 
-export const unlockersOf = (item: TechItem): readonly BuildingType[] =>
-  UNLOCKED_BY.get(item) ?? [];
+export const unlockersOf = (item: TechItem): readonly BuildingType[] => UNLOCKED_BY.get(item) ?? [];
 
 /** Finished, alive own building of a type (start buildings are always finished). */
 const isLiveFinished = (s: StructureEntity, side: Side): boolean =>
@@ -143,7 +142,8 @@ export function spawnStartBuildings(world: World): EntityId[] {
     if (!def.start || !def.startCell) continue;
     const rect = footprintRect(t, def.startCell.x, def.startCell.z, 0);
     const cells: number[] = [];
-    for (let z = rect.z0; z < rect.z1; z++) for (let x = rect.x0; x < rect.x1; x++) cells.push(z * N + x);
+    for (let z = rect.z0; z < rect.z1; z++)
+      for (let x = rect.x0; x < rect.x1; x++) cells.push(z * N + x);
     const s = createStructure(world, t, def.side, cells, rect);
     ids.push(s.id);
   }
