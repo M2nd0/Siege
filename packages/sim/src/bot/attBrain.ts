@@ -13,6 +13,7 @@ import {
   type Command,
   type CommandResult,
   type EntityId,
+  type FormationSpec,
   type HeroClass,
   type RouteId,
   type ViewEntity,
@@ -444,13 +445,26 @@ export class AttBrain implements Brain {
     if (needsWave) return { t: 'sendWave', unitIds: ids, route, target: 'core' };
     this.wavesSent++;
     const legs = this.routeLegs(ctx, group, route);
-    this.followUps = legs.slice(1).map((p): Command => ({
-      t: 'order',
-      unitIds: ids,
-      kind: 'attackMove',
-      point: p,
-      queue: true,
-    }));
+    // F5/U3-3: the push to the gate (last leg of R1) walks as a 2-wide column.
+    const centre = {
+      x: group.reduce((a, u) => a + u.x, 0) / Math.max(1, group.length),
+      z: group.reduce((a, u) => a + u.z, 0) / Math.max(1, group.length),
+    };
+    const gatePush = (i: number): FormationSpec | undefined =>
+      route === 'R1' && i === legs.length - 1
+        ? columnToward(i === 0 ? centre : legs[i - 1]!, legs[i]!)
+        : undefined;
+    this.followUps = legs.slice(1).map((p, k): Command => {
+      const formation = gatePush(k + 1);
+      return {
+        t: 'order',
+        unitIds: ids,
+        kind: 'attackMove',
+        point: p,
+        queue: true,
+        ...(formation ? { formation } : {}),
+      };
+    });
     // At the end of the route the whole group attacks what bars it: the gate (R1) or the weak
     // wall (R2). Once it has fallen the units idle and are sent on to the core.
     // Once the breach point has fallen the route ends at the core: attack it directly.
@@ -467,7 +481,14 @@ export class AttBrain implements Brain {
       });
     }
     for (const id of ids) this.sentAt.set(id, ctx.tick);
-    return { t: 'order', unitIds: ids, kind: 'attackMove', point: legs[0]! };
+    const first = gatePush(0);
+    return {
+      t: 'order',
+      unitIds: ids,
+      kind: 'attackMove',
+      point: legs[0]!,
+      ...(first ? { formation: first } : {}),
+    };
   }
 
   /** The intact gate / weak wall nearest to the end of the route, null once it has fallen. */
@@ -1080,4 +1101,22 @@ export class AttBrain implements Brain {
     if (!gate) return null;
     return { t: 'order', unitIds: [troll.id], kind: 'attackTarget', targetId: gate.id as EntityId };
   }
+}
+
+/** U3-3: a column formation at `to`, heading from `from` (the drag direction is the heading). */
+export function columnToward(
+  from: { x: number; z: number },
+  to: { x: number; z: number },
+): FormationSpec {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const l = Math.hypot(dx, dz) || 1;
+  // The front of a line is the left of its drag direction: drag across the heading.
+  const ux = -dz / l;
+  const uz = dx / l;
+  return {
+    p0: { x: to.x - ux, z: to.z - uz },
+    p1: { x: to.x + ux, z: to.z + uz },
+    preset: 'column',
+  };
 }

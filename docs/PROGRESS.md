@@ -523,3 +523,12 @@ Spec `docs/UNIT_CONTROL_v1_2.md` §3–§8. Details and the sim:match numbers: D
 - **Bot:** ground waves are Fight orders along the route + queued Attack at the breach; no movement code in the bot.
 - **Scenarios:** S7, S11, S12 pass; tests `orderQueue.test.ts`, `protocol/ids.test.ts`.
 - **Known issues:** Hard vs Hard seed 42 round 1: core damage 348, 176 blocked orders (pre-U2 0 / 8), 2.00 ms/tick (was 0.73) because the army stays at the gate. Not tuned. Client UI for the new commands (U3) not built; server/client only compile against the new protocol.
+
+### U3 — Formations (2026-12-03)
+
+Spec `docs/UNIT_CONTROL_v1_2.md` §4. Details: DECISIONS "U3 formations" and "U3 prelude: blocked-order diagnosis".
+
+- **Prelude:** `order_result` / `sim:match` now report why an order ended `blocked` (`unreachable|wall|gate|crowd|other`) and where. Seed 42, Hard vs Hard, 1 round: 176 blocked before (wall 97 / crowd 67 / gate 11) — mostly DEF guards pressed against the core and the ATT gate queue; no single movement bug found, nothing tuned.
+- **U3-1/U3-2:** `order.formation` (`line`, `column`, `box`), server slots by role with no crossing, ranks ≤ 4, F7 snapping, group speed; protocol v6. Scenarios S9 (20 mixed units, 20 m line) and S9b (Fight to a line through 4 enemies) pass; `formation.test.ts` covers presets, mirroring, F7 and command validation.
+- **U3-3:** bot defenders hold a `line` across the threat, attackers push the R1 gate as a `column`.
+- **Known issues:** no client UI for formations yet (drag ghost, preset key: U5-3). No rigid-block following (units rejoin through their own field and group speed). `sim:balance` not run.

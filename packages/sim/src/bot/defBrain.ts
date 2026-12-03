@@ -274,7 +274,25 @@ export class DefBrain implements Brain {
       return null;
     this.lastGuardOrder = ctx.tick;
     this.guardPoint = p;
-    return { t: 'order', unitIds: away.map((g) => g.id), kind: 'attackMove', point: p, layer: 0 };
+    // U3-3: guards take a defence line across the threat direction (front away from the core).
+    const ox = p.x - MAP.core.center.x;
+    const oz = p.z - MAP.core.center.z;
+    const ol = Math.hypot(ox, oz) || 1;
+    const ux = -oz / ol;
+    const uz = ox / ol;
+    const half = Math.min(7, Math.max(2, away.length * 0.55));
+    return {
+      t: 'order',
+      unitIds: away.map((g) => g.id),
+      kind: 'attackMove',
+      point: p,
+      layer: 0,
+      formation: {
+        p0: { x: p.x - ux * half, z: p.z - uz * half },
+        p1: { x: p.x + ux * half, z: p.z + uz * half },
+        preset: 'line',
+      },
+    };
   }
 
   /** Layout items that were locked in PREP, placed once their building stands. */
