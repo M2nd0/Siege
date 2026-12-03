@@ -10,6 +10,7 @@ import {
   type Vec2,
 } from '@siege/shared';
 import { canEverAttack } from '../combat/targeting';
+import { isStructureTargetable } from '../structures/structures';
 import type { StructureEntity, UnitEntity, UnitOrder, UnitOrderKind } from '../world/entities';
 import { emit, type World } from '../world/world';
 import type { OrderResult } from '../world/events';
@@ -436,15 +437,29 @@ function guardSpot(t: { pos: { x: number; z: number }; rot: number }, slot: numb
   return { x: t.pos.x - fx * back + fz * side, z: t.pos.z - fz * back - fx * side };
 }
 
+/**
+ * The head order could not start: an Attack whose target is already gone ends `targetDead`
+ * (O4; e.g. a queued breach Attack on a gate that fell meanwhile), anything else `blocked`.
+ */
+function failStart(world: World, u: UnitEntity): void {
+  const o = u.orders[0]!;
+  if (o.kind === 'attack') {
+    const t = world.entities.get(o.targetId as EntityId);
+    if (!t || !t.alive || (t.kind === 'Structure' && !isStructureTargetable(t))) {
+      finish(world, u, 'targetDead');
+      return;
+    }
+  }
+  u.move.blockCause = 'unreachable';
+  finish(world, u, 'blocked');
+}
+
 function finish(world: World, u: UnitEntity, result: OrderResult): void {
   const o = u.orders.shift()!;
   report(world, u, o, result);
   u.move.ended = null;
   if (u.orders.length > 0) {
-    if (!startHead(world, u)) {
-      u.move.blockCause = 'unreachable';
-      finish(world, u, 'blocked');
-    }
+    if (!startHead(world, u)) failStart(world, u);
     return;
   }
   // Queue empty: keep the unit where it is; an Attack falls back to idle auto-targeting.
@@ -467,10 +482,7 @@ export function updateOrders(world: World): void {
     }
     const o = u.orders[0]!;
     if (!o.started) {
-      if (!startHead(world, u)) {
-        u.move.blockCause = 'unreachable';
-        finish(world, u, 'blocked');
-      }
+      if (!startHead(world, u)) failStart(world, u);
       continue;
     }
     const m = u.move;
