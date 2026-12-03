@@ -88,6 +88,7 @@ export class HeroBrain {
     const v = ctx.seen;
     const att = v.side === 'ATT';
     const foes = enemyCombatants(v);
+    if (ctx.heroGoal) return { kind: 'point', at: ctx.heroGoal };
     switch (ctx.P.heroTarget) {
       case 'nearestFight': {
         // Commits to the current fight until no enemy is left near it, then the nearest one.

@@ -14,7 +14,10 @@ import {
   type ViewEntity,
 } from '@siege/shared';
 import { secondsToTicks } from '../time';
+import { DEF_ORDERS } from './buildOrders';
+import { Builder, layoutRects } from './builder';
 import type { BotContext, Brain } from './context';
+import { available } from './tech';
 import { chooseHeroClass } from './heroBrain';
 import {
   LAYOUTS,
@@ -27,6 +30,7 @@ import {
   MAP,
   dist,
   enemyCombatants,
+  enemyStructures,
   hasFlag,
   insideOuterWall,
   isGuard,
@@ -42,6 +46,13 @@ const MAP_SEGMENTS: ReadonlySet<string> = new Set([
   'map_gate',
   'map_inner_wall',
   'map_inner_gate',
+]);
+
+/** Every layout cell of every level: economy buildings keep clear of them. */
+const RESERVED = layoutRects([
+  ...Object.values(LAYOUTS).flat(),
+  ...Object.values(ROUTE_TOWERS).flat(),
+  ...Object.values(ROUTE_TRAPS).flat(),
 ]);
 
 const placeCmd = (i: LayoutItem): Command => ({
@@ -70,6 +81,12 @@ export class DefBrain implements Brain {
   private guardPoint: { x: number; z: number } | null = null;
   private nextGuardType = 0;
   private heroClassOverride: HeroClass | undefined;
+  private readonly builder = new Builder();
+  private lastTick = 0;
+  private raid: { at: { x: number; z: number }; until: number } | null = null;
+  private raidsDone = 0;
+  private lastRaidCheck = -1e9;
+  private battleStart = -1;
 
   constructor(heroClass?: HeroClass) {
     this.heroClassOverride = heroClass;
@@ -90,17 +107,24 @@ export class DefBrain implements Brain {
     this.coreHitTick = -1e9;
     this.lastGuardOrder = -1e9;
     this.guardPoint = null;
+    this.raid = null;
+    this.raidsDone = 0;
+    this.lastRaidCheck = -1e9;
+    this.battleStart = -1;
   }
 
   next(ctx: BotContext): Command | null {
     const v = ctx.cur;
     if (v.round !== this.round) this.resetRound(ctx);
+    this.lastTick = ctx.tick;
+    this.builder.sync(ctx, DEF_ORDERS[ctx.level], RESERVED);
     if (v.phase === 'PREP') return this.prep(ctx);
     if (v.phase === 'BATTLE' || v.phase === 'OVERTIME') return this.battle(ctx);
     return null;
   }
 
   onResult(cmd: Command, res: CommandResult): void {
+    this.builder.onResult(cmd, res, this.lastTick);
     if (cmd.t === 'place') {
       // Done or impossible: either way, do not try this item again this round.
       this.placed.add(`${cmd.structureType}@${cmd.cell.x},${cmd.cell.z}`);
@@ -114,16 +138,23 @@ export class DefBrain implements Brain {
     const v = ctx.cur;
     if (this.hero && v.heroPicks.own !== this.hero) return { t: 'pickHero', heroClass: this.hero };
     const layout = LAYOUTS[ctx.P.layout];
+    // Items whose building is not finished yet (Forge, ...) are placed later (`catchUp`).
     while (this.layoutIdx < layout.length) {
       const item = layout[this.layoutIdx++]!;
-      if (v.gold < STRUCTURE_STATS[item.type].cost) continue;
+      if (!available(v, item.type) || v.gold < STRUCTURE_STATS[item.type].cost) continue;
       return placeCmd(item);
     }
+    // Economy and tech buildings (instant in PREP), then wait until they are paid.
+    const build = this.builder.next(ctx);
+    if (build) return build;
+    if (this.builder.prepPending() > 0 && v.phaseTimeLeft > BOT.readyBeforeEnd) return null;
     for (const [type, want] of Object.entries(ctx.P.guards)) {
       if (this.guardsBought.has(type)) continue;
+      if (!available(v, type as DefGuardType) && type !== 'footman') continue;
       this.guardsBought.add(type);
       const cost = UNIT_STATS[type as DefGuardType].cost;
-      const n = Math.min(want ?? 0, Math.floor((v.gold - ctx.P.repairReserve) / cost));
+      const spare = v.gold - ctx.P.repairReserve - this.builder.reserve(ctx);
+      const n = Math.min(want ?? 0, Math.floor(spare / cost));
       if (n >= 1)
         return { t: 'buyGuard', guardType: type as DefGuardType, count: n, spawn: 'core' };
     }
@@ -153,11 +184,15 @@ export class DefBrain implements Brain {
   }
 
   private battle(ctx: BotContext): Command | null {
+    const v = ctx.cur;
+    if (this.battleStart < 0) this.battleStart = ctx.tick;
     this.observe(ctx);
     return (
       this.repairCommand(ctx) ??
       this.rebuildCommand(ctx) ??
       this.guardOrder(ctx) ??
+      (v.phase === 'BATTLE' ? this.builder.next(ctx) : null) ??
+      this.catchUp(ctx) ??
       this.reactionBuild(ctx) ??
       this.buyGuards(ctx)
     );
@@ -242,6 +277,19 @@ export class DefBrain implements Brain {
     return { t: 'order', unitIds: away.map((g) => g.id), kind: 'attackMove', point: p, layer: 0 };
   }
 
+  /** Layout items that were locked in PREP, placed once their building stands. */
+  private catchUp(ctx: BotContext): Command | null {
+    const v = ctx.cur;
+    if (v.phase !== 'BATTLE') return null;
+    for (const item of LAYOUTS[ctx.P.layout]) {
+      const key = `${item.type}@${item.cell.x},${item.cell.z}`;
+      if (this.placed.has(key) || !available(v, item.type)) continue;
+      if (v.gold < STRUCTURE_STATS[item.type].cost + this.builder.reserve(ctx)) return null;
+      return placeCmd(item);
+    }
+    return null;
+  }
+
   /** Traps (and, Hard, towers) on the routes of the last 2 waves. */
   private reactionBuild(ctx: BotContext): Command | null {
     if (!ctx.P.trapReaction) return null;
@@ -254,24 +302,69 @@ export class DefBrain implements Brain {
       ];
       for (const it of items) {
         const key = `${it.type}@${it.cell.x},${it.cell.z}`;
-        if (this.placed.has(key)) continue;
-        if (v.gold < STRUCTURE_STATS[it.type].cost + ctx.P.repairReserve / 2) return null;
+        if (this.placed.has(key) || !available(v, it.type)) continue;
+        const need = STRUCTURE_STATS[it.type].cost + ctx.P.repairReserve / 2;
+        if (v.gold < need + this.builder.reserve(ctx)) return null;
         return placeCmd(it);
       }
     }
     return null;
   }
 
+  /**
+   * Hard raids (v1.1 §7, rare): the hero attacks a revealed forward Lumber Camp while no ATT
+   * unit is seen near it or at the castle. Returns the hero goal while a raid runs.
+   */
+  heroGoal(ctx: BotContext): { x: number; z: number } | null {
+    const v = ctx.cur;
+    if (!ctx.P.raids || v.phase !== 'BATTLE' || this.battleStart < 0) return null;
+    const R = BOT.raid;
+    const hero = v.ownHero ? v.entities.find((e) => e.id === v.ownHero!.id) : undefined;
+    if (this.raid) {
+      const foes = enemyCombatants(ctx.seen);
+      const hurt = !hero || hero.hp < hero.maxHp * R.abortHp;
+      const met = hero && foes.some((e) => dist(e, hero) <= BOT.microRadius * 2);
+      const camp = enemyStructures(ctx.seen).some(
+        (b) => b.type === 'lumberCamp' && dist(b, this.raid!.at) < 4 && b.hp > 0,
+      );
+      if (ctx.tick > this.raid.until || hurt || met || !camp) this.raid = null;
+      else return this.raid.at;
+      return null;
+    }
+    if (this.raidsDone >= 1 || !hero || !v.ownHero?.alive || v.ownHero.heroMode) return null;
+    if (ctx.tick - this.battleStart < secondsToTicks(R.minElapsed)) return null;
+    if (ctx.tick - this.lastRaidCheck < secondsToTicks(R.checkEvery)) return null;
+    this.lastRaidCheck = ctx.tick;
+    if (hero.hp < hero.maxHp * 0.9) return null;
+    const foes = enemyCombatants(ctx.seen);
+    // The attack must be away from the castle (nothing near the main gate or inside).
+    const gate = MAP.routes.R1[MAP.routes.R1.length - 1] ?? MAP.core.center;
+    if (foes.some((e) => dist(e, gate) <= R.homeRadius || insideOuterWall(e))) return null;
+    const camp = enemyStructures(ctx.seen)
+      .filter((b) => b.type === 'lumberCamp' && b.hp > 0 && !isRubble(b))
+      .filter((b) => !foes.some((e) => dist(e, b) <= R.awayRadius))
+      .sort((a, b) => dist(a, hero) - dist(b, hero))[0];
+    if (!camp || ctx.rng.next() >= R.chance) return null;
+    this.raidsDone++;
+    this.raid = { at: { x: camp.x, z: camp.z }, until: ctx.tick + secondsToTicks(R.maxSeconds) };
+    return this.raid.at;
+  }
+
   private buyGuards(ctx: BotContext): Command | null {
     const v = ctx.cur;
     if (!ctx.P.battleGuards) return null;
-    const types: DefGuardType[] = ['footman', 'crossbowman'];
+    const types = (['footman', 'crossbowman'] as DefGuardType[]).filter(
+      (g) => g === 'footman' || available(v, g),
+    );
     const t = types[this.nextGuardType % types.length]!;
     const cost = UNIT_STATS[t].cost;
-    if (v.gold < BOT.battleGuardGold + ctx.P.repairReserve) return null;
+    if (v.gold < BOT.battleGuardGold + ctx.P.repairReserve + this.builder.reserve(ctx)) return null;
     const live = ownUnits(v).filter(isGuard).length;
     if (live + 2 > GLOBAL.maxDefenderGuards) return null;
-    const n = Math.min(2, Math.floor((v.gold - ctx.P.repairReserve) / cost));
+    const n = Math.min(
+      2,
+      Math.floor((v.gold - ctx.P.repairReserve - this.builder.reserve(ctx)) / cost),
+    );
     if (n < 1) return null;
     this.nextGuardType++;
     return { t: 'buyGuard', guardType: t, count: n, spawn: 'core' };

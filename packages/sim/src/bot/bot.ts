@@ -106,8 +106,12 @@ export class BotPlayer implements BotController {
       seen,
       tick: nowTick,
       rally: null,
+      heroGoal: null,
     };
-    if (view.side === 'ATT') ctx.rally = this.att.rally(ctx);
+    if (view.side === 'ATT') {
+      ctx.rally = this.att.rally(ctx);
+      ctx.heroGoal = this.att.heroGoal(ctx);
+    } else ctx.heroGoal = this.def.heroGoal(ctx);
     this.ctx = ctx;
     const out: BotOutput = { commands: [], heroInputs: [] };
     const inHero = view.ownHero?.heroMode === true;
@@ -145,6 +149,11 @@ export class BotPlayer implements BotController {
   /** ATT plan of the current round (null when defending or on Easy). */
   plan(): BotPlanId | null {
     return this.att.currentPlan();
+  }
+
+  /** Hero goal override of the last think (raid response / raid), for tests and logs. */
+  heroGoalNow(): { x: number; z: number } | null {
+    return this.ctx?.heroGoal ?? null;
   }
 
   /** True while backing off after rejected commands (tests, logs). */

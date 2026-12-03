@@ -1,6 +1,7 @@
 import {
   ABILITIES,
   BOT,
+  BUILDINGS,
   GLOBAL,
   UNIT_STATS,
   UnitState,
@@ -18,7 +19,10 @@ import {
   type WaveTemplate,
 } from '@siege/shared';
 import { secondsToTicks, TICK_DT } from '../time';
+import { ATT_ORDERS } from './buildOrders';
+import { Builder } from './builder';
 import type { BotContext, Brain } from './context';
+import { available } from './tech';
 import { chooseHeroClass, enemyCore } from './heroBrain';
 import { MAP } from './perception';
 import {
@@ -195,6 +199,9 @@ export class AttBrain implements Brain {
   private history: { plan: BotPlanId; won: boolean }[] = [];
   private scoreAtStart = 0;
   private heroClassOverride: HeroClass | undefined;
+  private readonly builder = new Builder();
+  private lastTick = 0;
+  private lastRaidOrder = -1e9;
 
   constructor(heroClass?: HeroClass) {
     this.heroClassOverride = heroClass;
@@ -254,6 +261,7 @@ export class AttBrain implements Brain {
     this.lastIdleSend = -1e9;
     this.lastGather = -1e9;
     this.lastGateOrder = -1e9;
+    this.lastRaidOrder = -1e9;
     this.orderedAt.clear();
     this.catTarget.clear();
     this.unitTarget.clear();
@@ -274,12 +282,15 @@ export class AttBrain implements Brain {
   next(ctx: BotContext): Command | null {
     const v = ctx.cur;
     if (v.round !== this.round) this.resetRound(ctx);
+    this.lastTick = ctx.tick;
+    this.builder.sync(ctx, ATT_ORDERS[ctx.level][this.planId ?? 'preset'] ?? []);
     if (v.phase === 'PREP') return this.prep(ctx);
     if (v.phase === 'BATTLE' || v.phase === 'OVERTIME') return this.battle(ctx);
     return null;
   }
 
   onResult(cmd: Command, res: CommandResult): void {
+    this.builder.onResult(cmd, res, this.lastTick);
     if (cmd.t === 'buyUnits') {
       if (res.ok && res.ids && this.pendingBuy) {
         for (const id of res.ids) this.purpose.set(id, this.pendingBuy);
@@ -310,12 +321,25 @@ export class AttBrain implements Brain {
         return { t: 'saveTemplate', slot: i, template: tpl };
       }
     }
+    // Economy and tech buildings first (instant in PREP); units only with what is left.
+    const place = this.builder.next(ctx);
+    if (place) return place;
+    const waiting = this.builder.prepPending() > 0 && v.phaseTimeLeft > BOT.readyBeforeEnd;
+    if (waiting) return null;
     if (!this.buyPlan) {
-      // Starting forces: the first wave, then the army core with the rest of the budget.
-      const budget = v.gold * BOT.prepSpendFraction;
+      // Starting forces: the first wave, then the army core with the rest of the budget. Types
+      // whose building is not finished yet wait for the battle; a first wave that would lack
+      // its siege units is not bought at all (the army gathers instead).
+      const budget = Math.max(0, v.gold - this.builder.reserve(ctx)) * BOT.prepSpendFraction;
+      const onlyOwn = (u: Units): Units =>
+        Object.fromEntries(
+          Object.entries(u).filter(([t]) => available(v, t as AttUnitType)),
+        ) as Units;
+      const complete = (u: Units): boolean =>
+        Object.keys(u).every((t) => available(v, t as AttUnitType));
       const first: BotWavePreset = plan
-        ? { units: plan.first.units, route: plan.first.route }
-        : ctx.P.attPresets[0]!;
+        ? { units: complete(plan.first.units) ? plan.first.units : {}, route: plan.first.route }
+        : { ...ctx.P.attPresets[0]!, units: onlyOwn(ctx.P.attPresets[0]!.units) };
       const forces = startingForces(first, budget, !plan);
       const toList = (u: Units, p: Purpose): { type: AttUnitType; count: number; p: Purpose }[] =>
         Object.entries(u)
@@ -324,7 +348,7 @@ export class AttBrain implements Brain {
       this.buyPlan = toList(forces, 'first');
       if (plan) {
         const core = startingForces(
-          { units: plan.prepArmy, route: plan.route },
+          { units: onlyOwn(plan.prepArmy), route: plan.route },
           budget - unitsCost(forces),
         );
         this.buyPlan.push(...toList(core, 'army'));
@@ -336,6 +360,15 @@ export class AttBrain implements Brain {
       return { t: 'buyUnits', unitType: buy.type, count: buy.count };
     }
     if (this.readySent || v.ready[v.you]) return null;
+    // PREP income keeps flowing: spend it on another round of starting forces before readying.
+    if (
+      plan &&
+      v.phaseTimeLeft > BOT.readyBeforeEnd + 5 &&
+      v.gold - this.builder.reserve(ctx) >= BOT.prepTopUpGold
+    ) {
+      this.buyPlan = null;
+      return null;
+    }
     if (ctx.P.readyWhenDone || v.phaseTimeLeft <= BOT.readyBeforeEnd) {
       this.readySent = true;
       return { t: 'ready' };
@@ -369,6 +402,8 @@ export class AttBrain implements Brain {
     return (
       this.abilityCommand(ctx) ??
       this.trollCommand(ctx) ??
+      (ctx.cur.phase !== 'OVERTIME' ? this.builder.next(ctx) : null) ??
+      this.raidCommand(ctx) ??
       (ctx.P.micro ? this.microCommand(ctx) : null) ??
       (this.plan() ? this.planCommand(ctx) : this.presetCommand(ctx))
     );
@@ -400,7 +435,7 @@ export class AttBrain implements Brain {
     }
     const slot = presets.length === 1 ? 0 : this.wavesSent % presets.length;
     const p = presets[slot]!;
-    if (v.gold < unitsCost(p.units)) return null;
+    if (v.gold - this.builder.reserve(ctx) < unitsCost(p.units)) return null;
     this.lastWaveTick = ctx.tick;
     return { t: 'sendWave', templateSlot: slot, route: p.route, target: 'core' };
   }
@@ -412,25 +447,32 @@ export class AttBrain implements Brain {
     have: readonly ViewEntity[],
     purpose: Purpose,
     batch: number,
-  ): Command | null | 'done' {
+    waitBlocked = false,
+  ): Command | null | 'done' | 'wait' {
     const count: Partial<Record<string, number>> = {};
     for (const u of have) count[u.type] = (count[u.type] ?? 0) + 1;
     let pick: AttUnitType | null = null;
     let worst = Infinity;
+    let blocked = false;
     for (const [t, n] of Object.entries(want) as [AttUnitType, number][]) {
       const c = count[t] ?? 0;
       if (c >= n) continue;
+      // Locked by a building that is not finished: skipped (v1.1 §4), maybe waited for.
+      if (!available(ctx.cur, t)) {
+        blocked = true;
+        continue;
+      }
       const share = c / n - (isKey(t) ? 1 : 0);
       if (share < worst) {
         worst = share;
         pick = t;
       }
     }
-    if (!pick) return 'done';
+    if (!pick) return blocked && waitBlocked ? 'wait' : 'done';
     const n = Math.min(
       batch,
       (want[pick] ?? 0) - (count[pick] ?? 0),
-      Math.floor(ctx.cur.gold / UNIT_STATS[pick].cost),
+      Math.floor(Math.max(0, ctx.cur.gold - this.builder.reserve(ctx)) / UNIT_STATS[pick].cost),
     );
     if (n < 1) return null;
     this.pendingBuy = purpose;
@@ -450,7 +492,14 @@ export class AttBrain implements Brain {
       if (t < BOT.firstWaveDelay || v.waveCooldown > 0) return null;
       this.firstSent = true;
       const first = of('first');
-      if (first.length > 0) return this.send(ctx, first, plan.first.route);
+      // An R3 wave needs a sapper (its Lodge may not stand yet): the units join the army.
+      if (
+        first.length > 0 &&
+        plan.first.route === 'R3' &&
+        !first.some((u) => u.type === 'sapper')
+      ) {
+        for (const u of first) this.purpose.set(u.id, 'army');
+      } else if (first.length > 0) return this.send(ctx, first, plan.first.route);
     }
     // 2. Feint (Hard): bought ahead, sent at its time on another route.
     if (ctx.P.feints && plan.feint && !this.feintSent) {
@@ -459,8 +508,9 @@ export class AttBrain implements Brain {
       this.saving = false;
       if (!this.feintBought) {
         if (t >= f.at - BOT.feintBuyLead) {
-          const b = this.buyToward(ctx, f.units, mine, 'feint', 8);
+          const b = this.buyToward(ctx, f.units, mine, 'feint', 8, t < f.at + BOT.feintWaitTech);
           if (b === 'done') this.feintBought = true;
+          else if (b === 'wait') this.saving = false;
           else if (b) return b;
           // Not affordable yet: the army waits so the feint goes out on time.
           else this.saving = true;
@@ -485,12 +535,15 @@ export class AttBrain implements Brain {
       // Adaptive (Hard): many revealed towers → a catapult joins the reinforcements.
       if (ctx.P.adaptive && plan.route !== 'R3') {
         const towers = enemyStructures(ctx.seen).filter((s) => isTower(s) && !isRubble(s));
-        if (towers.length >= BOT.catapultTowerCount && !this.catapultBought) want.catapult = 1;
+        // A seen Forge (stone walls, ballistae) calls for catapults too (v1.1 §7, Hard tech).
+        const forge = enemyStructures(ctx.seen).some((b) => b.type === 'forge' && !isRubble(b));
+        if ((towers.length >= BOT.catapultTowerCount || forge) && !this.catapultBought)
+          want.catapult = 1;
       }
       const b = this.buyToward(ctx, want, of('reinforce'), 'reinforce', 6);
-      if (b && b !== 'done' && b.t === 'buyUnits' && b.unitType === 'catapult')
+      if (b && typeof b === 'object' && b.t === 'buyUnits' && b.unitType === 'catapult')
         this.catapultBought = true;
-      if (b && b !== 'done') return b;
+      if (b && typeof b === 'object') return b;
     }
     return null;
   }
@@ -603,20 +656,64 @@ export class AttBrain implements Brain {
         want.swordsman = (want.swordsman ?? 0) + BOT.ballistaExtraInfantry;
     }
     const b = this.buyToward(ctx, want, army, 'army', 4);
-    if (b !== 'done') return b;
+    if (b !== 'done') return b === 'wait' ? null : b;
     // Complete: more infantry while staging (two full waves at most).
     if (army.length >= 2 * GLOBAL.maxWaveSize - 4) return null;
-    const n = Math.min(4, Math.floor(ctx.cur.gold / UNIT_STATS.swordsman.cost));
+    const spare = Math.max(0, ctx.cur.gold - this.builder.reserve(ctx));
+    const n = Math.min(4, Math.floor(spare / UNIT_STATS.swordsman.cost));
     if (n < 1) return null;
     this.pendingBuy = 'army';
     return { t: 'buyUnits', unitType: 'swordsman', count: n };
+  }
+
+  /**
+   * DEF units at the camp (v1.1 §7): enemy fighters within `raid.radius` of an own camp building.
+   * Own buildings give vision, so the current view is used (no reaction delay for an alarm).
+   */
+  private raiders(ctx: BotContext): ViewEntity[] {
+    const v = ctx.cur;
+    const camp = v.entities.filter(
+      (e) => e.side === v.side && e.kind === 'Structure' && e.type in BUILDINGS && e.hp > 0,
+    );
+    if (camp.length === 0) return [];
+    return enemyCombatants(v).filter((f) => camp.some((b) => dist(b, f) <= BOT.raid.radius));
+  }
+
+  /** Hard: the hero goes for the raiders too (null when nothing is at the camp). */
+  heroGoal(ctx: BotContext): { x: number; z: number } | null {
+    if (ctx.P.raidResponse !== 'units+hero' || ctx.cur.phase === 'PREP') return null;
+    const r = this.raiders(ctx)[0];
+    return r ? { x: r.x, z: r.z } : null;
+  }
+
+  /** Medium / Hard: idle units near the raiders go back to the camp and attack them. */
+  private raidCommand(ctx: BotContext): Command | null {
+    if (
+      ctx.P.raidResponse === 'none' ||
+      ctx.tick - this.lastRaidOrder < secondsToTicks(BOT.raid.every)
+    )
+      return null;
+    const foes = this.raiders(ctx);
+    if (foes.length === 0) return null;
+    const at = foes[0]!;
+    const units = this.idleUnits(ctx).filter(
+      (u) => u.layer === 0 && dist(u, at) <= BOT.raid.pullRadius && dist(u, at) > 8,
+    );
+    if (units.length === 0) return null;
+    this.lastRaidOrder = ctx.tick;
+    return {
+      t: 'order',
+      unitIds: units.slice(0, GLOBAL.maxWaveSize).map((u) => u.id),
+      kind: 'attackMove',
+      point: { x: at.x, z: at.z },
+    };
   }
 
   private abilityCommand(ctx: BotContext): Command | null {
     const v = ctx.cur;
     const ab = v.abilities;
     if (!ab || ctx.P.abilities === 'none') return null;
-    if (ab.loadout.includes('fireRain') && ab.readyIn.fireRain === 0) {
+    if (ab.loadout.includes('fireRain') && ab.readyIn.fireRain === 0 && available(v, 'fireRain')) {
       const foes = enemyCombatants(ctx.seen);
       const c = bestCluster(foes, BOT.fireRainRadius);
       if (c && c.count >= ctx.P.fireRainMinEnemies && v.gold >= ABILITIES.fireRain.cost) {
@@ -633,6 +730,7 @@ export class AttBrain implements Brain {
     if (
       ctx.P.abilities === 'both' &&
       ab.loadout.includes('freezeWall') &&
+      available(v, 'freezeWall') &&
       ab.readyIn.freezeWall === 0 &&
       v.gold >= ABILITIES.freezeWall.cost
     ) {
@@ -654,6 +752,7 @@ export class AttBrain implements Brain {
       ctx.P.abilities === 'both' &&
       (!this.plan() || this.launched) &&
       ab.loadout.includes('summonTroll') &&
+      available(v, 'summonTroll') &&
       ab.readyIn.summonTroll === 0 &&
       v.gold >= ABILITIES.summonTroll.cost + BOT.trollSpareGold &&
       ctx.tick - this.lastWaveTick <= secondsToTicks(BOT.trollAfterWave)

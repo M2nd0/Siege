@@ -79,6 +79,11 @@ export interface BotLevelParams {
   wallRepairBelow: number | null;
   /** DEF: repair the core after this many seconds without core damage (null = never). */
   coreRepairQuiet: number | null;
+  /** ATT: reaction to DEF units at the camp (v1.1 §7): nothing / idle units nearby go back /
+   * plus the hero. */
+  raidResponse: 'none' | 'units' | 'units+hero';
+  /** DEF: sends the hero on rare raids against a revealed forward Lumber Camp (v1.1 §7). */
+  raids: boolean;
   /** Hero: player-controlled in fights (hero mode, ×1.15) or AI only (×0.6). */
   heroPilot: boolean;
   heroUltimate: boolean;
@@ -99,6 +104,8 @@ export const BOT = {
   invalidBackoff: 5,
   /** ATT spends this fraction of its budget on starting forces in PREP (§12.2). */
   prepSpendFraction: 0.9,
+  /** Plans: PREP gold beyond this buys another round of starting forces before readying. */
+  prepTopUpGold: 100,
   /** First wave goes out this many seconds after BATTLE starts. */
   firstWaveDelay: 2,
   /** Easy sends `ready` this many seconds before PREP ends. */
@@ -205,6 +212,8 @@ export const BOT = {
   tunnelFeintLead: 65,
   /** Feint units are bought this many seconds before the feint goes out. */
   feintBuyLead: 30,
+  /** A feint waits this long past its time for a unit type whose building is not finished. */
+  feintWaitTech: 60,
   ballistaExtraInfantry: 6,
   /** Micro: archers within this of a visible enemy hero focus it (m). */
   archerFocusRange: 26,
@@ -212,6 +221,24 @@ export const BOT = {
    * within this (m; the catapult walks into its 45 m range from the bridge). */
   catapultTowerRange: 50,
   catapultGateRange: 90,
+  /** Raids (v1.1 §7). ATT response: DEF units within `radius` of an own camp building count
+   * as raiders; idle units within `pullRadius` of them go back (checked every `every` s).
+   * DEF Hard raids: from `minElapsed` s of BATTLE, checked every `checkEvery` s with this
+   * `chance`, at most one per round, only while no ATT unit is within `awayRadius` of the
+   * target nor within `homeRadius` of the main gate; aborted after `maxSeconds` or when the
+   * hero is below `abortHp`. */
+  raid: {
+    radius: 26,
+    pullRadius: 90,
+    every: 4,
+    minElapsed: 150,
+    checkEvery: 5,
+    chance: 0.01,
+    awayRadius: 45,
+    homeRadius: 70,
+    maxSeconds: 70,
+    abortHp: 0.5,
+  },
   /** DEF: guards are bought in battle once gold reaches this (beyond the repair reserve). */
   battleGuardGold: 120,
   /** DEF: rebuild needs no ATT unit within this (m) as seen by the bot. */
@@ -272,6 +299,8 @@ export const BOT = {
       heroTarget: 'nearestFight',
       heroPrefs: null,
       readyWhenDone: false,
+      raidResponse: 'none',
+      raids: false,
     },
     medium: {
       reactionDelay: 1.5,
@@ -302,6 +331,8 @@ export const BOT = {
       heroTarget: 'mostAllies',
       heroPrefs: { ATT: ['knight', 'thief'], DEF: ['archer', 'mage'] },
       readyWhenDone: true,
+      raidResponse: 'units',
+      raids: false,
     },
     hard: {
       reactionDelay: 0.5,
@@ -327,7 +358,7 @@ export const BOT = {
       trapReaction: true,
       adaptRoutes: true,
       guards: { footman: 2, crossbowman: 2 },
-      battleGuards: false,
+      battleGuards: true,
       repairReserve: 150,
       wallRepairBelow: 0.6,
       coreRepairQuiet: 3,
@@ -336,6 +367,8 @@ export const BOT = {
       heroTarget: 'objective',
       heroPrefs: { ATT: ['knight', 'thief'], DEF: ['archer', 'mage'] },
       readyWhenDone: true,
+      raidResponse: 'units+hero',
+      raids: true,
     },
   } satisfies Record<BotLevel, BotLevelParams>,
 } as const;

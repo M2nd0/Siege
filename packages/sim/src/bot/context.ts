@@ -22,6 +22,8 @@ export interface BotContext {
   tick: number;
   /** ATT plan rally point for the own hero (null = default objective). */
   rally: { x: number; z: number } | null;
+  /** Hero goal that overrides the normal objective (raid response / raid), null = none. */
+  heroGoal: { x: number; z: number } | null;
 }
 
 /** One brain proposes at most one commander command per call. */

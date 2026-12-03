@@ -6,8 +6,7 @@ import { runHeadless } from '../index';
  * Split from the Hard DEF half so that vitest runs both in parallel.
  */
 describe('difficulty sanity: Hard ATT vs Easy DEF (P5-4, slow)', () => {
-  // re-enable in C3-3
-  it.skip('Hard ATT wins ≥ 80 % of 50 rounds', () => {
+  it('Hard ATT wins ≥ 80 % of 50 rounds', () => {
     let wins = 0;
     for (let s = 1; s <= 50; s++) {
       const r = runHeadless({

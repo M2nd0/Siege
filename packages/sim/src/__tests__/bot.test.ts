@@ -171,8 +171,7 @@ describe('BotPlayer (TECH_PLAN §12.1–12.3, P5-1)', () => {
 });
 
 describe('ATT plans (TECH_PLAN §12.2)', () => {
-  // re-enable in C3-3
-  it.skip('Hard mixes gate, ladder and tunnel plans with their routes and feints', () => {
+  it('Hard mixes gate, ladder and tunnel plans with their routes and feints', () => {
     const seen = new Map<string, Set<string>>();
     for (let seed = 1; seed <= 16; seed++) {
       let bot: BotPlayer | null = null;
@@ -215,8 +214,7 @@ describe('ATT plans (TECH_PLAN §12.2)', () => {
 });
 
 describe('headless match runner (TECH_PLAN §15.2, P5-2)', () => {
-  // re-enable in C3-1: bots do not build the tech tree yet, so rounds run to time (21 s here)
-  it.skip('Hard vs Hard runs to MATCH_END in < 20 s of wall time', () => {
+  it('Hard vs Hard runs to MATCH_END in < 20 s of wall time', () => {
     const t0 = performance.now();
     const res = runHeadless({ seed: 42, levels: { 0: 'hard', 1: 'hard' }, firstAttacker: 0 });
     const ms = performance.now() - t0;
