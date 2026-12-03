@@ -423,11 +423,11 @@ Winner is still P1 (DEF) by time. Blocked counts are higher because every unit n
 
 `pnpm sim:match --att=hard --def=hard --seed=42 --rounds=1` (176 blocked, same run as U2):
 
-| side / kind  | wall | crowd | gate | other | unreachable |
-| ------------ | ---- | ----- | ---- | ----- | ----------- |
-| ATT / fight  | 9    | 52    | 3    | 1     | 0           |
-| DEF / fight  | 88   | 15    | 8    | 0     | 0           |
-| **total**    | 97   | 67    | 11   | 1     | 0           |
+| side / kind | wall | crowd | gate | other | unreachable |
+| ----------- | ---- | ----- | ---- | ----- | ----------- |
+| ATT / fight | 9    | 52    | 3    | 1     | 0           |
+| DEF / fight | 88   | 15    | 8    | 0     | 0           |
+| **total**   | 97   | 67    | 11   | 1     | 0           |
 
 Top spots: DEF `wall` at (116,128) ×36, (112,132) ×17, (116,124) ×15 — these are around the core (112,128, r 2): guards sent by `guardOrder` (Fight to a threat/defence point) press against the core footprint and are ended by the M8 ladder. ATT `crowd` at (172,132–136) ×34 — the army queued at the outer gate. No `unreachable` and no `other` worth fixing.
 
