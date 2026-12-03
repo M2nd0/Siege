@@ -33,7 +33,7 @@ export function restOverlap(units: readonly UnitEntity[]): number {
 
 const dist = (u: UnitEntity, x: number, z: number): number => Math.hypot(u.pos.x - x, u.pos.z - z);
 const allIdle = (units: readonly UnitEntity[]): boolean =>
-  units.every((u) => !u.alive || u.move.mode === 'idle');
+  units.every((u) => !u.alive || (u.move.mode === 'idle' && u.orders.length === 0));
 
 function finish(checks: string[]): Verdict {
   return { pass: checks.every((c) => c.startsWith('[ok]')), checks };
@@ -347,4 +347,210 @@ const S14: Scenario = {
   },
 };
 
-export const SCENARIOS: Scenario[] = [S1, S2, S3, S4, S5, S6, S10, S14];
+// ---------------------------------------------------------------- S7
+let s7Att: UnitEntity[] = [];
+let s7Foe: UnitEntity[] = [];
+const S7: Scenario = {
+  id: 'S7',
+  title: 'Fight to a point, 5 enemies near the route',
+  maxSeconds: 60,
+  window: WIN,
+  criteria: 'enemies killed; the group then continues and arrives; no unit idle on the route',
+  setup(ctx) {
+    arena(ctx);
+    s7Att = ctx.spawn(10, 240, 178, { cols: 5, spacing: 1.2 });
+    s7Foe = ctx.spawn(5, 212, 176, { cols: 5, spacing: 1.2, side: 'DEF' });
+    ctx.order(s7Att, { kind: 'fight', x: 186, z: 180 });
+  },
+  done: (): boolean => s7Foe.every((u) => !u.alive) && allIdle(s7Att),
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const alive = s7Att.filter((u) => u.alive);
+    ctx.metrics['attackers alive'] = alive.length;
+    check(
+      s7Foe.every((u) => !u.alive),
+      'all 5 enemies killed',
+      c,
+    );
+    check(alive.length >= 5, `${alive.length}/10 attackers survive`, c);
+    check(
+      alive.every((u) => dist(u, 186, 180) < 6),
+      'every survivor arrived within 6 m of the target',
+      c,
+    );
+    check(
+      alive.every((u) => !(u.move.mode === 'idle' && dist(u, 186, 180) >= 6)),
+      'no unit idle on the route',
+      c,
+    );
+    const done = run.results.filter((r) => r.kind === 'fight' && r.result === 'done');
+    check(done.length >= alive.length, `Fight orders ended done (${done.length})`, c);
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+// ---------------------------------------------------------------- S11
+let s11A: UnitEntity[] = [];
+let s11B: UnitEntity[] = [];
+const S11: Scenario = {
+  id: 'S11',
+  title: 'Order queue: Move A, Fight B, Move C (Shift); replacing clears the queue',
+  maxSeconds: 60,
+  window: WIN,
+  criteria: 'executed in order, done events in order; a plain order without queue cancels the rest',
+  setup(ctx) {
+    arena(ctx);
+    s11A = ctx.spawn(6, 244, 160, { cols: 3, spacing: 1.2 });
+    s11B = ctx.spawn(4, 244, 196, { cols: 2, spacing: 1.2 });
+    ctx.order(s11A, { kind: 'move', x: 224, z: 160 });
+    ctx.order(s11A, { kind: 'fight', x: 224, z: 175, queue: true });
+    ctx.order(s11A, { kind: 'move', x: 200, z: 175, queue: true });
+    ctx.order(s11B, { kind: 'move', x: 200, z: 196 });
+    ctx.order(s11B, { kind: 'fight', x: 200, z: 206, queue: true });
+  },
+  onTick(ctx, t) {
+    if (t === 20) {
+      ctx.data['lenBefore'] = s11B.map((u) => u.orders.length);
+      ctx.order(s11B, { kind: 'move', x: 235, z: 196 });
+      ctx.data['lenAfter'] = s11B.map((u) => u.orders.length);
+    }
+  },
+  done: () => allIdle(s11A) && allIdle(s11B),
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    let ordered = true;
+    for (const u of s11A) {
+      const rs = run.results.filter((r) => r.id === u.id && r.result === 'done');
+      const kinds = rs.map((r) => r.kind).join(',');
+      const ids = rs.map((r) => r.orderId);
+      if (kinds !== 'move,fight,move' || !(ids[0]! < ids[1]! && ids[1]! < ids[2]!)) ordered = false;
+      if (!(rs.length === 3 && rs[0]!.tick < rs[1]!.tick && rs[1]!.tick < rs[2]!.tick))
+        ordered = false;
+    }
+    check(ordered, 'queue: done events move, fight, move in order for every unit', c);
+    check(
+      s11A.every((u) => dist(u, 200, 175) < 6),
+      'queue: every unit ends near C',
+      c,
+    );
+    check(
+      (ctx.data['lenBefore'] as number[]).every((n) => n === 2) &&
+        (ctx.data['lenAfter'] as number[]).every((n) => n === 1),
+      'replace: queue of 2 became 1',
+      c,
+    );
+    const cancelled = run.results.filter(
+      (r) => r.result === 'cancelled' && s11B.some((u) => u.id === r.id),
+    );
+    check(cancelled.length === 2 * s11B.length, `replace: ${cancelled.length} cancelled events`, c);
+    check(
+      s11B.every((u) => dist(u, 235, 196) < 6),
+      'replace: units went to the new point only',
+      c,
+    );
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+// ---------------------------------------------------------------- S12
+let s12Leader: UnitEntity[] = [];
+let s12Guards: UnitEntity[] = [];
+let s12Foe: UnitEntity[] = [];
+let s12Patrol: UnitEntity[] = [];
+let s12Hold: UnitEntity[] = [];
+let s12Movers: UnitEntity[] = [];
+let s12Stop: UnitEntity[] = [];
+const S12: Scenario = {
+  id: 'S12',
+  title: 'Guard / Patrol / Hold / Stop',
+  maxSeconds: 75,
+  window: WIN,
+  criteria:
+    'Guard follows within 4 m and defends; Patrol loops >= 3 times; Hold never moves and is never pushed; Stop clears the queue within 1 tick',
+  setup(ctx) {
+    arena(ctx);
+    // Guard
+    s12Leader = ctx.spawn(1, 246, 160, { type: 'shieldbearer' });
+    s12Guards = ctx.spawn(3, 247, 162, { cols: 3, spacing: 1.2 });
+    s12Foe = ctx.spawn(1, 214, 163, { side: 'DEF' });
+    ctx.order(s12Guards, { kind: 'guard', targetId: s12Leader[0]!.id });
+    ctx.move(s12Leader, 190, 160);
+    // Patrol (30 m)
+    s12Patrol = ctx.spawn(3, 196, 205, { cols: 3, spacing: 1.2 });
+    ctx.order(s12Patrol, { kind: 'patrol', x: 226, z: 205 });
+    // Hold: three units hold in the path of a moving group
+    s12Hold = ctx.spawn(3, 214, 186, { cols: 3, spacing: 1.2 });
+    ctx.hold(s12Hold);
+    s12Movers = ctx.spawn(6, 245, 186, { cols: 3, spacing: 1.2 });
+    ctx.move(s12Movers, 186, 187);
+    // Stop
+    s12Stop = ctx.spawn(2, 245, 170, { cols: 2, spacing: 1.2 });
+    ctx.order(s12Stop, { kind: 'move', x: 190, z: 170 });
+    ctx.order(s12Stop, { kind: 'move', x: 190, z: 175, queue: true });
+    ctx.data['holdStart'] = s12Hold.map((u) => ({ x: u.pos.x, z: u.pos.z }));
+  },
+  onTick(ctx, t) {
+    const o = s12Patrol[0]!.orders[0];
+    if (o && o.kind === 'patrol') {
+      const legs =
+        ((ctx.data['legs'] as number | undefined) ?? 0) +
+        (o.pointIdx !== ctx.data['lastIdx'] ? 1 : 0);
+      ctx.data['legs'] = legs;
+      ctx.data['lastIdx'] = o.pointIdx;
+    }
+    if (t === 30) {
+      ctx.stop(s12Stop);
+      ctx.data['stopAtOnce'] = s12Stop.every(
+        (u) => u.orders.length === 0 && u.move.mode === 'idle',
+      );
+      ctx.data['stopPos'] = s12Stop.map((u) => ({ x: u.pos.x, z: u.pos.z }));
+    }
+  },
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const lead = s12Leader[0]!;
+    const far = Math.max(...s12Guards.map((u) => dist(u, lead.pos.x, lead.pos.z)));
+    ctx.metrics['guard max distance'] = far;
+    ctx.metrics['leader pos'] =
+      `${lead.pos.x.toFixed(1)},${lead.pos.z.toFixed(1)} alive=${lead.alive} mode=${lead.move.mode} hp=${lead.hp}`;
+    check(lead.alive && dist(lead, 190, 160) < 6, 'leader arrived', c);
+    check(far <= 4, `guards within 4 m of the guarded unit (max ${far.toFixed(1)} m)`, c);
+    check(!s12Foe[0]!.alive, 'guards and leader killed the attacker', c);
+    check(
+      s12Guards.some((u) => u.combat.lastAttackTick > -1e8),
+      'a guard took part in the fight',
+      c,
+    );
+    const legs = Math.max(0, ((ctx.data['legs'] as number) ?? 0) - 1);
+    ctx.metrics['patrol legs'] = legs;
+    check(legs >= 6, `patrol completed ${(legs / 2).toFixed(1)} loops (>= 3)`, c);
+    const start = ctx.data['holdStart'] as { x: number; z: number }[];
+    const moved = Math.max(
+      ...s12Hold.map((u, i) => Math.hypot(u.pos.x - start[i]!.x, u.pos.z - start[i]!.z)),
+    );
+    ctx.metrics['hold drift'] = moved;
+    check(
+      moved < 0.05 && s12Hold.every((u) => u.move.mode === 'hold'),
+      `held units never moved (${moved.toFixed(3)} m)`,
+      c,
+    );
+    check(
+      s12Movers.every((u) => dist(u, 186, 187) < 8),
+      'the moving group got past the holders',
+      c,
+    );
+    check(ctx.data['stopAtOnce'] === true, 'Stop clears the queue at once', c);
+    const sp = ctx.data['stopPos'] as { x: number; z: number }[];
+    check(
+      s12Stop.every((u, i) => Math.hypot(u.pos.x - sp[i]!.x, u.pos.z - sp[i]!.z) < 0.5),
+      'stopped units stay where they stopped',
+      c,
+    );
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+export const SCENARIOS: Scenario[] = [S1, S2, S3, S4, S5, S6, S7, S10, S11, S12, S14];

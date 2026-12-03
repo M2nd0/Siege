@@ -232,6 +232,12 @@ const CASES: Record<CommandType, Case> = {
     wrong: 'PREP',
     cmd: (m) => ({ t: 'order', unitIds: idleAtt(m), kind: 'move', point: { x: 180, z: 200 } }),
   },
+  setStance: {
+    p: ATT,
+    ok: 'BATTLE',
+    wrong: 'PREP',
+    cmd: (m) => ({ t: 'setStance', unitIds: idleAtt(m), fire: 'holdFire' }),
+  },
   heroMode: { p: DEF, ok: 'OVERTIME', wrong: 'PREP', cmd: () => ({ t: 'heroMode', on: true }) },
   wheel: {
     p: DEF,

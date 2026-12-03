@@ -46,6 +46,21 @@ export const UnitState = {
   ATTACKING: 2,
   HOLD: 3,
   CLIMBING: 4,
+  /** Waiting for a goal field (M1). */
+  WAITING_PATH: 5,
+  /** The last order ended `blocked` (M8). */
+  BLOCKED: 6,
+  /** Fight order, engaged with an enemy (K8). */
+  FIGHTING: 7,
+} as const;
+
+/** `ViewEntity.ord.kind` codes: the current order of an own unit (K8). */
+export const OrderCode = {
+  MOVE: 1,
+  FIGHT: 2,
+  ATTACK: 3,
+  PATROL: 4,
+  GUARD: 5,
 } as const;
 
 export interface HeroViewExtra {
@@ -73,6 +88,8 @@ export interface ViewEntity {
   hero?: HeroViewExtra;
   /** v1.1 construction site: build progress 0..1 (absent once finished). */
   build?: number;
+  /** Own units with an order: its kind (`OrderCode`), id and queue length (O3). */
+  ord?: { kind: number; id: number; queued: number };
 }
 
 /** One queued purchase of the viewer's side, in FIFO order (v1.1 §3.3). */

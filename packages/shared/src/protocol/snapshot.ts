@@ -20,7 +20,7 @@ import type { OwnHeroView, PlayerView, ViewEntity, ViewEntityType, ViewKind } fr
 
 // ---------------------------------------------------------------- codes
 
-export const SNAP_VERSION = 4;
+export const SNAP_VERSION = 5;
 
 const KINDS: readonly ViewKind[] = ['Unit', 'Hero', 'Structure', 'Projectile', 'AreaEffect'];
 /** Type code tables per kind (hero class `archer` and unit `archer` share a name). */
@@ -106,6 +106,8 @@ export interface EntitySnap {
   hero?: { vy: number; pitch: number; cooldowns: number[] };
   /** Construction progress 0..255 (construction sites only). */
   build?: number;
+  /** Current order of an own unit: kind code, id (16 bit, wraps) and queued orders. */
+  ord?: { kind: number; id: number; queued: number };
 }
 
 export interface Snapshot {
@@ -212,6 +214,8 @@ export function snapEntity(e: ViewEntity): EntitySnap {
     };
   }
   if (e.build !== undefined) s.build = clampInt(e.build * 255, 0, 255);
+  if (e.ord)
+    s.ord = { kind: e.ord.kind & 0xff, id: e.ord.id & 0xffff, queued: e.ord.queued & 0xff };
   return s;
 }
 
@@ -240,6 +244,7 @@ export function unsnapEntity(s: EntitySnap): ViewEntity {
     };
   }
   if (s.build !== undefined) e.build = s.build / 255;
+  if (s.ord) e.ord = { kind: s.ord.kind, id: s.ord.id, queued: s.ord.queued };
   return e;
 }
 
@@ -492,7 +497,7 @@ const HeaderFlag = {
 } as const;
 
 /** Bits 3..5 hold the kind; bit 6 marks a construction site (progress byte follows). */
-const EntFlag = { DEF: 1, LAYER1: 2, HERO: 4, BUILD: 64 } as const;
+const EntFlag = { DEF: 1, LAYER1: 2, HERO: 4, BUILD: 64, ORDER: 128 } as const;
 
 export function encodeSnapshot(s: Snapshot): Uint8Array {
   const w = new Writer(1024 + s.entities.length * 20 + s.fogDelta.length);
@@ -534,6 +539,7 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
     if (e.layer === 1) ef |= EntFlag.LAYER1;
     if (e.hero) ef |= EntFlag.HERO;
     if (e.build !== undefined) ef |= EntFlag.BUILD;
+    if (e.ord) ef |= EntFlag.ORDER;
     w.u8(ef);
     w.u8(e.type);
     w.u16(e.x);
@@ -551,6 +557,11 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
       for (const c of e.hero.cooldowns) w.u16(c);
     }
     if (e.build !== undefined) w.u8(e.build);
+    if (e.ord) {
+      w.u8(e.ord.kind);
+      w.u16(e.ord.id);
+      w.u8(e.ord.queued);
+    }
   }
   w.varint(s.banners.length);
   for (const b of s.banners) {
@@ -652,6 +663,7 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
       e.hero = { vy, pitch, cooldowns };
     }
     if (ef & EntFlag.BUILD) e.build = r.u8();
+    if (ef & EntFlag.ORDER) e.ord = { kind: r.u8(), id: r.u16(), queued: r.u8() };
     entities.push(e);
   }
   const banners: Snapshot['banners'] = [];

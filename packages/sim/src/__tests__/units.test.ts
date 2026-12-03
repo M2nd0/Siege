@@ -3,7 +3,8 @@ import { UNIT_STATS } from '@siege/shared';
 import { hitSourceOf } from '../combat/attack';
 import { finalDamage } from '../combat/damage';
 import { hasStatus } from '../combat/status';
-import { orderAttackTarget, orderHold } from '../units/orders';
+import { orderHold } from '../units/orders';
+import { orderAttackTarget } from '../units/orderQueue';
 import { spawnUnit } from '../units/spawn';
 import { mapStructure, newWorld, run } from './helpers';
 

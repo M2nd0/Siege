@@ -122,6 +122,10 @@ export function applyDamage(
   }
   const dealt = Math.min(amount, target.hp);
   target.hp -= amount;
+  if (target.kind === 'Unit') {
+    target.combat.lastHitTick = world.tick;
+    target.combat.lastHitBy = src.id;
+  }
   world.events.push({
     t: 'damage',
     id: target.id,

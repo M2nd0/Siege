@@ -1,19 +1,44 @@
-import { HERO_ABILITIES, UnitState, ViewFlag, type Side, type ViewEntity } from '@siege/shared';
+import {
+  HERO_ABILITIES,
+  ORDERS,
+  OrderCode,
+  UnitState,
+  ViewFlag,
+  type Side,
+  type ViewEntity,
+} from '@siege/shared';
 import { TICK_DT } from '../time';
 import { hasStatus } from '../combat/status';
 import type { Entity, HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { structureInVision } from './reveal';
 
-function unitState(world: World, u: UnitEntity): number {
+/** `own`: the viewer's own unit, which also shows its order state (K8); enemies show the basics. */
+function unitState(world: World, u: UnitEntity, own: boolean): number {
   if (u.move.link) return UnitState.CLIMBING;
   if (u.combat.windupEndTick >= world.tick || u.combat.lastAttackTick >= world.tick - 10) {
     return UnitState.ATTACKING;
   }
   if (u.move.mode === 'hold') return UnitState.HOLD;
+  if (own) {
+    const g = u.move.goal;
+    if (u.move.mode === 'goal' && g && g.waitSince >= 0) return UnitState.WAITING_PATH;
+    if (u.move.mode === 'idle' && world.tick - u.move.lastBlockedTick <= ORDERS.blockedShowTicks) {
+      return UnitState.BLOCKED;
+    }
+    if (u.combat.targetId && u.move.mode === 'goal' && u.move.engage) return UnitState.FIGHTING;
+  }
   if (u.move.mode === 'idle' || u.move.mode === 'arrived') return UnitState.IDLE;
   return UnitState.MOVING;
 }
+
+const ORDER_CODE: Record<string, number> = {
+  move: OrderCode.MOVE,
+  fight: OrderCode.FIGHT,
+  attack: OrderCode.ATTACK,
+  patrol: OrderCode.PATROL,
+  guard: OrderCode.GUARD,
+};
 
 /**
  * Views are built between ticks and show the state of the last completed tick: per-tick
@@ -39,12 +64,12 @@ function flagsOf(world: World, e: Entity): number {
 }
 
 /** Converts an entity to its view record. */
-export function toViewEntity(world: World, e: Entity): ViewEntity {
+export function toViewEntity(world: World, e: Entity, own = false): ViewEntity {
   let type: ViewEntity['type'];
   let state = 0;
   if (e.kind === 'Hero') type = e.heroClass;
   else type = e.type;
-  if (e.kind === 'Unit') state = unitState(world, e);
+  if (e.kind === 'Unit') state = unitState(world, e, own);
   else if (e.kind === 'Structure') state = e.stage;
   else if (e.kind === 'Hero') state = heroState(world, e);
   const v: ViewEntity = {
@@ -62,6 +87,13 @@ export function toViewEntity(world: World, e: Entity): ViewEntity {
     state,
     flags: flagsOf(world, e),
   };
+  if (own && e.kind === 'Unit' && e.orders.length > 0) {
+    v.ord = {
+      kind: ORDER_CODE[e.orders[0]!.kind]!,
+      id: e.orders[0]!.id,
+      queued: e.orders.length - 1,
+    };
+  }
   if (e.kind === 'Structure' && e.construction) {
     const c = e.construction;
     v.build = Math.min(1, Math.max(0, 1 - (c.endTick - world.tick) / c.totalTicks));
@@ -131,7 +163,7 @@ export function visibleEntitiesFor(world: World, side: Side): ViewEntity[] {
   for (const e of world.entities.values()) {
     if (!e.alive) continue;
     if (e.side === side) {
-      out.push(toViewEntity(world, e));
+      out.push(toViewEntity(world, e, true));
       continue;
     }
     if (e.kind === 'Structure') {

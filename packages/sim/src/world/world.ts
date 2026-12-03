@@ -62,6 +62,8 @@ export interface World {
   moveStats: MoveStats;
   /** Last `blocked` movement results, newest last (max 20; debug overlay). */
   blockedLog: BlockedEntry[];
+  /** Next unit-order id (one per command, UNIT_CONTROL v1.2 O3/O4). */
+  nextOrderId: number;
   ffLastTick: number;
   coreId: EntityId;
   coreDestroyed: boolean;
@@ -114,6 +116,7 @@ export function createWorld(cfg: WorldConfig): World {
     navq,
     moveStats: goalFields.stats,
     blockedLog: [],
+    nextOrderId: 1,
     ffLastTick: -Infinity,
     coreId: 0 as EntityId,
     coreDestroyed: false,

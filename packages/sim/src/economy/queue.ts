@@ -13,6 +13,7 @@ import {
   type UnitType,
 } from '@siege/shared';
 import { openSpotNear, spawnGroup } from '../units/guards';
+import { giveSpawnOrder } from '../units/orderQueue';
 import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { isFinishedBuilding, spend } from './economy';
@@ -126,9 +127,14 @@ function resolveSpawn(
 }
 
 function spawnOne(world: World, side: Side, type: UnitType, buildingId: EntityId | 0): EntityId {
-  const p = spawnPoint(world, side, resolveSpawn(world, side, type, buildingId));
+  const from = resolveSpawn(world, side, type, buildingId);
+  const p = spawnPoint(world, side, from);
   const spread = side === 'ATT' ? WAVES.stagingSpread : REINFORCEMENTS.spawnSpread;
-  return spawnGroup(world, type, side, p.x, p.z, 1, spread)[0]!.id;
+  const u = spawnGroup(world, type, side, p.x, p.z, 1, spread)[0]!;
+  // §7: a rally point is an order the new unit executes at once.
+  const rally = from === 0 ? null : (world.entities.get(from) as StructureEntity).rally;
+  if (rally) giveSpawnOrder(world, u, rally);
+  return u.id;
 }
 
 /**

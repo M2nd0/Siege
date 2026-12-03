@@ -389,3 +389,30 @@ Spec: `docs/UNIT_CONTROL_v1_2.md` §2, §9, §10 (U1). It wins over TECH_PLAN/CH
 - **Blocked/stuck orders:** 8 (ATT 0, DEF 8); 34 orders ended `done`.
 - **Same seed on the pre-U1 commit (8e4be8f):** identical round 1 outcome (DEF wins by time, 0 core damage, 720 s, same routes), 0.95 ms/tick over the full 5-round match. So the 0-damage timeout round is a property of this seed and the bot, not a U1 regression. The wave/bot moves still use the old A* path (see above), which is why the result is unchanged. Not tuned (no balance in U1).
 - `sim:balance` not run (per instruction).
+
+## 2026-12-03 U2 orders, queue, stances, protocol v5
+
+- **Order model.** Every unit has its own queue (max 16, `ORDERS.maxQueue`); one `orderId` per group command, shared by all units in it. Head order runs on the U1 primitives (`startGoalMove` on the ground layer, A* `orderMove` for layer changes). Kinds: `move`, `fight` (wire `attackMove`), `attack` (wire `attackTarget`), `patrol` (≤ 4 points), `guard`; `hold` toggles the Hold Position stance, `stop` clears queue and engagement. A command without `queue` replaces the queue (`cancelled` events for the dropped orders). Tunables: `balance/movement.ts` `ORDERS`.
+- **Stances.** `fire`: holdFire / returnFire / fireAtWill; `move`: holdPosition / maneuver / roam. New `setStance` command. Roam lets a ranged unit shoot while walking on a plain Move.
+- **Rally point** = a `move`/`attackMove` order given on production-building ids; new units get the order on spawn. Wave-less and ATT/DEF both allowed.
+- **Validation/ack.** `CommandResult` carries `orderId` and `approx` (the point the order was resolved to when the target was unreachable). Own-unit snapshots carry the head order code (`ord`, entity flag bit 128). Unit id lists longer than 8 are sent as ranges (`protocol/ids.ts`). `PROTOCOL_VERSION` and `SNAP_VERSION` are 5.
+- **Old order code removed:** `orderAttackTarget` / `orderStop` in `units/orders.ts`; the command layer uses `issueOrder`.
+- **Bot (U2-6).** ATT ground groups are launched as Fight orders along the route polyline, with a queued Attack on the gate / weakest wall. The bot has no movement code of its own. The wave controller stays for R3 / ladder / siege tower / sapper groups, whose tasks are not expressible as orders. Anti-spam: `BOT.resendAfter`, `BOT.idleSendArrived`.
+- **Deviation: a unit with a combat target is not "stuck".** The M8 ladder resets while `combat.targetId != 0`, otherwise Fight orders ended `blocked` while the unit stood to fight. The scenario invariant `noProgress` skips engaged units for the same reason.
+- **Scenarios.** S7, S11, S12 added and pass (seed 1). Scenario `done` now requires empty queues so the last `order_result` events are counted.
+- `bot.test.ts` Hard-vs-Hard wall-time cap raised 120 s → 240 s (test timeout 300 s): the army now lives longer at the gate and collision `separate` dominates.
+
+### U2 `sim:match` check (tech tree on, 1 round Hard vs Hard, seed 42)
+
+`pnpm sim:match --att=hard --def=hard --seed=42 --rounds=1`:
+
+|                      | pre-U2 (U1)      | U2                    |
+| -------------------- | ---------------- | --------------------- |
+| core damage          | 0                | 348                   |
+| blocked/stuck orders | 8 (ATT 0, DEF 8) | 176 (ATT 65, DEF 111) |
+| orders done          | 34               | 6196                  |
+| ms/tick              | 0.73             | 2.00                  |
+
+Winner is still P1 (DEF) by time. Blocked counts are higher because every unit now reports each order separately (per-unit events, not per-group) and the DEF side has no change in behaviour but a bigger army alive at the gate. Not tuned (known issue in PROGRESS). `sim:balance` not run.
+
+- **Bot breach fix (found by `difficultyHardAtt.test`, 38/50 before).** Fight orders do not go through walls (Move/Fight treat structures as impassable), so after the outer gate fell the army stood at the keep wall. The micro breach assault now also sends non-ram infantry in the court at `map_inner_gate` / `map_inner_wall`, and a route that ends at the core queues an Attack on the core. Seeds 1001/1012/1041 went from timeout to core kills.

@@ -178,6 +178,10 @@ export class AttBrain implements Brain {
   private lastArcherFocus = -1e9;
   private lastCatapult = -1e9;
   private lastIdleSend = -1e9;
+  /** Tick each unit was last launched on a route (idle units are not sent again at once). */
+  private sentAt = new Map<number, number>();
+  /** Follow-up orders of a launch (queued Fight legs), sent one per think. */
+  private followUps: Command[] = [];
   private lastGather = -1e9;
   private lastGateOrder = -1e9;
   private orderedAt = new Map<number, number>();
@@ -252,6 +256,8 @@ export class AttBrain implements Brain {
     this.loadoutDone = false;
     this.readySent = false;
     this.battleStart = -1;
+    this.followUps = [];
+    this.sentAt.clear();
     this.wavesSent = 0;
     this.lastWaveTick = -1e9;
     this.trollOrdered.clear();
@@ -388,9 +394,19 @@ export class AttBrain implements Brain {
         e.side === 'ATT' &&
         e.kind === 'Unit' &&
         !inWave.has(e.id) &&
+        !e.ord &&
         e.type !== 'troll' &&
         !hasFlag(e, ViewFlag.UNDERGROUND),
     );
+  }
+
+  /** Population left under the attacker cap (own live units, units in the tunnel included). */
+  private popRoom(ctx: BotContext): number {
+    let pop = 0;
+    for (const e of ctx.cur.entities) {
+      if (e.side === 'ATT' && e.kind === 'Unit') pop += UNIT_STATS[e.type as AttUnitType].pop;
+    }
+    return GLOBAL.maxAttackerPop - pop;
   }
 
   private elapsed(ctx: BotContext): number {
@@ -400,6 +416,7 @@ export class AttBrain implements Brain {
   private battle(ctx: BotContext): Command | null {
     if (this.battleStart < 0) this.battleStart = ctx.tick;
     return (
+      this.followUps.shift() ??
       this.abilityCommand(ctx) ??
       this.trollCommand(ctx) ??
       (ctx.cur.phase !== 'OVERTIME' ? this.builder.next(ctx) : null) ??
@@ -409,14 +426,98 @@ export class AttBrain implements Brain {
     );
   }
 
+  /**
+   * Launches `units` on `route` (UNIT_CONTROL v1.2 O7). Ground groups get Fight orders along
+   * the route (the first replaces the queue, the rest are queued); the bot has no movement
+   * code of its own. Only groups that need a wave mechanic (ladders, siege towers, the tunnel
+   * with its sapper) still go as `sendWave`.
+   */
   private send(ctx: BotContext, units: readonly ViewEntity[], route: RouteId): Command {
     this.lastWaveTick = ctx.tick;
-    return {
-      t: 'sendWave',
-      unitIds: units.slice(0, GLOBAL.maxWaveSize).map((u) => u.id),
-      route,
-      target: 'core',
-    };
+    const group = units.slice(0, GLOBAL.maxWaveSize);
+    const ids = group.map((u) => u.id as EntityId);
+    const needsWave =
+      route === 'R3' ||
+      group.some(
+        (u) => u.type === 'ladderBearer' || u.type === 'siegeTower' || u.type === 'sapper',
+      );
+    if (needsWave) return { t: 'sendWave', unitIds: ids, route, target: 'core' };
+    this.wavesSent++;
+    const legs = this.routeLegs(ctx, group, route);
+    this.followUps = legs.slice(1).map((p): Command => ({
+      t: 'order',
+      unitIds: ids,
+      kind: 'attackMove',
+      point: p,
+      queue: true,
+    }));
+    // At the end of the route the whole group attacks what bars it: the gate (R1) or the weak
+    // wall (R2). Once it has fallen the units idle and are sent on to the core.
+    // Once the breach point has fallen the route ends at the core: attack it directly.
+    const bar =
+      this.breachTarget(ctx, route, legs[legs.length - 1]!) ??
+      (legs.length === 1 && legs[0]!.x === MAP.core.center.x ? enemyCore(ctx.cur) : null);
+    if (bar) {
+      this.followUps.push({
+        t: 'order',
+        unitIds: ids,
+        kind: 'attackTarget',
+        targetId: bar.id as EntityId,
+        queue: true,
+      });
+    }
+    for (const id of ids) this.sentAt.set(id, ctx.tick);
+    return { t: 'order', unitIds: ids, kind: 'attackMove', point: legs[0]! };
+  }
+
+  /** The intact gate / weak wall nearest to the end of the route, null once it has fallen. */
+  private breachTarget(
+    ctx: BotContext,
+    route: RouteId,
+    end: { x: number; z: number },
+  ): ViewEntity | null {
+    const type = route === 'R2' ? 'map_wall_weak' : 'map_gate';
+    let best: ViewEntity | null = null;
+    for (const s of enemyStructures(ctx.cur)) {
+      if (s.type !== type || isRubble(s)) continue;
+      if (!best || dist(s, end) < dist(best, end)) best = s;
+    }
+    return best;
+  }
+
+  /**
+   * Fight legs of a route from the group's position: the waypoints ahead of it, or the core
+   * once the route's breach point (main gate on R1, weak wall on R2) has fallen.
+   */
+  private routeLegs(
+    ctx: BotContext,
+    group: readonly ViewEntity[],
+    route: RouteId,
+  ): { x: number; z: number }[] {
+    const breachType = route === 'R2' ? 'map_wall_weak' : 'map_gate';
+    const breached = enemyStructures(ctx.cur).some((s) => s.type === breachType && isRubble(s));
+    if (breached) return [{ x: MAP.core.center.x, z: MAP.core.center.z }];
+    const pts = MAP.routes[route];
+    const cx = group.reduce((a, u) => a + u.x, 0) / Math.max(1, group.length);
+    const cz = group.reduce((a, u) => a + u.z, 0) / Math.max(1, group.length);
+    // The first waypoint that is still ahead: end of the segment nearest to the group.
+    let start = 1;
+    let bd = Infinity;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const k = Math.max(
+        0,
+        Math.min(1, ((cx - a.x) * (b.x - a.x) + (cz - a.z) * (b.z - a.z)) / (len * len)),
+      );
+      const d = Math.hypot(cx - (a.x + k * (b.x - a.x)), cz - (a.z + k * (b.z - a.z)));
+      if (d < bd) {
+        bd = d;
+        start = i;
+      }
+    }
+    return pts.slice(start).map((p) => ({ x: p.x, z: p.z }));
   }
 
   /** Easy: the first wave at BATTLE + 2 s, then preset waves whenever affordable. */
@@ -473,6 +574,7 @@ export class AttBrain implements Brain {
       batch,
       (want[pick] ?? 0) - (count[pick] ?? 0),
       Math.floor(Math.max(0, ctx.cur.gold - this.builder.reserve(ctx)) / UNIT_STATS[pick].cost),
+      Math.floor(this.popRoom(ctx) / UNIT_STATS[pick].pop),
     );
     if (n < 1) return null;
     this.pendingBuy = purpose;
@@ -660,7 +762,11 @@ export class AttBrain implements Brain {
     // Complete: more infantry while staging (two full waves at most).
     if (army.length >= 2 * GLOBAL.maxWaveSize - 4) return null;
     const spare = Math.max(0, ctx.cur.gold - this.builder.reserve(ctx));
-    const n = Math.min(4, Math.floor(spare / UNIT_STATS.swordsman.cost));
+    const n = Math.min(
+      4,
+      Math.floor(spare / UNIT_STATS.swordsman.cost),
+      Math.floor(this.popRoom(ctx) / UNIT_STATS.swordsman.pop),
+    );
     if (n < 1) return null;
     this.pendingBuy = 'army';
     return { t: 'buyUnits', unitType: 'swordsman', count: n };
@@ -869,6 +975,8 @@ export class AttBrain implements Brain {
         [outside.filter((u) => u.type === 'ram'), ['map_gate']],
         [outside.filter((u) => u.type !== 'ram'), ['map_gate', 'map_wall_weak']],
         [court.filter((u) => u.type === 'ram'), ['map_inner_gate']],
+        // Infantry in the court breaks the keep (Fight orders do not go through walls).
+        [court.filter((u) => u.type !== 'ram'), ['map_inner_gate', 'map_inner_wall']],
       ] as const) {
         if (group.length === 0) continue;
         const min = group[0]!.type === 'ram' ? 1 : BOT.microMinUnits;
@@ -944,8 +1052,17 @@ export class AttBrain implements Brain {
     // through the cheapest wall or gate (attack orders on far structures steer straight).
     if (v.waveCooldown > 0) return null;
     const first = loose[0]!;
-    const near = loose.filter((u) => dist(u, first) <= BOT.stagingRadius * 2);
-    return this.send(ctx, near, nearestRoute(first));
+    const route = nearestRoute(first);
+    const goal = this.routeLegs(ctx, [first], route).pop()!;
+    // Units already standing at the end of their route wait for the breach micro.
+    const near = loose.filter(
+      (u) =>
+        dist(u, first) <= BOT.stagingRadius * 2 &&
+        dist(u, goal) > BOT.idleSendArrived &&
+        ctx.tick - (this.sentAt.get(u.id) ?? -1e9) >= secondsToTicks(BOT.resendAfter),
+    );
+    if (near.length === 0) return null;
+    return this.send(ctx, near, route);
   }
 
   /** Summoned trolls join as idle units: send them at the next gate (or the core). */

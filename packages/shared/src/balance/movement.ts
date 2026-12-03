@@ -87,3 +87,29 @@ export const MOVEMENT = {
   /** A unit following a moving unit closer than this (m) is queued, not stuck. */
   queueFollowDist: 2.5,
 } as const;
+
+/** Unit orders (UNIT_CONTROL v1.2 §3): queue, guard and patrol numbers. */
+export const ORDERS = {
+  /** O1: orders per unit queue (the current one included). */
+  maxQueue: 16,
+  /** Patrol: points per order (the unit's start point is the first corner). */
+  maxPatrolPoints: 8,
+  /** Patrol: largest offset (m) a unit keeps from the group centre on every leg. */
+  patrolMaxOffset: 6,
+  /** Guard: the unit holds a spot this far (m) behind the guarded unit. */
+  guardOffset: 3,
+  /** Guard: the unit walks again when it is farther than this (m) from its spot. */
+  guardFollowDist: 1.5,
+  /** Guard: spacing (m) between guards standing abreast / in rows behind the guarded unit. */
+  guardSpacing: 1.4,
+  /** Guard: ticks between re-targeting the spot (staggered by unit id). */
+  guardRepathTicks: 10,
+  /** Guard: a guarded unit hit this recently (ticks) makes its guards attack the attacker. */
+  guardDefendTicks: 60,
+  /** returnFire stance: a unit hit this recently (ticks) may shoot back. */
+  returnFireTicks: 60,
+  /** Unit ids in a command above this count are range-encoded on the wire (O8). */
+  idRangeThreshold: 8,
+  /** A unit whose last order ended `blocked` shows the Blocked state this long (ticks). */
+  blockedShowTicks: 40,
+} as const;

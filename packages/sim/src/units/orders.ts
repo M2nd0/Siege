@@ -1,13 +1,5 @@
-import {
-  clamp,
-  distPointSegment,
-  NAV,
-  type EntityId,
-  type Layer,
-  type RouteId,
-} from '@siege/shared';
+import { clamp, distPointSegment, NAV, type Layer, type RouteId } from '@siege/shared';
 import { findPath } from '../nav/astar';
-import { canEverAttack } from '../combat/targeting';
 import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 
@@ -69,27 +61,10 @@ export function orderMove(
   return true;
 }
 
-/** Attack-target order: the unit keeps this target until it dies (TECH_PLAN §5.4). */
-export function orderAttackTarget(world: World, u: UnitEntity, targetId: EntityId): boolean {
-  const t = world.entities.get(targetId);
-  if (!t || t.side === u.side || !u.attack || !canEverAttack(u, t)) return false;
-  u.combat.targetId = targetId;
-  u.combat.forced = true;
-  if (u.move.mode === 'hold') u.move.mode = 'idle';
-  return true;
-}
-
 export function orderHold(u: UnitEntity): void {
   resetMove(u);
   u.move.mode = 'hold';
   u.combat.forced = false;
-}
-
-export function orderStop(u: UnitEntity): void {
-  resetMove(u);
-  u.move.mode = 'idle';
-  u.combat.forced = false;
-  u.combat.targetId = 0;
 }
 
 /**

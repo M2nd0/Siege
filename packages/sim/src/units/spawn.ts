@@ -70,10 +70,13 @@ export function spawnUnit(
       windupEndTick: -1,
       windupTargetId: 0,
       lastAttackTick: -1e9,
+      lastHitTick: -1e9,
+      lastHitBy: 0,
     },
     move: {
       mode: 'idle',
       goal: null,
+      ended: null,
       lastBlockedTick: -1e9,
       approx: false,
       prog: { x: 0, z: 0, tick: 0, fails: 0, side: 1, sideUntil: 0, avoidUntil: 0 },
@@ -90,6 +93,8 @@ export function spawnUnit(
     waveId: 0,
     wv: { stage: 'route', until: -1, segmentId: 0, spot: -1, linkId: -1 },
     underground: null,
+    orders: [],
+    stance: { fire: 'fireAtWill', move: 'maneuver' },
   };
   world.entities.set(u.id, u);
   return u;

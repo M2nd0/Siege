@@ -1,4 +1,4 @@
-import { COMBAT, SIEGE_UNIT_TYPES, UNIT_STATS, type TargetPriority } from '@siege/shared';
+import { COMBAT, ORDERS, SIEGE_UNIT_TYPES, UNIT_STATS, type TargetPriority } from '@siege/shared';
 import type { Entity, HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { closestOnRect, distToRect, isStructureTargetable } from '../structures/structures';
@@ -136,11 +136,40 @@ export function updateTargeting(world: World): void {
   }
 }
 
+/**
+ * Roam stance (§3 Move): a ranged unit on a plain Move keeps walking and shoots what it can
+ * reach on the way, instead of ignoring enemies.
+ */
+export function roamsWhileMoving(u: UnitEntity): boolean {
+  const m = u.move;
+  return (
+    u.stance.move === 'roam' &&
+    u.stance.fire === 'fireAtWill' &&
+    u.attack?.kind === 'ranged' &&
+    (m.mode === 'goal' || m.mode === 'path') &&
+    !m.engage &&
+    !u.combat.forced
+  );
+}
+
 function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   const a = u.attack!;
   const aggro = aggroRange(u);
+  // holdFire (O5): never opens fire by itself, not even at an obstruction.
+  if (u.stance.fire === 'holdFire') return 0;
   // Plain move orders do not auto-engage on the way (only the obstruction).
-  const autoEngage = !((u.move.mode === 'path' || u.move.mode === 'goal') && !u.move.engage);
+  let autoEngage =
+    !((u.move.mode === 'path' || u.move.mode === 'goal') && !u.move.engage) || roamsWhileMoving(u);
+  if (u.stance.fire === 'returnFire') {
+    // returnFire: only shoots at whoever hit the unit a moment ago.
+    if (world.tick - u.combat.lastHitTick > ORDERS.returnFireTicks) autoEngage = false;
+    else {
+      const foe = world.entities.get(u.combat.lastHitBy as UnitEntity['id']);
+      if (isValidTarget(world, u, foe) && canSeeTarget(world, u, foe) && reach(u, foe) <= aggro) {
+        return foe.id;
+      }
+    }
+  }
   let best: Target | null = null;
   let bestD = Infinity;
   let bestRank = Infinity;

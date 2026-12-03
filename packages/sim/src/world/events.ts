@@ -96,13 +96,35 @@ export type SimEvent =
   | { t: 'charge_exploded'; id: EntityId; x: number; z: number }
   | { t: 'hero_mode'; player: PlayerIdx; on: boolean }
   /** A unit's move order ended (UNIT_CONTROL §3 O4, §2 M8). `blocked` = stuck ladder gave up. */
-  | { t: 'order_result'; id: EntityId; side: Side; result: OrderResult; x: number; z: number }
+  | {
+      t: 'order_result';
+      id: EntityId;
+      side: Side;
+      result: OrderResult;
+      /** Id and kind of the order that ended (0 / 'move' for a bare scenario move). */
+      orderId: number;
+      kind: 'move' | 'fight' | 'attack' | 'patrol' | 'guard';
+      x: number;
+      z: number;
+    }
+  /** A group order was accepted (UNIT_CONTROL v1.2 O3): kind, target point or unit, size. */
+  | {
+      t: 'order_issued';
+      side: Side;
+      orderId: number;
+      kind: 'move' | 'fight' | 'attack' | 'patrol' | 'guard';
+      x: number;
+      z: number;
+      targetId: EntityId | 0;
+      count: number;
+      queue: boolean;
+    }
   | { t: 'phase'; phase: Phase; round: number }
   | { t: 'round_end'; round: number; winner: PlayerIdx; reason: RoundEndReason }
   | { t: 'match_end'; winner: PlayerIdx | null; reason: MatchEndReason };
 
 /** How a movement order ended (UNIT_CONTROL v1.2 O4). */
-export type OrderResult = 'done' | 'blocked';
+export type OrderResult = 'done' | 'blocked' | 'targetDead' | 'cancelled';
 
 /** Why a round ended (TECH_PLAN §5.11, §5.12). */
 export type RoundEndReason = 'core' | 'time' | 'surrender';

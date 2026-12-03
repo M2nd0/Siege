@@ -7,6 +7,7 @@ import type { Command, WaveTemplate } from '../commands';
 import type { PlayerIdx, CommandResult } from '../types';
 import type { EquippedSet } from '../catalog';
 import type { HeroInput } from './view';
+import { packIds, unpackIds } from './ids';
 
 export const MsgType = {
   // client → server
@@ -125,12 +126,29 @@ export type ServerMsg<E = unknown> =
 
 const packr = new Packr({ useRecords: false, moreTypes: false });
 
+const hasIds = (c: Command): c is Extract<Command, { t: 'order' | 'setStance' }> =>
+  c.t === 'order' || c.t === 'setStance';
+
 export function encodeMsg(msg: ClientMsg | ServerMsg): Uint8Array {
+  if (msg[0] === MsgType.cmd && hasIds(msg[1].command) && Array.isArray(msg[1].command.unitIds)) {
+    // O8: long unit lists travel as id ranges.
+    const c = msg[1].command;
+    return packr.pack([msg[0], { ...msg[1], command: { ...c, unitIds: packIds(c.unitIds) } }]);
+  }
   return packr.pack(msg);
 }
 
 export function decodeMsg<T extends ClientMsg | ServerMsg>(buf: Uint8Array): T {
-  return packr.unpack(buf) as T;
+  const msg = packr.unpack(buf) as T;
+  if (msg[0] === MsgType.cmd) {
+    const body = (msg as ClientMsg)[1] as { command?: Command };
+    const c = body?.command;
+    if (c && typeof c === 'object' && hasIds(c) && !Array.isArray(c.unitIds)) {
+      const ids = unpackIds(c.unitIds);
+      if (ids) (c as { unitIds: number[] }).unitIds = ids;
+    }
+  }
+  return msg;
 }
 
 /** The `hello` check of §8.1: null = accepted. */

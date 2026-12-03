@@ -73,7 +73,9 @@ export class InvariantMonitor {
         }
       }
       const m = a.move.mode;
-      const moving = m === 'path' || m === 'goal';
+      // Engaged units stand still on purpose (attacking / being attacked).
+      const engaged = a.combat.targetId !== 0 || now - a.combat.lastAttackTick < 40;
+      const moving = (m === 'path' || m === 'goal') && !engaged;
       const anc = this.anchor.get(a.id);
       if (!moving || !anc || Math.hypot(a.pos.x - anc.x, a.pos.z - anc.z) > 0.5) {
         this.anchor.set(a.id, { x: a.pos.x, z: a.pos.z, tick: now });

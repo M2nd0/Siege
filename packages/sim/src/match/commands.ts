@@ -3,6 +3,7 @@ import {
   WHEEL,
   reject,
   type Command,
+  ORDERS,
   type CommandResult,
   type EntityId,
   type PlayerIdx,
@@ -13,7 +14,7 @@ import {
 } from '@siege/shared';
 import { castAbility, loadoutOf, pickAbilities } from '../abilities/abilities';
 import { hasStatus } from '../combat/status';
-import { cancelQueued } from '../economy/queue';
+import { cancelQueued, spawnBuilding } from '../economy/queue';
 import { isKnownToAtt } from '../fog/reveal';
 import { viewTick } from '../fog/view';
 import {
@@ -25,8 +26,15 @@ import {
 import { cancelRepair, startRebuild, startRepair } from '../structures/repair';
 import { isStructureTargetable } from '../structures/structures';
 import { buyGuards, callReinforcements } from '../units/guards';
-import { orderGroupMove } from '../units/groupOrder';
-import { orderAttackTarget, orderHold, orderMove, orderStop } from '../units/orders';
+import { canEverAttack } from '../combat/targeting';
+import {
+  issueOrder,
+  setStance,
+  stopOrders,
+  toggleHold,
+  type IssueResult,
+  type IssueSpec,
+} from '../units/orderQueue';
 import {
   assignOrderTask,
   buyUnits,
@@ -71,82 +79,151 @@ function visibleTo(world: World, side: Side, e: Entity): boolean {
   return world.vis.isVisible(side, e.pos.x, e.pos.z);
 }
 
-/** Commander order on own units (TECH_PLAN §5.9). Ordered wave units leave their wave. */
+const MAX_PATROL_EXTRA = ORDERS.maxPatrolPoints - 1;
+
+/** Own live units of an id list, split into ground units, heroes and structures. */
+function splitIds(
+  world: World,
+  side: Side,
+  ids: readonly EntityId[],
+): { units: UnitEntity[]; heroes: HeroEntity[]; buildings: StructureEntity[] } | null {
+  const units: UnitEntity[] = [];
+  const heroes: HeroEntity[] = [];
+  const buildings: StructureEntity[] = [];
+  const seen = new Set<number>();
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const e = world.entities.get(id);
+    if (!e || !e.alive || e.side !== side) return null;
+    if (e.kind === 'Hero') heroes.push(e);
+    else if (e.kind === 'Unit' && !e.underground) units.push(e);
+    else if (e.kind === 'Structure') buildings.push(e);
+    else return null;
+  }
+  return { units, heroes, buildings };
+}
+
+/** §7: a ground order with production buildings selected sets their rally point. */
+function applyRally(
+  world: World,
+  side: Side,
+  buildings: readonly StructureEntity[],
+  cmd: Extract<Command, { t: 'order' }>,
+): CommandResult {
+  if (cmd.kind !== 'move' && cmd.kind !== 'attackMove') return reject('kind');
+  const N = world.map.size;
+  const p = cmd.point;
+  if (!isPoint(p) || p.x < 0 || p.z < 0 || p.x >= N || p.z >= N) return reject('point');
+  const own = buildings.filter((b) => spawnBuilding(world, side, b.id));
+  if (own.length === 0) return reject('units');
+  const kind = cmd.kind === 'move' ? ('move' as const) : ('fight' as const);
+  for (const b of own) b.rally = { kind, x: p.x, z: p.z };
+  return { ok: true };
+}
+
+/** Commander order on own units (TECH_PLAN §5.9, UNIT_CONTROL v1.2 §3). */
 function applyOrder(
   world: World,
   side: Side,
   cmd: Extract<Command, { t: 'order' }>,
 ): CommandResult {
   if (!isIdList(cmd.unitIds) || cmd.unitIds.length === 0) return reject('units');
-  const units: UnitEntity[] = [];
-  const heroes: HeroEntity[] = [];
-  const seen = new Set<number>();
-  for (const id of cmd.unitIds) {
-    const u = world.entities.get(id);
-    if (u && u.kind === 'Hero' && u.alive && u.side === side) {
-      if (!seen.has(id)) heroes.push(u);
-      seen.add(id);
-      continue;
-    }
-    if (!u || u.kind !== 'Unit' || !u.alive || u.side !== side || u.underground) {
-      return reject('units');
-    }
-    if (!seen.has(id)) units.push(u);
-    seen.add(id);
+  const parts = splitIds(world, side, cmd.unitIds);
+  if (!parts) return reject('units');
+  const { units, heroes, buildings } = parts;
+  if (buildings.length > 0) {
+    return units.length + heroes.length === 0
+      ? applyRally(world, side, buildings, cmd)
+      : reject('units');
   }
   const heroResult = orderHeroes(world, side, heroes, cmd);
   if (units.length === 0) return heroResult;
   const N = world.map.size;
-  let n = 0;
-  if (cmd.kind === 'move' || cmd.kind === 'attackMove') {
-    const p = cmd.point;
-    if (!isPoint(p) || p.x < 0 || p.z < 0 || p.x >= N || p.z >= N) return reject('point');
-    const layer = cmd.layer === 1 ? 1 : 0;
-    let ordered: readonly UnitEntity[];
-    if (layer === 0) {
-      // One shared goal-cell flow field, a slot per unit, group speed (UNIT_CONTROL v1.2).
-      ordered = orderGroupMove(world, units, p.x, p.z, {
-        engage: cmd.kind === 'attackMove',
-      }).ordered;
-    } else {
-      ordered = units.filter((u) =>
-        orderMove(world, u, p.x, p.z, layer, cmd.kind === 'attackMove'),
-      );
+  const queue = cmd.queue === true;
+  const fullSpeed = cmd.fullSpeed === true;
+  let spec: IssueSpec;
+  switch (cmd.kind) {
+    case 'move':
+    case 'attackMove': {
+      const p = cmd.point;
+      if (!isPoint(p) || p.x < 0 || p.z < 0 || p.x >= N || p.z >= N) return reject('point');
+      spec = {
+        kind: cmd.kind === 'move' ? 'move' : 'fight',
+        x: p.x,
+        z: p.z,
+        layer: cmd.layer === 1 ? 1 : 0,
+        queue,
+        fullSpeed,
+      };
+      break;
     }
-    for (const u of ordered) {
-      u.combat.forced = false;
-      detachFromWave(world, u);
-      if (side === 'ATT' && layer === 0) assignOrderTask(world, u, p);
-      else clearOrderTask(u);
-      n++;
+    case 'patrol': {
+      const p = cmd.point;
+      if (!isPoint(p) || p.x < 0 || p.z < 0 || p.x >= N || p.z >= N) return reject('point');
+      const extra = cmd.points ?? [];
+      if (
+        !Array.isArray(extra) ||
+        extra.length > MAX_PATROL_EXTRA ||
+        !extra.every((q) => isPoint(q) && q.x >= 0 && q.z >= 0 && q.x < N && q.z < N)
+      )
+        return reject('point');
+      spec = { kind: 'patrol', x: p.x, z: p.z, points: extra, queue, fullSpeed };
+      break;
     }
-    if (side === 'ATT') formOrderGroup(world, units);
-    return n > 0 ? { ok: true } : reject('no_path');
-  }
-  if (cmd.kind === 'attackTarget') {
-    const t = isInt(cmd.targetId) ? world.entities.get(cmd.targetId) : undefined;
-    if (!t || t.side === side || !visibleTo(world, side, t)) return reject('target');
-    if (t.kind === 'Structure' && !isStructureTargetable(t)) return reject('target');
-    for (const u of units) {
-      if (orderAttackTarget(world, u, t.id)) {
+    case 'attackTarget': {
+      const t = isInt(cmd.targetId) ? world.entities.get(cmd.targetId) : undefined;
+      if (!t || t.side === side || !visibleTo(world, side, t)) return reject('target');
+      if (t.kind === 'Structure' && !isStructureTargetable(t)) return reject('target');
+      const able = units.filter((u) => u.attack && canEverAttack(u, t));
+      if (able.length === 0) return reject('cannot_attack');
+      return issueToUnits(world, side, able, { kind: 'attack', targetId: t.id, queue }, units);
+    }
+    case 'guard': {
+      const t = isInt(cmd.targetId) ? world.entities.get(cmd.targetId) : undefined;
+      if (!t || !t.alive || t.side !== side || (t.kind !== 'Unit' && t.kind !== 'Hero'))
+        return reject('target');
+      return issueToUnits(world, side, units, { kind: 'guard', targetId: t.id, queue }, units);
+    }
+    case 'hold':
+    case 'stop': {
+      for (const u of units) {
         detachFromWave(world, u);
         clearOrderTask(u);
-        n++;
       }
+      if (cmd.kind === 'hold') toggleHold(world, units);
+      else stopOrders(world, units);
+      return { ok: true };
     }
-    if (side === 'ATT') formOrderGroup(world, units);
-    return n > 0 ? { ok: true } : reject('cannot_attack');
+    default:
+      return reject('kind');
   }
-  if (cmd.kind === 'hold' || cmd.kind === 'stop') {
-    for (const u of units) {
-      if (cmd.kind === 'hold') orderHold(u);
-      else orderStop(u);
-      detachFromWave(world, u);
-      clearOrderTask(u);
-    }
-    return { ok: true };
+  return issueToUnits(world, side, units, spec, units, true);
+}
+
+/** Detaches the units from waves, issues the order and applies the ATT bookkeeping. */
+function issueToUnits(
+  world: World,
+  side: Side,
+  pool: UnitEntity[],
+  spec: IssueSpec,
+  all: UnitEntity[],
+  moveTask = false,
+): CommandResult {
+  const r: IssueResult = issueOrder(world, pool, spec);
+  if (!r.ok) return reject(r.reason ?? 'no_path');
+  const taken = new Set<number>(r.unitIds);
+  for (const u of pool) {
+    if (!taken.has(u.id)) continue;
+    detachFromWave(world, u);
+    if (spec.queue) continue;
+    // A ladder bearer / sapper sent to a wall or the tunnel entrance does that job (§5.7).
+    if (moveTask && side === 'ATT' && spec.layer !== 1) {
+      assignOrderTask(world, u, { x: spec.x!, z: spec.z! });
+    } else clearOrderTask(u);
   }
-  return reject('kind');
+  if (side === 'ATT') formOrderGroup(world, all);
+  return { ok: true, orderId: r.orderId, ...(r.approx ? { approx: r.approx } : {}) };
 }
 
 /** Commander orders to the own hero (TECH_PLAN §7.3 FollowOrder). */
@@ -264,6 +341,12 @@ export function applyWorldCommand(
       return callReinforcements(world, cmd.gateId);
     case 'order':
       return applyOrder(world, side, cmd);
+    case 'setStance': {
+      if (!isIdList(cmd.unitIds) || cmd.unitIds.length === 0) return reject('units');
+      const parts = splitIds(world, side, cmd.unitIds);
+      if (!parts || parts.units.length === 0 || parts.buildings.length > 0) return reject('units');
+      return setStance(world, parts.units, cmd.fire, cmd.move) ? { ok: true } : reject('stance');
+    }
     case 'wheel':
       return applyWheel(world, player, side, cmd.option, cmd.point);
     default:

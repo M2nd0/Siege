@@ -513,3 +513,13 @@ Spec `docs/UNIT_CONTROL_v1_2.md` §2, §9, §10. Baseline vs after table, deviat
 - **Determinism / RNG audit:** no `Math.random`/`Date.now` in sim or shared (test); Hard DEF raid uses the seeded bot RNG.
 - **Debug overlay (D1):** `F3` or `?debug=units`, local matches only. Not tested in a browser here — manual check needed.
 - **Known issues:** S14 leaves 3 `blocked` units in the final cluster; wave-internal moves still use A* until U2-6; the M6 `approx` point is not yet sent over the protocol (U2-2).
+
+### U2 — Orders, queue, stances, protocol v5 (2026-12-03)
+
+Spec `docs/UNIT_CONTROL_v1_2.md` §3–§8. Details and the sim:match numbers: DECISIONS "U2 orders, queue, stances, protocol v5".
+
+- **Orders:** per-unit queue (≤ 16), Move / Fight / Attack / Patrol / Guard, Hold toggle, Stop, stances (fire + move), rally points on production buildings. Old order code removed.
+- **Protocol:** v5 (`order` fields `queue`/`fullSpeed`/`points`, `setStance`, id ranges, `CommandResult.orderId/approx`, own-unit `ord` in snapshots).
+- **Bot:** ground waves are Fight orders along the route + queued Attack at the breach; no movement code in the bot.
+- **Scenarios:** S7, S11, S12 pass; tests `orderQueue.test.ts`, `protocol/ids.test.ts`.
+- **Known issues:** Hard vs Hard seed 42 round 1: core damage 348, 176 blocked orders (pre-U2 0 / 8), 2.00 ms/tick (was 0.73) because the army stays at the gate. Not tuned. Client UI for the new commands (U3) not built; server/client only compile against the new protocol.

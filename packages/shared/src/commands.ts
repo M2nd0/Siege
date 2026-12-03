@@ -22,7 +22,18 @@ export interface WaveTemplate {
   target: WaveTarget;
 }
 
-export type OrderKind = 'move' | 'attackMove' | 'attackTarget' | 'hold' | 'stop';
+/**
+ * Unit order kinds (UNIT_CONTROL v1.2 §3). `attackMove` is Fight, `attackTarget` is Attack;
+ * the wire names are kept from v4. `hold` toggles the Hold Position stance.
+ */
+export type OrderKind =
+  'move' | 'attackMove' | 'attackTarget' | 'patrol' | 'guard' | 'hold' | 'stop';
+
+/** Stances (O5): fire state and move state, set per group, kept across orders. */
+export type FireStance = 'holdFire' | 'returnFire' | 'fireAtWill';
+export type MoveStance = 'holdPosition' | 'maneuver' | 'roam';
+export const FIRE_STANCES: readonly FireStance[] = ['holdFire', 'returnFire', 'fireAtWill'];
+export const MOVE_STANCES: readonly MoveStance[] = ['holdPosition', 'maneuver', 'roam'];
 
 /** Hero-mode wheel options (TECH_PLAN §11.6). */
 export const WHEEL_OPTIONS = {
@@ -84,8 +95,16 @@ export type Command =
       kind: OrderKind;
       point?: Vec2;
       layer?: 0 | 1;
+      /** Attack: the enemy. Guard: the friendly unit to follow. */
       targetId?: EntityId;
+      /** O1: append to the unit queues (Shift) instead of replacing them. */
+      queue?: boolean;
+      /** M7: do not match the speed of the slowest unit. */
+      fullSpeed?: boolean;
+      /** Patrol: further points after `point` (the units' own start spot closes the loop). */
+      points?: Vec2[];
     }
+  | { t: 'setStance'; unitIds: EntityId[]; fire?: FireStance; move?: MoveStance }
   | { t: 'heroMode'; on: boolean }
   | { t: 'wheel'; option: WheelOption; point?: Vec2 }
   | { t: 'surrenderRound' }
@@ -127,6 +146,7 @@ export const COMMAND_RULES: Record<CommandType, CommandRule> = {
   rebuild: { side: 'DEF', phases: ['PREP', 'BATTLE'] },
   callReinforcements: { side: 'DEF', phases: LIVE },
   order: { side: 'both', phases: LIVE },
+  setStance: { side: 'both', phases: LIVE },
   heroMode: { side: 'both', phases: LIVE },
   wheel: { side: 'both', phases: LIVE },
   surrenderRound: { side: 'both', phases: LIVE },

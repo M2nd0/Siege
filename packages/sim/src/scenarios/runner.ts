@@ -8,16 +8,20 @@ import { TICK_DT } from '../time';
 import { InvariantMonitor, type Violation } from './invariants';
 import { asciiMap, type AsciiWindow } from './ascii';
 import { moveGroup, type GroupMoveOpts } from './commands';
+import { issueOrder, stopOrders, toggleHold, type IssueSpec } from '../units/orderQueue';
 
 /** One logged command: enough to re-run a scenario exactly (UNIT_CONTROL v1.2 D3). */
-export interface LoggedCommand {
-  tick: number;
-  kind: 'move';
-  ids: number[];
-  x: number;
-  z: number;
-  opts: GroupMoveOpts;
-}
+export type LoggedCommand =
+  | {
+      tick: number;
+      kind: 'move';
+      ids: number[];
+      x: number;
+      z: number;
+      opts: GroupMoveOpts;
+    }
+  | { tick: number; kind: 'order'; ids: number[]; spec: IssueSpec }
+  | { tick: number; kind: 'hold' | 'stop'; ids: number[] };
 
 export interface ReplayLog {
   scenario: string;
@@ -45,6 +49,11 @@ export interface ScenarioCtx {
   ): UnitEntity[];
   /** Group move order (logged, replayable). */
   move(units: UnitEntity[], x: number, z: number, opts?: GroupMoveOpts): void;
+  /** Order through the queue (UNIT_CONTROL §3): Move, Fight, Attack, Patrol, Guard (logged). */
+  order(units: UnitEntity[], spec: IssueSpec): void;
+  /** Hold toggle / Stop (logged). */
+  hold(units: UnitEntity[]): void;
+  stop(units: UnitEntity[]): void;
   /** Marks/clears a rectangle of cells as unwalkable (walls, gates). */
   setBlocked(x0: number, z0: number, x1: number, z1: number, blocked: boolean): void;
   /** Clears terrain and walls in a rectangle (flat test arena). */
@@ -87,6 +96,8 @@ export interface RunData {
   /** Tick each tracked unit first reported an idle (finished) state, -1 = never. */
   idleTick: Map<number, number>;
   stuck: StuckEvent[];
+  /** Every `order_result` of the run, in order (O4). */
+  results: { tick: number; id: number; orderId: number; kind: string; result: string }[];
   violations: Violation[];
   hash: number;
   /** Wall-clock ms of every `stepWorld` (perf scenarios). */
@@ -165,6 +176,21 @@ export function runScenario(
       });
       moveGroup(world, units, x, z, o);
     },
+    order(units, spec) {
+      if (replay) return;
+      log.commands.push({ tick: world.tick, kind: 'order', ids: units.map((u) => u.id), spec });
+      issueOrder(world, units, spec);
+    },
+    hold(units) {
+      if (replay) return;
+      log.commands.push({ tick: world.tick, kind: 'hold', ids: units.map((u) => u.id) });
+      toggleHold(world, units);
+    },
+    stop(units) {
+      if (replay) return;
+      log.commands.push({ tick: world.tick, kind: 'stop', ids: units.map((u) => u.id) });
+      stopOrders(world, units);
+    },
     flatten(x0, z0, x1, z1) {
       const nav = world.nav;
       for (let z = z0; z < z1; z++) {
@@ -189,6 +215,7 @@ export function runScenario(
     seconds: 0,
     idleTick: new Map(),
     stuck: [],
+    results: [],
     violations: [],
     hash: 0,
     stepMs: [],
@@ -204,13 +231,25 @@ export function runScenario(
     while (ci < cmds.length && cmds[ci]!.tick <= world.tick) {
       const c = cmds[ci++]!;
       const us = c.ids.map((id) => world.entities.get(id as never) as UnitEntity).filter(Boolean);
-      moveGroup(world, us, c.x, c.z, c.opts);
+      if (c.kind === 'move') moveGroup(world, us, c.x, c.z, c.opts);
+      else if (c.kind === 'order') issueOrder(world, us, c.spec);
+      else if (c.kind === 'hold') toggleHold(world, us);
+      else stopOrders(world, us);
     }
     if (!replay) sc.onTick?.(ctx, t);
     const t0 = clock();
     stepWorld(world);
     run.stepMs.push(clock() - t0);
     for (const ev of drainEvents(world)) {
+      if (ev.t === 'order_result') {
+        run.results.push({
+          tick: world.tick,
+          id: ev.id,
+          orderId: ev.orderId,
+          kind: ev.kind,
+          result: ev.result,
+        });
+      }
       if (ev.t === 'order_result' && ev.result === 'blocked') {
         run.stuck.push({ tick: world.tick, id: ev.id, x: ev.x, z: ev.z, result: ev.result });
       }

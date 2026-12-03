@@ -24,6 +24,7 @@ export function filterEventsFor(
       case 'camp_alarm':
         return side === 'ATT';
       case 'order_result':
+      case 'order_issued':
         return e.side === side;
       case 'hero_mode':
         return e.player === player;

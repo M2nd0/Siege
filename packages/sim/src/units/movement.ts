@@ -3,7 +3,7 @@ import type { NavLink } from '../nav/grid';
 import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { hasStatus, statusA } from '../combat/status';
-import { inAttackRange, isValidTarget, targetPoint } from '../combat/targeting';
+import { inAttackRange, isValidTarget, roamsWhileMoving, targetPoint } from '../combat/targeting';
 import { TICK_DT } from '../time';
 import { resolveStatic, separate } from './collision';
 import { smoothVelocity, steerGoal } from './goalMove';
@@ -205,7 +205,7 @@ function desiredVelocity(world: World, u: UnitEntity): V {
   const speed = unitSpeed(world, u);
   const tid = u.combat.targetId;
   const tgt = tid ? world.entities.get(tid) : undefined;
-  if (isValidTarget(world, u, tgt)) {
+  if (isValidTarget(world, u, tgt) && !roamsWhileMoving(u)) {
     if (inAttackRange(u, tgt)) return ZERO;
     // A structure far away is reached along the A* path, not by direct steering.
     const walking = m.mode === 'path' || m.mode === 'goal';

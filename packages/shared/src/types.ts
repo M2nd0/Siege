@@ -56,6 +56,10 @@ export type CommandResult =
       id?: EntityId;
       ids?: EntityId[];
       /** Units put in the purchase queue. */ queued?: number;
+      /** Unit order: id of the new order (same for the whole group). */
+      orderId?: number;
+      /** M6: the point was not reachable; the marker belongs here instead. */
+      approx?: { x: number; z: number };
     }
   | { ok: false; reason: string };
 

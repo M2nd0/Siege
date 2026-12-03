@@ -213,6 +213,11 @@ export class Builder {
     const side = ctx.cur.side;
     const occupied: Rect[] = [...START_RECTS, ...this.rects, ...this.reserved];
     for (const e of ctx.cur.entities) {
+      // Units standing on the footprint reject the placement (`units`): keep clear of them.
+      if (e.kind === 'Unit' || e.kind === 'Hero') {
+        occupied.push({ x0: e.x - 1, z0: e.z - 1, x1: e.x + 1, z1: e.z + 1 });
+        continue;
+      }
       if (e.side !== side || e.kind !== 'Structure') continue;
       const fp = isBuildingType(e.type)
         ? BUILDINGS[e.type].footprint

@@ -61,13 +61,26 @@ export function endGoal(world: World, u: UnitEntity, result: 'done' | 'blocked')
   const m = u.move;
   m.mode = 'idle';
   m.goal = null;
+  m.ended = result;
   m.prog.fails = 0;
   if (result === 'blocked') {
     m.lastBlockedTick = world.tick;
     world.blockedLog.push({ tick: world.tick, id: u.id, x: u.pos.x, z: u.pos.z });
     if (world.blockedLog.length > 20) world.blockedLog.shift();
   }
-  emit(world, { t: 'order_result', id: u.id, side: u.side, result, x: u.pos.x, z: u.pos.z });
+  // A unit with a queue reports through the queue (it knows the order id and kind, O4).
+  if (u.orders.length === 0) {
+    emit(world, {
+      t: 'order_result',
+      id: u.id,
+      side: u.side,
+      result,
+      orderId: 0,
+      kind: 'move',
+      x: u.pos.x,
+      z: u.pos.z,
+    });
+  }
 }
 
 function field(world: World, u: UnitEntity): { f: GoalField; rf: GoalField | null } {
@@ -182,7 +195,13 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
 
   // ---- M8 progress ladder
   const p = m.prog;
-  if (now - p.tick >= MOVEMENT.stuckWindowTicks) {
+  if (now - p.tick >= MOVEMENT.stuckWindowTicks && u.combat.targetId !== 0) {
+    // Standing to fight is not being stuck (Fight orders pause the walk for the engagement).
+    p.x = u.pos.x;
+    p.z = u.pos.z;
+    p.tick = now;
+    p.fails = 0;
+  } else if (now - p.tick >= MOVEMENT.stuckWindowTicks) {
     // Progress counts towards where the unit is heading: back-and-forth jitter is not progress.
     const hx = (g.aimTick >= 0 ? g.ax : sx) - u.pos.x;
     const hz = (g.aimTick >= 0 ? g.az : sz) - u.pos.z;

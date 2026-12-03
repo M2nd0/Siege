@@ -74,6 +74,7 @@ export function createStructure(
     repair: null,
     rebuild: null,
     attachedTo: 0,
+    rally: null,
     readyTick: 0,
     openUntil: -1,
     construction: null,

@@ -69,6 +69,9 @@ export interface CombatState {
   windupTargetId: EntityId | 0;
   /** Tick of the last attack (sniper stealth), -1e9 = never. */
   lastAttackTick: number;
+  /** Last time this unit was hit, and by whom (returnFire stance, guard defence). */
+  lastHitTick: number;
+  lastHitBy: EntityId | 0;
 }
 
 /**
@@ -124,6 +127,8 @@ export interface Progress {
 export interface MoveState {
   mode: MoveMode;
   goal: GoalOrder | null;
+  /** How the last goal move ended; read and cleared by the order queue (O4). */
+  ended: 'done' | 'blocked' | null;
   /** Tick the last order ended `blocked` (debug overlay), -1e9 = never. */
   lastBlockedTick: number;
   /** The ordered point was not reachable and was moved to the nearest reachable one (M6). */
@@ -141,6 +146,53 @@ export interface MoveState {
   /** Enemy structure blocking the next step of the path, 0 = none. */
   obstructionId: EntityId | 0;
   link: LinkTravel | null;
+}
+
+/** Order kinds a unit can hold in its queue (UNIT_CONTROL v1.2 §3). */
+export type UnitOrderKind = 'move' | 'fight' | 'attack' | 'patrol' | 'guard';
+
+/** A move target prepared at issue time: the shared field cell and the unit's own slot (M5). */
+export interface GoalPlan {
+  cell: number;
+  sx: number;
+  sz: number;
+  speedCap: number;
+  approx: boolean;
+}
+
+/** One entry of a unit's order queue (O1). The first entry is the running order. */
+export interface UnitOrder {
+  id: number;
+  kind: UnitOrderKind;
+  /** Move / Fight / Patrol leg target, ground-layer or `layer`. */
+  x: number;
+  z: number;
+  layer: Layer;
+  /** Attack: the enemy. Guard: the friend. */
+  targetId: EntityId | 0;
+  fullSpeed: boolean;
+  /** Prepared slot for a queued move (null = plan when the order starts). */
+  plan: GoalPlan | null;
+  /** The order has been started (movement primitives set up). */
+  started: boolean;
+  /** Patrol corners (other than the unit's start corner) and the corner heading to. */
+  points: { x: number; z: number }[];
+  pointIdx: number;
+  /** Patrol: the unit's offset from the group centre, kept on every leg. */
+  offX: number;
+  offZ: number;
+  /** Guard: tick of the next spot refresh. */
+  nextTick: number;
+  /** Tick the order was given (a queued approx plan is re-resolved when it starts later). */
+  issuedTick: number;
+}
+
+export type FireStanceState = 'holdFire' | 'returnFire' | 'fireAtWill';
+export type MoveStanceState = 'holdPosition' | 'maneuver' | 'roam';
+
+export interface Stance {
+  fire: FireStanceState;
+  move: MoveStanceState;
 }
 
 export interface Knockback {
@@ -204,6 +256,9 @@ export interface UnitEntity extends EntityBase {
   waveId: number;
   wv: WaveUnitState;
   underground: UndergroundState | null;
+  /** Order queue, max `ORDERS.maxQueue` (O1). */
+  orders: UnitOrder[];
+  stance: Stance;
 }
 
 /** Commander order given to an AI hero (TECH_PLAN §7.3 FollowOrder). */
@@ -338,6 +393,8 @@ export interface StructureEntity extends EntityBase {
   rebuild: RebuildState | null;
   /** Ladder: the wall segment it leans on; 0 otherwise. */
   attachedTo: EntityId | 0;
+  /** Production building: order given to units it spawns (§7 rally point), null = none. */
+  rally: { kind: 'move' | 'fight'; x: number; z: number } | null;
   /** Reinforcement gate: tick from which `callReinforcements` is ready. */
   readyTick: number;
   /** Gate opened by sabotage until this tick, -1 = not timed. */

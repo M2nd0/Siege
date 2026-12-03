@@ -146,6 +146,10 @@ export const BOT = {
   orderMemory: 10,
   /** Units idle beyond this x (outside the deploy zone) are sent back at the castle. */
   idleSendBelowX: 220,
+  /** Idle units this close (m) to the end of their route are not sent again (U2-6). */
+  idleSendArrived: 6,
+  /** Seconds before a unit that was launched on a route is launched again (U2-6). */
+  resendAfter: 20,
   /** Tunnel plan: an R3 wave leaves the staging point once this many are staged (or at the
    * plan's launch time), at most `waves` of them, none after `lastLaunch` s; R1/R2 armies may
    * still launch `launchGrace` s after their launch time. */

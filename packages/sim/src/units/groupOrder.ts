@@ -1,5 +1,5 @@
 import { MOVEMENT, type Side } from '@siege/shared';
-import type { UnitEntity } from '../world/entities';
+import type { GoalPlan, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { orderMove } from './orders';
 
@@ -143,29 +143,34 @@ export function hexSpots(
   return out.slice(0, count);
 }
 
+/** Result of `planGroupMove`: a prepared goal per unit, nothing is started yet. */
+export interface GroupPlan {
+  /** Per unit id: its slot and field cell; null = boxed in (nothing reachable). */
+  plans: Map<number, GoalPlan | null>;
+  /** Units that cannot use goal fields (other layer, on a link): single-unit A*. */
+  fallback: UnitEntity[];
+  approx: boolean;
+  point: { x: number; z: number };
+}
+
 /**
- * Group move / attack-move (UNIT_CONTROL v1.2 §3 Move/Fight, M1, M5, M6, M7): resolves an
- * unreachable target to the nearest reachable point, gives every unit its own slot around it
- * and sends all of them down one shared goal-cell flow field at the speed of the slowest.
- * Units that are not on the ground layer fall back to the single-unit A* order.
+ * Prepares a group move (M1, M5, M6, M7): resolves an unreachable target to the nearest
+ * reachable point and gives every unit its own slot around it. Starts nothing.
  */
-export function orderGroupMove(
+export function planGroupMove(
   world: World,
   units: readonly UnitEntity[],
   x: number,
   z: number,
   opts: GroupMoveOptions = {},
-): GroupMoveResult {
+): GroupPlan {
   const sorted = units.filter((u) => u.alive && !u.underground).sort((a, b) => a.id - b.id);
-  const result: GroupMoveResult = { moved: 0, ordered: [], approx: false, point: { x, z } };
+  const result: GroupPlan = { plans: new Map(), fallback: [], approx: false, point: { x, z } };
   const buckets = new Map<string, { side: Side; label: number; us: UnitEntity[] }>();
   const N = world.nav.size;
   for (const u of sorted) {
     if (u.layer !== 0 || u.move.link) {
-      if (orderMove(world, u, x, z, 0, opts.engage ?? false)) {
-        result.moved++;
-        result.ordered.push(u);
-      }
+      result.fallback.push(u);
       continue;
     }
     const { label } = labelNear(world, u.side, u.pos.x, u.pos.z);
@@ -193,12 +198,8 @@ export function orderGroupMove(
       const g = label === 0 ? -1 : nearestInComponent(world, side, label, x, z);
       if (g < 0) {
         // Boxed in: nothing reachable, the order ends where the unit stands.
-        for (const u of us) {
-          resetGoalMove(u);
-          u.move.mode = 'idle';
-          u.move.goal = null;
-          u.move.approx = true;
-        }
+        result.approx = true;
+        for (const u of us) result.plans.set(u.id, null);
         continue;
       }
       goal = g;
@@ -236,33 +237,92 @@ export function orderGroupMove(
         }
       }
       taken[bi] = 1;
-      const m = u.move;
-      resetGoalMove(u);
-      m.mode = 'goal';
-      m.engage = opts.engage ?? false;
-      m.approx = approx;
-      m.goal = {
+      result.plans.set(u.id, {
         cell: goal,
         sx: spots[bi]!.x,
         sz: spots[bi]!.z,
         speedCap: opts.fullSpeed ? 0 : minSpeed,
-        startTick: world.tick,
-        waitSince: -1,
-        relocs: 0,
-        ax: 0,
-        az: 0,
-        aimTick: -100,
-      };
-      m.prog.x = u.pos.x;
-      m.prog.z = u.pos.z;
-      m.prog.tick = world.tick;
-      m.prog.fails = 0;
-      m.prog.sideUntil = 0;
-      m.prog.avoidUntil = 0;
-      if (!u.combat.forced) u.combat.targetId = 0;
+        approx,
+      });
+    }
+  }
+  return result;
+}
+
+/** Starts a prepared goal move on one unit (the shared field is built lazily, M1). */
+export function startGoalMove(
+  world: World,
+  u: UnitEntity,
+  plan: GoalPlan | null,
+  engage: boolean,
+): void {
+  const m = u.move;
+  resetGoalMove(u);
+  if (!plan) {
+    // Boxed in: nothing reachable, the order ends where the unit stands.
+    m.mode = 'idle';
+    m.goal = null;
+    m.approx = true;
+    m.ended = 'done';
+    return;
+  }
+  m.mode = 'goal';
+  m.engage = engage;
+  m.approx = plan.approx;
+  m.ended = null;
+  m.goal = {
+    cell: plan.cell,
+    sx: plan.sx,
+    sz: plan.sz,
+    speedCap: plan.speedCap,
+    startTick: world.tick,
+    waitSince: -1,
+    relocs: 0,
+    ax: 0,
+    az: 0,
+    aimTick: -100,
+  };
+  m.prog.x = u.pos.x;
+  m.prog.z = u.pos.z;
+  m.prog.tick = world.tick;
+  m.prog.fails = 0;
+  m.prog.sideUntil = 0;
+  m.prog.avoidUntil = 0;
+  if (!u.combat.forced) u.combat.targetId = 0;
+}
+
+/**
+ * Group move / attack-move (UNIT_CONTROL v1.2 §3 Move/Fight, M1, M5, M6, M7): plans the group
+ * and starts every unit at once on one shared goal-cell flow field at the speed of the
+ * slowest. Units that are not on the ground layer fall back to the single-unit A* order
+ * (layer changes only).
+ */
+export function orderGroupMove(
+  world: World,
+  units: readonly UnitEntity[],
+  x: number,
+  z: number,
+  opts: GroupMoveOptions = {},
+): GroupMoveResult {
+  const plan = planGroupMove(world, units, x, z, opts);
+  const result: GroupMoveResult = {
+    moved: 0,
+    ordered: [],
+    approx: plan.approx,
+    point: plan.point,
+  };
+  for (const u of plan.fallback) {
+    if (orderMove(world, u, x, z, 0, opts.engage ?? false)) {
       result.moved++;
       result.ordered.push(u);
     }
+  }
+  for (const u of units.filter((v) => plan.plans.has(v.id)).sort((a, b) => a.id - b.id)) {
+    const p = plan.plans.get(u.id)!;
+    startGoalMove(world, u, p, opts.engage ?? false);
+    if (!p) continue;
+    result.moved++;
+    result.ordered.push(u);
   }
   return result;
 }

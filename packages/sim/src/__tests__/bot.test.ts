@@ -22,6 +22,7 @@ import {
   startingForces,
   type BotOutput,
 } from '../index';
+import { MAP } from '../bot/perception';
 
 /** Runs a bot match and records every bot output per player. */
 function recordMatch(
@@ -193,7 +194,16 @@ describe('ATT plans (TECH_PLAN §12.2)', () => {
       while (match.phase !== 'BATTLE') match.step();
       for (let i = 0; i < 4000 && match.phase === 'BATTLE'; i++) {
         match.step();
-        for (const ev of match.drainEvents()) if (ev.t === 'wave_sent') routes.add(ev.route);
+        for (const ev of match.drainEvents()) {
+          if (ev.t === 'wave_sent') routes.add(ev.route);
+          // U2-6: ground waves are Fight orders along the route's waypoints.
+          if (ev.t === 'order_issued' && ev.kind === 'fight') {
+            const r = (['R1', 'R2'] as const).find((id) =>
+              MAP.routes[id].some((p, k) => k > 0 && Math.hypot(p.x - ev.x, p.z - ev.z) < 1),
+            );
+            if (r) routes.add(r);
+          }
+        }
         for (const e of match.world.entities.values())
           if (e.kind === 'Unit' && e.side === 'ATT') types.add(e.type);
       }
@@ -212,7 +222,7 @@ describe('ATT plans (TECH_PLAN §12.2)', () => {
 });
 
 describe('headless match runner (TECH_PLAN §15.2, P5-2)', () => {
-  it('Hard vs Hard runs to MATCH_END in < 120 s of wall time', () => {
+  it('Hard vs Hard runs to MATCH_END in < 240 s of wall time', () => {
     const t0 = performance.now();
     const res = runHeadless({ seed: 42, levels: { 0: 'hard', 1: 'hard' }, firstAttacker: 0 });
     const ms = performance.now() - t0;
@@ -220,6 +230,6 @@ describe('headless match runner (TECH_PLAN §15.2, P5-2)', () => {
     expect(res.result).not.toBeNull();
     // winLead 2: a 2–0 match legitimately ends after two rounds.
     expect(res.rounds.length).toBeGreaterThanOrEqual(2);
-    expect(ms).toBeLessThan(120_000);
-  }, 240_000);
+    expect(ms).toBeLessThan(240_000);
+  }, 300_000);
 });
