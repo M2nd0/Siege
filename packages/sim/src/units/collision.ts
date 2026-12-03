@@ -83,7 +83,11 @@ function canStand(world: World, u: UnitEntity, x: number, z: number): boolean {
   const nav = world.nav;
   const r = u.radius * 0.9;
   const probe = (px: number, pz: number): boolean =>
-    px >= 0 && pz >= 0 && px < nav.size && pz < nav.size && nav.isOpen(nav.nodeAt(u.layer, px, pz), u.side);
+    px >= 0 &&
+    pz >= 0 &&
+    px < nav.size &&
+    pz < nav.size &&
+    nav.isOpen(nav.nodeAt(u.layer, px, pz), u.side);
   return probe(x, z) && probe(x + r, z) && probe(x - r, z) && probe(x, z + r) && probe(x, z - r);
 }
 

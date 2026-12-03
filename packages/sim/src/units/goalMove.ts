@@ -156,23 +156,15 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
       return ZERO;
     }
     const label = world.navq.components(u.side)[Math.floor(u.pos.z) * N + Math.floor(u.pos.x)] ?? 0;
-    const spots = hexSpots(
-      world,
-      u.side,
-      label,
-      sx,
-      sz,
-      12,
-      u.radius,
-      (x, z) => occupied(world, u, x, z, false),
+    const spots = hexSpots(world, u.side, label, sx, sz, 12, u.radius, (x, z) =>
+      occupied(world, u, x, z, false),
     ).filter((p) => Math.hypot(p.x - sx, p.z - sz) <= MOVEMENT.freeSpotRadius);
     if (spots.length === 0) {
       endGoal(world, u, 'done');
       return ZERO;
     }
     spots.sort(
-      (a, b) =>
-        Math.hypot(a.x - u.pos.x, a.z - u.pos.z) - Math.hypot(b.x - u.pos.x, b.z - u.pos.z),
+      (a, b) => Math.hypot(a.x - u.pos.x, a.z - u.pos.z) - Math.hypot(b.x - u.pos.x, b.z - u.pos.z),
     );
     g.sx = sx = spots[0]!.x;
     g.sz = sz = spots[0]!.z;
@@ -242,7 +234,10 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
   // ---- aim point
   let ax: number;
   let az: number;
-  if (dist < MOVEMENT.slotDirectDist && lineClear(free, N, u.pos.x, u.pos.z, sx, sz, u.radius * 0.8)) {
+  if (
+    dist < MOVEMENT.slotDirectDist &&
+    lineClear(free, N, u.pos.x, u.pos.z, sx, sz, u.radius * 0.8)
+  ) {
     ax = sx;
     az = sz;
     g.waitSince = -1;
@@ -442,4 +437,3 @@ export function smoothVelocity(u: UnitEntity, desired: V): V {
   if (s < 1e-4) return ZERO;
   return { x: Math.sin(u.rot) * s, z: Math.cos(u.rot) * s };
 }
-

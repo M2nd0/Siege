@@ -17,7 +17,10 @@ describe('unit movement scenarios', () => {
         const ms = [...r.run.stepMs].sort((a, b) => a - b);
         expect(ms[Math.floor(ms.length * 0.95)]!).toBeLessThanOrEqual(8);
         expect(ms[Math.floor(ms.length * 0.99)]!).toBeLessThanOrEqual(16);
-        expect(failed.filter((c) => !timing.includes(c)), formatReport(r, sc, false)).toEqual([]);
+        expect(
+          failed.filter((c) => !timing.includes(c)),
+          formatReport(r, sc, false),
+        ).toEqual([]);
       } else {
         expect(failed, formatReport(r, sc, false)).toEqual([]);
       }

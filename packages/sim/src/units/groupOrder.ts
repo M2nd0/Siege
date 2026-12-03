@@ -30,7 +30,12 @@ function resetGoalMove(u: UnitEntity): void {
 }
 
 /** Component label of the open cell at (x, z) or of the nearest open cell within 3 m. */
-function labelNear(world: World, side: Side, x: number, z: number): { label: number; cell: number } {
+function labelNear(
+  world: World,
+  side: Side,
+  x: number,
+  z: number,
+): { label: number; cell: number } {
   const nav = world.nav;
   const comps = world.navq.components(side);
   const N = nav.size;
@@ -77,7 +82,14 @@ function nearestInComponent(world: World, side: Side, label: number, x: number, 
 }
 
 /** True when a disc of radius r around (x, z) lies on open cells of component `label`. */
-export function discOpen(world: World, side: Side, label: number, x: number, z: number, r: number): boolean {
+export function discOpen(
+  world: World,
+  side: Side,
+  label: number,
+  x: number,
+  z: number,
+  r: number,
+): boolean {
   const comps = world.navq.components(side);
   const N = world.nav.size;
   const pts: [number, number][] = [

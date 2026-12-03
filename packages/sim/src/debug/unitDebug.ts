@@ -6,12 +6,7 @@ import type { World } from '../world/world';
 
 /** Unit states shown by the debug overlay (UNIT_CONTROL v1.2 D1). */
 export type UnitDebugState =
-  | 'idle'
-  | 'moving'
-  | 'waitingPath'
-  | 'engaging'
-  | 'attacking'
-  | 'blocked';
+  'idle' | 'moving' | 'waitingPath' | 'engaging' | 'attacking' | 'blocked';
 
 export interface UnitDebugInfo {
   id: number;
@@ -53,7 +48,10 @@ export function unitDebugState(world: World, u: UnitEntity): UnitDebugState {
   const m = u.move;
   if (m.mode === 'goal' && m.goal && m.goal.waitSince >= 0) return 'waitingPath';
   const speed = Math.hypot(u.vel.x, u.vel.z);
-  if (u.combat.windupEndTick >= 0 || (u.combat.targetId !== 0 && speed < 0.05 && m.mode !== 'goal')) {
+  if (
+    u.combat.windupEndTick >= 0 ||
+    (u.combat.targetId !== 0 && speed < 0.05 && m.mode !== 'goal')
+  ) {
     return 'attacking';
   }
   if (u.combat.targetId !== 0 && speed >= 0.05) return 'engaging';

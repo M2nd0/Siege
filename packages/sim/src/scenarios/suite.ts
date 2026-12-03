@@ -78,7 +78,11 @@ const S1: Scenario = {
     ctx.metrics['centroid x'] = cx;
     ctx.metrics['limit s'] = limit;
     ctx.metrics['last arrival s'] = t;
-    check(s1Units.every((u) => dist(u, tx, tz) < 6), 'all units within 6 m of the target', c);
+    check(
+      s1Units.every((u) => dist(u, tx, tz) < 6),
+      'all units within 6 m of the target',
+      c,
+    );
     check(t <= limit, `last arrival ${t.toFixed(1)} s <= ${limit.toFixed(1)} s`, c);
     const o = restOverlap(s1Units);
     ctx.metrics['rest overlap'] = o;
@@ -189,7 +193,11 @@ const S4: Scenario = {
     ctx.metrics['max distance m'] = worst;
     check(worst <= 6, `units end <= 6 m from the point (worst ${worst.toFixed(1)} m)`, c);
     check(t <= 1.2 * expected, `done ${t.toFixed(1)} s <= ${(1.2 * expected).toFixed(1)} s`, c);
-    check(s4Units.every((u) => u.move.approx === true), 'order flagged approx', c);
+    check(
+      s4Units.every((u) => u.move.approx === true),
+      'order flagged approx',
+      c,
+    );
     noViolations(run, c);
     return finish(c);
   },
@@ -285,7 +293,12 @@ const S10: Scenario = {
   },
   onTick(ctx, t) {
     if (t === 300) ctx.move(s10Units.slice(20, 80), 240, 160);
-    if (t === 700) ctx.move(s10Units.filter((_, i) => i % 3 === 0), 190, 165);
+    if (t === 700)
+      ctx.move(
+        s10Units.filter((_, i) => i % 3 === 0),
+        190,
+        165,
+      );
   },
   evaluate(ctx, run) {
     const c: string[] = [];

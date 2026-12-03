@@ -20,11 +20,17 @@ const STATE_COLOR: Record<UnitDebugInfo['state'], string> = {
 export function UnitDebug() {
   const game = useGame();
   const src = game.debugSource();
-  const [on, setOn] = useState(() => new URLSearchParams(window.location.search).get('debug') === 'units');
+  const [on, setOn] = useState(
+    () => new URLSearchParams(window.location.search).get('debug') === 'units',
+  );
   const frameRef = useRef<UnitDebugFrame | null>(null);
   const navRef = useRef<{ blocked: Uint8Array; size: number } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [text, setText] = useState<{ head: string; rows: string[]; blocked: UnitDebugFrame['blocked'] }>({
+  const [text, setText] = useState<{
+    head: string;
+    rows: string[];
+    blocked: UnitDebugFrame['blocked'];
+  }>({
     head: '',
     rows: [],
     blocked: [],
@@ -88,8 +94,16 @@ export function UnitDebug() {
       const nav = navRef.current;
       if (nav) {
         g.fillStyle = 'rgba(220,40,40,0.35)';
-        for (let z = Math.max(0, Math.floor(cam.z - CELL_RADIUS)); z < Math.min(nav.size, cam.z + CELL_RADIUS); z++) {
-          for (let x = Math.max(0, Math.floor(cam.x - CELL_RADIUS)); x < Math.min(nav.size, cam.x + CELL_RADIUS); x++) {
+        for (
+          let z = Math.max(0, Math.floor(cam.z - CELL_RADIUS));
+          z < Math.min(nav.size, cam.z + CELL_RADIUS);
+          z++
+        ) {
+          for (
+            let x = Math.max(0, Math.floor(cam.x - CELL_RADIUS));
+            x < Math.min(nav.size, cam.x + CELL_RADIUS);
+            x++
+          ) {
             if (!nav.blocked[z * nav.size + x]) continue;
             const p = game.project(x + 0.5, 0.2, z + 0.5);
             if (p) g.fillRect(p.x - 3, p.y - 3, 6, 6);

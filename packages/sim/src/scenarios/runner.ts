@@ -155,7 +155,14 @@ export function runScenario(
     },
     move(units, x, z, o = {}) {
       if (replay) return;
-      log.commands.push({ tick: world.tick, kind: 'move', ids: units.map((u) => u.id), x, z, opts: o });
+      log.commands.push({
+        tick: world.tick,
+        kind: 'move',
+        ids: units.map((u) => u.id),
+        x,
+        z,
+        opts: o,
+      });
       moveGroup(world, units, x, z, o);
     },
     flatten(x0, z0, x1, z1) {
@@ -226,7 +233,11 @@ export function runScenario(
   run.seconds = run.ticks * TICK_DT;
   run.hash = stateHash(world);
   run.violations = mon.violations;
-  if (opts.ascii) run.ascii.push({ label: `end ${run.seconds.toFixed(1)}s`, text: asciiMap(world, all, sc.window) });
+  if (opts.ascii)
+    run.ascii.push({
+      label: `end ${run.seconds.toFixed(1)}s`,
+      text: asciiMap(world, all, sc.window),
+    });
   const verdict: Verdict =
     opts.verdict === false ? { pass: true, checks: [] } : sc.evaluate(ctx, run);
   return {
@@ -246,20 +257,27 @@ export function runScenario(
 /** Text report for `pnpm sim:scenario` and the baseline table (D2). */
 export function formatReport(r: ScenarioResult, sc: Scenario, withAscii: boolean): string {
   const L: string[] = [];
-  L.push(`== ${r.id} ${r.title}  seed=${r.seed}  ${r.pass ? 'PASS' : 'FAIL'}  (${r.run.seconds.toFixed(1)} s sim)`);
+  L.push(
+    `== ${r.id} ${r.title}  seed=${r.seed}  ${r.pass ? 'PASS' : 'FAIL'}  (${r.run.seconds.toFixed(1)} s sim)`,
+  );
   L.push(`criteria: ${sc.criteria}`);
   for (const c of r.checks) L.push(`  ${c}`);
-  for (const [k, v] of Object.entries(r.metrics)) L.push(`  ${k} = ${typeof v === 'number' ? round(v) : v}`);
+  for (const [k, v] of Object.entries(r.metrics))
+    L.push(`  ${k} = ${typeof v === 'number' ? round(v) : v}`);
   const arr = r.units
     .map((u) => ({ id: u.id, t: r.run.idleTick.get(u.id) }))
     .filter((a) => a.t !== undefined)
     .map((a) => (a.t! * TICK_DT).toFixed(1));
   if (arr.length > 0) {
-    L.push(`  idle/arrival times (s): ${arr.length}/${r.units.length} units: ${arr.slice(0, 60).join(' ')}${arr.length > 60 ? ' …' : ''}`);
+    L.push(
+      `  idle/arrival times (s): ${arr.length}/${r.units.length} units: ${arr.slice(0, 60).join(' ')}${arr.length > 60 ? ' …' : ''}`,
+    );
   } else L.push(`  idle/arrival times: none`);
   L.push(`  stuck events (blocked): ${r.run.stuck.length}`);
   for (const s of r.run.stuck.slice(0, 20)) {
-    L.push(`    t=${(s.tick * TICK_DT).toFixed(1)}s unit ${s.id} at (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
+    L.push(
+      `    t=${(s.tick * TICK_DT).toFixed(1)}s unit ${s.id} at (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`,
+    );
   }
   L.push(`  invariant violations: ${r.run.violations.length}`);
   for (const v of r.run.violations.slice(0, 10)) {

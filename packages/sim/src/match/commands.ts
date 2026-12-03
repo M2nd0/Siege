@@ -105,9 +105,13 @@ function applyOrder(
     let ordered: readonly UnitEntity[];
     if (layer === 0) {
       // One shared goal-cell flow field, a slot per unit, group speed (UNIT_CONTROL v1.2).
-      ordered = orderGroupMove(world, units, p.x, p.z, { engage: cmd.kind === 'attackMove' }).ordered;
+      ordered = orderGroupMove(world, units, p.x, p.z, {
+        engage: cmd.kind === 'attackMove',
+      }).ordered;
     } else {
-      ordered = units.filter((u) => orderMove(world, u, p.x, p.z, layer, cmd.kind === 'attackMove'));
+      ordered = units.filter((u) =>
+        orderMove(world, u, p.x, p.z, layer, cmd.kind === 'attackMove'),
+      );
     }
     for (const u of ordered) {
       u.combat.forced = false;

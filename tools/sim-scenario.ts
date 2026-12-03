@@ -21,8 +21,16 @@ function flag(name: string): string | undefined {
 
 const mapArg = flag('map');
 if (mapArg) {
-  const [x0, z0, x1, z1, step] = mapArg.split(',').map(Number) as [number, number, number, number, number?];
-  console.log(asciiMap(createWorld({ seed: 1, techLocks: false }), [], { x0, z0, x1, z1, step: step ?? 1 }));
+  const [x0, z0, x1, z1, step] = mapArg.split(',').map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number?,
+  ];
+  console.log(
+    asciiMap(createWorld({ seed: 1, techLocks: false }), [], { x0, z0, x1, z1, step: step ?? 1 }),
+  );
   process.exit(0);
 }
 
@@ -31,17 +39,28 @@ const seed = Number(flag('seed') ?? '1');
 const ascii = flag('ascii') !== undefined;
 const jsonOut = flag('json');
 const replayFile = flag('replay');
-const list = names.length === 0 || names[0] === 'all' ? SCENARIOS : SCENARIOS.filter((s) => names.includes(s.id));
+const list =
+  names.length === 0 || names[0] === 'all'
+    ? SCENARIOS
+    : SCENARIOS.filter((s) => names.includes(s.id));
 if (list.length === 0) {
   console.error(`unknown scenario; available: ${SCENARIOS.map((s) => s.id).join(' ')}`);
   process.exit(2);
 }
 let failed = 0;
 for (const sc of list) {
-  const replay = replayFile ? (JSON.parse(readFileSync(replayFile, 'utf8')) as ReplayLog) : undefined;
-  const r = runScenario(sc, { seed: replay?.seed ?? seed, ascii, replay, clock: () => performance.now() });
+  const replay = replayFile
+    ? (JSON.parse(readFileSync(replayFile, 'utf8')) as ReplayLog)
+    : undefined;
+  const r = runScenario(sc, {
+    seed: replay?.seed ?? seed,
+    ascii,
+    replay,
+    clock: () => performance.now(),
+  });
   console.log(formatReport(r, sc, ascii));
-  if (jsonOut !== undefined) writeFileSync(jsonOut || `${sc.id}.replay.json`, JSON.stringify(r.log));
+  if (jsonOut !== undefined)
+    writeFileSync(jsonOut || `${sc.id}.replay.json`, JSON.stringify(r.log));
   if (!r.pass) failed++;
 }
 process.exit(failed > 0 ? 1 : 0);

@@ -356,16 +356,16 @@ Spec: `docs/UNIT_CONTROL_v1_2.md` §2, §9, §10 (U1). It wins over TECH_PLAN/CH
 
 `pnpm sim:scenario` runs on a flat 74×60 m test arena (x 176–250, z 150–210; `flatten` clears terrain), swordsmen r 0.45 m, 3.2 m/s, seed 1, same invariants (`blockedCell`, `overlap`, `noProgress`). Old behaviour = one A* order per unit, every unit aiming at the same cell.
 
-| Scenario | Old code | Result |
-|---|---|---|
-| S1 40 units, 60 m | 20/40 units ever finish; last arrival never; rest overlap 2 %; 200+ no-progress violations (units jam on the one goal cell) | FAIL |
-| S2 30 units, 3 m gate | all 30 pass, throughput 5.9 u/s, max wait 8.7 s, but only 12/30 finish, 200+ violations | FAIL |
-| S3 20 vs 20 in a 12 m corridor | A 25.7 s, B 27.6 s (limit 23.8 s), 20 violations | FAIL |
-| S4 target inside a wall | order rejected silently (`orderMove` false), units never move, 26.9 m from the point | FAIL |
-| S5 gate closes mid-path | 0/12 arrive (walk into the closed gate forever), 194 violations, no re-path | FAIL |
-| S6 moving through idle group | all 16 arrive, rest overlap 0 %, but 123 no-progress violations | FAIL |
-| S10 determinism 100 units/2000 ticks | hashes equal (a57889d4) but 39/100 units never finish, 200+ violations | FAIL |
-| S14 200 units across the map | p95 1.73 ms, p99 2.74 ms (little work done), 35/200 finish, 141 violations | FAIL |
+| Scenario                             | Old code                                                                                                                    | Result |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------ |
+| S1 40 units, 60 m                    | 20/40 units ever finish; last arrival never; rest overlap 2 %; 200+ no-progress violations (units jam on the one goal cell) | FAIL   |
+| S2 30 units, 3 m gate                | all 30 pass, throughput 5.9 u/s, max wait 8.7 s, but only 12/30 finish, 200+ violations                                     | FAIL   |
+| S3 20 vs 20 in a 12 m corridor       | A 25.7 s, B 27.6 s (limit 23.8 s), 20 violations                                                                            | FAIL   |
+| S4 target inside a wall              | order rejected silently (`orderMove` false), units never move, 26.9 m from the point                                        | FAIL   |
+| S5 gate closes mid-path              | 0/12 arrive (walk into the closed gate forever), 194 violations, no re-path                                                 | FAIL   |
+| S6 moving through idle group         | all 16 arrive, rest overlap 0 %, but 123 no-progress violations                                                             | FAIL   |
+| S10 determinism 100 units/2000 ticks | hashes equal (a57889d4) but 39/100 units never finish, 200+ violations                                                      | FAIL   |
+| S14 200 units across the map         | p95 1.73 ms, p99 2.74 ms (little work done), 35/200 finish, 141 violations                                                  | FAIL   |
 
 ### What changed
 

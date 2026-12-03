@@ -52,7 +52,12 @@ describe('determinism audit', () => {
  */
 describe('seeded bots', () => {
   const run = (seed: number) => {
-    const r = runHeadless({ seed, levels: { 0: 'hard', 1: 'hard' }, firstAttacker: 0, maxRounds: 1 });
+    const r = runHeadless({
+      seed,
+      levels: { 0: 'hard', 1: 'hard' },
+      firstAttacker: 0,
+      maxRounds: 1,
+    });
     return { hash: stateHash(r.match.world), ticks: r.ticks, rounds: r.rounds };
   };
 

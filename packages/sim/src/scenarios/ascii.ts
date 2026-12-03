@@ -39,7 +39,8 @@ export function asciiMap(world: World, units: readonly UnitEntity[], w: AsciiWin
     const moving = u.move.mode !== 'idle' && u.move.mode !== 'hold' && u.move.mode !== 'arrived';
     const ch = u.side === 'ATT' ? (moving ? 'A' : 'a') : moving ? 'D' : 'd';
     const cur = grid[r]![c]!;
-    grid[r]![c] = cur === '.' || cur === '#' || cur === '~' || cur === 'f' ? ch : cur === ch ? ch : '*';
+    grid[r]![c] =
+      cur === '.' || cur === '#' || cur === '~' || cur === 'f' ? ch : cur === ch ? ch : '*';
   }
   return grid.map((row) => row.join('')).join('\n');
 }
