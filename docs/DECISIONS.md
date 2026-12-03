@@ -380,3 +380,12 @@ Spec: `docs/UNIT_CONTROL_v1_2.md` §2, §9, §10 (U1). It wins over TECH_PLAN/CH
 - **Tooling**: `pnpm sim:scenario <S1..S14|all> [--seed=N] [--ascii] [--json[=file]] [--replay=file] [--map=x0,z0,x1,z1[,step]]`, scenario suite in `packages/sim/src/scenarios/` (inside `src` so it is type-checked; the spec's `test/scenarios/` path is not in the vitest/tsconfig include), vitest wrapper `__tests__/scenarios.test.ts`. Invariants (D4) run in the scenario runner, not in every legacy sim test; the queue-length and `engaging` rules belong to U2/U4 and are added then. S14's wall-clock budget is asserted at 2× in vitest (shared CI machines); the tool reports the spec numbers (p95 ≤ 4 ms, p99 ≤ 8 ms).
 - **Debug overlay (D1)**: `F3` or `?debug=units`; `ui/UnitDebug.tsx`. Data comes from the local worker only (`LocalSimSource.onDebug`), so ranked and online matches (network source) have no feed and render nothing. Blocked-cell mask is sent as RLE when `nav.version` changes.
 - **Determinism audit**: no `Math.random`, `Date.now`, `new Date`, `performance.now` or crypto entropy in `packages/sim` and `packages/shared` (test `determinism.test.ts`). Collision tie-breaks use `world.rng`; bot dice (hero pick, Hard DEF hero raid `defBrain` raid chance, wave choice) use the bot's seeded `ctx.rng` (`mixSeed(seed, player)`); a Hard-vs-Hard round with the same seed ends with the same state hash (test). `Math.random` only appears in `tools/net-smoke.ts` (client ids for a network smoke test, outside the sim); the client default seed `Date.now()` is outside the sim.
+
+### U1 `sim:match` check (tech tree on, 1 round Hard vs Hard, seed 42)
+
+`pnpm sim:match --att=hard --def=hard --seed=42 --rounds=1` (new `--rounds` option; the tool now also counts `order_result` events). Tech tree and start buildings on (`techLocks` default true).
+
+- **Round finished:** yes, 14482 ticks, 10.5 s wall (0.73 ms/tick). Winner P1 (DEF) by time, core damage 0, battle 720 s.
+- **Blocked/stuck orders:** 8 (ATT 0, DEF 8); 34 orders ended `done`.
+- **Same seed on the pre-U1 commit (8e4be8f):** identical round 1 outcome (DEF wins by time, 0 core damage, 720 s, same routes), 0.95 ms/tick over the full 5-round match. So the 0-damage timeout round is a property of this seed and the bot, not a U1 regression. The wave/bot moves still use the old A* path (see above), which is why the result is unchanged. Not tuned (no balance in U1).
+- `sim:balance` not run (per instruction).

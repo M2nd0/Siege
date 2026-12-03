@@ -29,6 +29,10 @@ function level(name: string): BotLevel {
 const att = level('att');
 const def = level('def');
 const seed = Number(arg('seed', '42'));
+const maxRounds = Number(arg('rounds', '0')) || undefined;
+/** U1: unit orders that ended `blocked` (stuck ladder, UNIT_CONTROL M8), by side. */
+const blocked = { ATT: 0, DEF: 0 };
+let orderDone = 0;
 
 const t0 = performance.now();
 let battleTick = -1;
@@ -54,6 +58,10 @@ function onEvent(ev: SimEvent, m: Match): void {
       if (label) console.log(`${time(m)} structure destroyed: ${label}`);
       break;
     }
+    case 'order_result':
+      if (ev.result === 'blocked') blocked[ev.side]++;
+      else orderDone++;
+      break;
     case 'tunnel_open':
       console.log(`${time(m)} tunnel open`);
       break;
@@ -80,7 +88,14 @@ function onTick(m: Match): void {
 }
 
 console.log(`SIEGE sim:match seed=${seed}  P0=${att} (attacks round 1)  P1=${def}`);
-const res = runHeadless({ seed, levels: { 0: att, 1: def }, firstAttacker: 0, onEvent, onTick });
+const res = runHeadless({
+  seed,
+  levels: { 0: att, 1: def },
+  firstAttacker: 0,
+  maxRounds,
+  onEvent,
+  onTick,
+});
 const ms = performance.now() - t0;
 const r = res.result;
 console.log('');
@@ -94,4 +109,7 @@ console.log(
 );
 console.log(
   `wall time ${(ms / 1000).toFixed(2)} s, ${res.ticks} ticks (${(ms / res.ticks).toFixed(3)} ms/tick)`,
+);
+console.log(
+  `blocked/stuck orders: ${blocked.ATT + blocked.DEF} (ATT ${blocked.ATT}, DEF ${blocked.DEF}), orders done: ${orderDone}; rounds finished: ${res.rounds.length}${maxRounds ? ` of ${maxRounds}` : ''}, match phase ${res.match.phase}`,
 );
