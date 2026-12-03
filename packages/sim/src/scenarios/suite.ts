@@ -396,7 +396,7 @@ let s9Melee: UnitEntity[] = [];
 let s9Ranged: UnitEntity[] = [];
 let s9Siege: UnitEntity[] = [];
 /** Position along the dragged line (left-right) of a unit. */
-const s9Lat = (x: number, z: number): number => x - S9_LINE.p0.x;
+const s9Lat = (x: number, _z: number): number => x - S9_LINE.p0.x;
 /** Distance in front of the line (the front is north, -z, for a west→east drag). */
 const s9Front = (z: number): number => S9_LINE.p0.z - z;
 const S9: Scenario = {
