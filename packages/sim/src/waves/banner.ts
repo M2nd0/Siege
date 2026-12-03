@@ -51,6 +51,9 @@ export function remainingPath(world: World, u: UnitEntity, max: number): Vec2[] 
       const early = i === r.length - 1 ? NAV.waypointArriveDist : 0;
       push({ x: b.x - dz * m.lateral - dx * early, z: b.z + dx * m.lateral - dz * early });
     }
+  } else if (m.mode === 'goal' && m.goal) {
+    push({ x: m.goal.sx, z: m.goal.sz });
+    return pts;
   } else if (m.mode === 'path' && m.path) {
     for (let i = m.pathIdx; i < m.path.length && len <= max; i++) {
       push({ x: nav.centerX(m.path[i]!), z: nav.centerZ(m.path[i]!) });
@@ -86,7 +89,7 @@ export function updateBanner(
     !leader ||
     leader.underground ||
     leader.move.link ||
-    (ordered && leader.move.mode !== 'path')
+    (ordered && leader.move.mode !== 'path' && leader.move.mode !== 'goal')
   ) {
     wave.banner = false;
     return;

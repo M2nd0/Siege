@@ -28,7 +28,8 @@ import {
 } from '../net/GameSource';
 import { NetLink } from './netSim';
 import type { LocalParams } from './params';
-import type { WorkerCtl, WorkerInit } from './simWorker';
+import type { WorkerCtl, WorkerDebugMsg, WorkerInit } from './simWorker';
+import type { UnitDebugFrame } from '@siege/sim';
 
 export class LocalSimSource implements GameSource {
   readonly tickMs: number;
@@ -40,6 +41,8 @@ export class LocalSimSource implements GameSource {
   private readonly matchEnds = new Listeners<MatchEndMsg>();
   private readonly templates = new Listeners<(WaveTemplate | null)[]>();
   private readonly cosmetics = new Listeners<EquippedPair>();
+  private readonly debugFrames = new Listeners<UnitDebugFrame>();
+  private readonly debugNavs = new Listeners<{ version: number; rle: number[]; size: number }>();
   private readonly pending = new Map<number, (r: CommandResult) => void>();
   private nextCid = 1;
   private lastTick = 0;
@@ -54,7 +57,12 @@ export class LocalSimSource implements GameSource {
     this.worker = worker;
     this.up = new NetLink(this.params.net, (bytes) => worker.postMessage(bytes));
     this.down = new NetLink(this.params.net, (bytes) => this.onServer(bytes));
-    worker.onmessage = (ev: MessageEvent<Uint8Array>) => this.down?.send(ev.data);
+    worker.onmessage = (ev: MessageEvent<Uint8Array | WorkerDebugMsg>) => {
+      const d = ev.data;
+      if (d instanceof Uint8Array) this.down?.send(d);
+      else if (d.type === 'debug') this.debugFrames.emit(d.frame);
+      else this.debugNavs.emit(d);
+    };
     worker.onerror = (ev) => console.error('sim worker error', ev.message);
     const p = new Promise<Welcome>((resolve) => (this.welcome = resolve));
     const init: WorkerInit = { type: 'init', params: this.params };
@@ -143,6 +151,18 @@ export class LocalSimSource implements GameSource {
     this.worker?.postMessage(msg);
   }
 
+  /**
+   * Unit debug overlay data (UNIT_CONTROL v1.2 D1). Only this local/bot/practice source has it;
+   * the network source (ranked and private online matches) does not, so the overlay is off there.
+   */
+  onDebug(cb: (f: UnitDebugFrame) => void): Unsub {
+    return this.debugFrames.add(cb);
+  }
+
+  onDebugNav(cb: (n: { version: number; rle: number[]; size: number }) => void): Unsub {
+    return this.debugNavs.add(cb);
+  }
+
   /** Simulated round trip. */
   get pingMs(): number {
     return this.params.net.latency * 2;
@@ -158,6 +178,8 @@ export class LocalSimSource implements GameSource {
     this.matchEnds.clear();
     this.templates.clear();
     this.cosmetics.clear();
+    this.debugFrames.clear();
+    this.debugNavs.clear();
     this.pending.clear();
   }
 }

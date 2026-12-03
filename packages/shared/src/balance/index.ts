@@ -11,6 +11,7 @@ import { ECONOMY, STRUCTURE_BOUNTY_CLASS } from './economy';
 import { FOG } from './fog';
 import { GLOBAL, WHEEL } from './global';
 import { HERO, HERO_ABILITIES, HERO_AI, HERO_CLASS_STATS } from './heroes';
+import { MOVEMENT } from './movement';
 import { NAV } from './nav';
 import { RANKED } from './ranked';
 import { LADDER, SIEGE_TOWER, TUNNEL, UNIT_RULES, WAVES } from './siege';
@@ -32,6 +33,7 @@ export * from './economy';
 export * from './fog';
 export * from './global';
 export * from './heroes';
+export * from './movement';
 export * from './nav';
 export * from './ranked';
 export * from './siege';
@@ -68,6 +70,7 @@ export const BALANCE = {
   UNIT_RULES,
   FOG,
   NAV,
+  MOVEMENT,
   COMBAT,
   HERO,
   HERO_CLASS_STATS,

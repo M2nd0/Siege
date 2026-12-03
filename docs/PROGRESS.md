@@ -502,3 +502,14 @@ User overrides: Free plan; 3 concurrent bot matches instead of 10 and one full m
 
 - Heroes cost 300 gold, keep only Q, have soldier-level stats (see DECISIONS 2026-12-02). Tooltips show the price and only LMB/Q.
 - Bots buy a hero each round (they already sent `pickHero` in PREP). Known issue: with soldier-level heroes the Medium/Hard bot pilots rarely enter hero mode in short test matches; `bot.test.ts` now asserts hero purchases instead of piloting. E/R keys and HUD slots still exist on the client but do nothing.
+
+### U1 — Unit movement core + tooling (2026-12-03)
+
+Spec `docs/UNIT_CONTROL_v1_2.md` §2, §9, §10. Baseline vs after table, deviations and the RNG audit: DECISIONS "U1 unit movement core + tooling".
+
+- **Tooling:** `pnpm sim:scenario <S1..S14|all> [--seed] [--ascii] [--json] [--replay] [--map]`; scenario runner with replay log, invariants (`blockedCell`, `overlap`, `noProgress`) and ASCII snapshots in `packages/sim/src/scenarios/`.
+- **Movement:** goal-cell flow fields (cache, `nav.version`, budgeted lazy build), group order with hex slots, approx targets, group speed, steering/physics per size class (`balance/movement.ts`), pushing/mass/priority, lane push, stuck ladder with `order_result` events.
+- **Scenarios:** S1–S6, S10, S14 pass on seed 1 (`scenarios.test.ts`).
+- **Determinism / RNG audit:** no `Math.random`/`Date.now` in sim or shared (test); Hard DEF raid uses the seeded bot RNG.
+- **Debug overlay (D1):** `F3` or `?debug=units`, local matches only. Not tested in a browser here — manual check needed.
+- **Known issues:** S14 leaves 3 `blocked` units in the final cluster; wave-internal moves still use A* until U2-6; the M6 `approx` point is not yet sent over the protocol (U2-2).

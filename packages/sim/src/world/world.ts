@@ -18,6 +18,7 @@ import { newReveal, type RevealState } from '../fog/reveal';
 import { newTunnel, type TunnelState } from '../tunnel/tunnel';
 import { newWaves, type WavesState } from '../waves/waves';
 import { FlowField } from '../nav/flowfield';
+import { GoalFields, NavQueries, type BlockedEntry, type MoveStats } from '../nav/goalFields';
 import { NavGrid } from '../nav/grid';
 import { createStructure } from '../structures/structures';
 import { spawnStartBuildings } from '../economy/tech';
@@ -55,6 +56,12 @@ export interface World {
   nav: NavGrid;
   /** FF_ATT_CORE (TECH_PLAN §5.3). */
   ffAttCore: FlowField;
+  /** Goal-cell flow fields and nav queries for unit orders (UNIT_CONTROL v1.2 M1). */
+  goalFields: GoalFields;
+  navq: NavQueries;
+  moveStats: MoveStats;
+  /** Last `blocked` movement results, newest last (max 20; debug overlay). */
+  blockedLog: BlockedEntry[];
   ffLastTick: number;
   coreId: EntityId;
   coreDestroyed: boolean;
@@ -91,6 +98,8 @@ export function createWorld(cfg: WorldConfig): World {
   const map = getBuiltMap(cfg.mapId ?? 'blackforest');
   const entities = new Map<EntityId, Entity>();
   const nav = new NavGrid(map, entities);
+  const navq = new NavQueries(nav);
+  const goalFields = new GoalFields(nav, navq);
   const world: World = {
     tick: cfg.startTick ?? 0,
     phase: cfg.phase ?? 'BATTLE',
@@ -101,6 +110,10 @@ export function createWorld(cfg: WorldConfig): World {
     entities,
     nav,
     ffAttCore: new FlowField(nav, 'ATT'),
+    goalFields,
+    navq,
+    moveStats: goalFields.stats,
+    blockedLog: [],
     ffLastTick: -Infinity,
     coreId: 0 as EntityId,
     coreDestroyed: false,

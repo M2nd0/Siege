@@ -1,0 +1,89 @@
+import type { SizeClass } from '../entityTypes';
+
+/** Per-size-class movement physics (UNIT_CONTROL v1.2 §1). */
+export interface MovePhysics {
+  /** m/s² while speeding up. */
+  accel: number;
+  /** m/s² while slowing down (also used to brake before the goal). */
+  decel: number;
+  /** Max turn speed (rad/s). */
+  turnRate: number;
+  /** Heavier units push lighter ones (≈ radius², infantry = 1). */
+  mass: number;
+  /** A moving unit pushes idle units of lower-or-equal priority. */
+  pushPriority: number;
+}
+
+/**
+ * Unit movement tuning (UNIT_CONTROL v1.2 §2). Starting defaults; every number of the
+ * goal-field movement, steering, pushing, spreading and stuck handling lives here.
+ */
+export const MOVEMENT = {
+  physics: {
+    infantry: { accel: 30, decel: 45, turnRate: 12, mass: 1, pushPriority: 1 },
+    troll: { accel: 14, decel: 24, turnRate: 6, mass: 7, pushPriority: 3 },
+    ram: { accel: 8, decel: 14, turnRate: 3, mass: 13, pushPriority: 4 },
+    catapult: { accel: 8, decel: 14, turnRate: 3, mass: 16, pushPriority: 4 },
+    siegeTower: { accel: 5, decel: 10, turnRate: 2, mass: 31, pushPriority: 5 },
+    hero: { accel: 30, decel: 45, turnRate: 12, mass: 2, pushPriority: 2 },
+  } satisfies Record<SizeClass, MovePhysics>,
+
+  /** M1: cells the goal-field builder may expand per tick (all fields together). */
+  pathBudgetCells: 30000,
+  /** Goal fields kept in the cache (least recently used are dropped). */
+  fieldCacheMax: 24,
+  /** A field that was not read for this many ticks is not rebuilt after a passability change. */
+  fieldIdleTicks: 400,
+  /** M1: ticks a unit without a field yet keeps heading straight for its goal before it waits. */
+  noFieldStraightTicks: 10,
+  /** M9: a changed passability version restarts field builds at most this often (ticks). */
+  rebuildMinTicks: 3,
+  /** M2: cells followed along the field when looking for the farthest visible aim point. */
+  lookaheadCells: 5,
+  /** M2: sampling step (m) of the line-of-sight test between unit and aim point. */
+  losStep: 0.5,
+
+  /** M5: distance (m) to the slot below which a unit leaves the field and walks straight. */
+  slotDirectDist: 5,
+  /** A unit is at its slot when closer than this (m). */
+  arriveDist: 0.6,
+  /** M5: slot hex spacing = 2 × the largest radius of the group × this. */
+  slotSpacing: 1.2,
+  /** M5: hex rings searched for slots and for a free spot on arrival. */
+  slotMaxRings: 14,
+  /** M5: radius (m) of the free-spot search when the slot is taken. */
+  freeSpotRadius: 6,
+  /** M8: a unit stalled this close (m) to its slot ends its order as done, not blocked. */
+  closeEnoughDist: 2.5,
+  /** A taken slot counts when a stopped unit is closer than this × the radii sum. */
+  slotTakenFactor: 0.9,
+
+  /** M2: braking look-ahead for the unit in front (gap in metres beyond touching). */
+  followGap: 1.2,
+  /** M10: oncoming units within this distance (beyond touching) are steered around. */
+  avoidReach: 3,
+  /** M10: weight of the lateral steering away from oncoming units. */
+  avoidStrength: 2.5,
+  /** M10: sideways bias (0 = none) of the collision push between friendly units walking against each other. */
+  lanePush: 1,
+
+  /** M4: share of a push taken by the idle unit (0.5 = symmetric), growing with mover mass. */
+  pushIdleBase: 0.5,
+  pushIdleMassBonus: 0.4,
+
+  /** M8: progress is checked every this many ticks (0.5 s). */
+  stuckWindowTicks: 10,
+  /** M8: moved distance below this × expected distance is "no progress". */
+  stuckMinProgress: 0.25,
+  /** M8: failed windows before the sidestep (1.5 s), the temporary-obstacle re-path (2 s) and giving up (2.5 s + one window = 3 s at most). */
+  stuckSidestepAt: 3,
+  stuckAvoidAt: 4,
+  stuckBlockedAt: 5,
+  /** M8: a unit queued behind a walking unit only needs this share of the normal progress. */
+  queueProgressFactor: 0.3,
+  /** M8: sidestep duration and temporary-obstacle duration (ticks). */
+  sidestepTicks: 10,
+  avoidTicks: 40,
+  /** A unit following a moving unit closer than this (m) is queued, not stuck. */
+  queueFollowDist: 2.5,
+} as const;

@@ -25,6 +25,7 @@ import {
 import { cancelRepair, startRebuild, startRepair } from '../structures/repair';
 import { isStructureTargetable } from '../structures/structures';
 import { buyGuards, callReinforcements } from '../units/guards';
+import { orderGroupMove } from '../units/groupOrder';
 import { orderAttackTarget, orderHold, orderMove, orderStop } from '../units/orders';
 import {
   assignOrderTask,
@@ -101,14 +102,19 @@ function applyOrder(
     const p = cmd.point;
     if (!isPoint(p) || p.x < 0 || p.z < 0 || p.x >= N || p.z >= N) return reject('point');
     const layer = cmd.layer === 1 ? 1 : 0;
-    for (const u of units) {
-      if (orderMove(world, u, p.x, p.z, layer, cmd.kind === 'attackMove')) {
-        u.combat.forced = false;
-        detachFromWave(world, u);
-        if (side === 'ATT' && layer === 0) assignOrderTask(world, u, p);
-        else clearOrderTask(u);
-        n++;
-      }
+    let ordered: readonly UnitEntity[];
+    if (layer === 0) {
+      // One shared goal-cell flow field, a slot per unit, group speed (UNIT_CONTROL v1.2).
+      ordered = orderGroupMove(world, units, p.x, p.z, { engage: cmd.kind === 'attackMove' }).ordered;
+    } else {
+      ordered = units.filter((u) => orderMove(world, u, p.x, p.z, layer, cmd.kind === 'attackMove'));
+    }
+    for (const u of ordered) {
+      u.combat.forced = false;
+      detachFromWave(world, u);
+      if (side === 'ATT' && layer === 0) assignOrderTask(world, u, p);
+      else clearOrderTask(u);
+      n++;
     }
     if (side === 'ATT') formOrderGroup(world, units);
     return n > 0 ? { ok: true } : reject('no_path');

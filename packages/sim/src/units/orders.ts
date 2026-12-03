@@ -12,6 +12,8 @@ import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 
 function resetMove(u: UnitEntity): void {
+  u.move.goal = null;
+  u.move.approx = false;
   u.move.path = null;
   u.move.pathIdx = 0;
   u.move.route = null;

@@ -23,8 +23,11 @@ import {
   createMatch,
   filterEventsFor,
   getCore,
+  blockedCellsRle,
+  buildUnitDebug,
   type Match,
   type SimEvent,
+  type UnitDebugFrame,
 } from '@siege/sim';
 import type { LocalParams } from './params';
 
@@ -36,8 +39,13 @@ export interface WorkerInit {
 /** Tutorial control (not part of the game protocol): pause/resume and the test-only round win. */
 export interface WorkerCtl {
   type: 'ctl';
-  op: 'pause' | 'resume' | 'winRound';
+  op: 'pause' | 'resume' | 'winRound' | 'debugOn' | 'debugOff';
 }
+
+/** Debug overlay data (UNIT_CONTROL v1.2 D1), plain objects next to the msgpack protocol. */
+export type WorkerDebugMsg =
+  | { type: 'debug'; frame: UnitDebugFrame }
+  | { type: 'debugNav'; version: number; rle: number[]; size: number };
 
 interface WorkerScope {
   postMessage(msg: unknown, transfer?: Transferable[]): void;
@@ -55,6 +63,8 @@ let timer: ReturnType<typeof setInterval> | null = null;
 let paused = false;
 let tutorialOn = false;
 let lastRound = 0;
+let debugOn = false;
+let debugNavVersion = -1;
 
 /** Tutorial rules per round (§12.4): round 1 the bot core is weak, round 2 the battle is short. */
 function tutorialRound(m: Match): void {
@@ -71,9 +81,29 @@ function post(msg: ServerMsg<SimEvent>): void {
   scope.postMessage(bytes, [bytes.buffer as ArrayBuffer]);
 }
 
+/** Debug overlay: the real unit state every 2nd tick, the blocked-cell mask when it changes. */
+function postDebug(m: Match): void {
+  const w = m.world;
+  if (w.nav.version !== debugNavVersion) {
+    debugNavVersion = w.nav.version;
+    const msg: WorkerDebugMsg = {
+      type: 'debugNav',
+      version: debugNavVersion,
+      rle: blockedCellsRle(w),
+      size: w.nav.size,
+    };
+    scope.postMessage(msg);
+  }
+  if (w.tick % 2 === 0) {
+    const msg: WorkerDebugMsg = { type: 'debug', frame: buildUnitDebug(w) };
+    scope.postMessage(msg);
+  }
+}
+
 function tick(m: Match): void {
   if (ended || paused) return;
   m.step();
+  if (debugOn) postDebug(m);
   if (match && tutorialOn && m.round !== lastRound) {
     lastRound = m.round;
     tutorialRound(m);
@@ -185,9 +215,15 @@ function onClientMsg(bytes: Uint8Array): void {
 scope.onmessage = (ev) => {
   const d = ev.data;
   if (d instanceof Uint8Array) onClientMsg(d);
-  else if (d.type === 'init') start(d.params);
-  else if (d.type === 'ctl') {
-    if (d.op === 'pause') paused = true;
+  else if (d.type === 'init') {
+    debugOn = d.params.debug;
+    start(d.params);
+  } else if (d.type === 'ctl') {
+    if (d.op === 'debugOn') {
+      debugOn = true;
+      debugNavVersion = -1;
+    } else if (d.op === 'debugOff') debugOn = false;
+    else if (d.op === 'pause') paused = true;
     else if (d.op === 'resume') paused = false;
     else if (match) {
       // Test hook: the bot gives up the round, the player wins it.

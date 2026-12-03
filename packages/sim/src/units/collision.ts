@@ -1,3 +1,15 @@
+import { MOVEMENT, UNIT_STATS as UNIT_STATS_LIVE, type MovePhysics } from '@siege/shared';
+
+const UNIT_STATS = UNIT_STATS_LIVE;
+const MOVEMENT_PHYSICS = MOVEMENT.physics;
+const PUSH_BASE = MOVEMENT.pushIdleBase;
+const PUSH_BONUS = MOVEMENT.pushIdleMassBonus;
+/** Overlaps below this (m) count as settled: relaxation stops early. */
+const SETTLED_OVERLAP = 0.01;
+/** A mover this many times heavier than the unit it pushes is not stopped by walls behind it. */
+const HEAVY_RATIO = 4;
+/** Sideways bias of the push between friendly units walking against each other (M10). */
+const LANE_PUSH = MOVEMENT.lanePush;
 import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 
@@ -49,14 +61,61 @@ export function resolveStatic(world: World, u: UnitEntity): void {
   u.pos.z = z < r ? r : z > N - r ? N - r : z;
 }
 
-/** One pass of pairwise circle separation using the spatial hash (mass ∝ radius²). */
-export function separate(world: World): void {
+const MOVING_MODES = new Set(['goal', 'path', 'route', 'flow']);
+
+/** A unit that is walking (not just standing in a movement mode while blocked). */
+function isMover(u: UnitEntity): boolean {
+  return MOVING_MODES.has(u.move.mode) && u.vel.x * u.vel.x + u.vel.z * u.vel.z > 0.09;
+}
+
+/**
+ * 1 = hold position, 2 = attacking, 0 = free. Neither is pushed (M4). A wave unit that waits
+ * in `hold` is the wave controller pausing it, not the player's Hold Position stance.
+ */
+function immovableKind(u: UnitEntity): number {
+  if (u.move.mode === 'hold' && u.waveId === 0) return 1;
+  if (u.combat.windupEndTick >= 0) return 2;
+  return u.combat.targetId !== 0 && u.vel.x === 0 && u.vel.z === 0 ? 2 : 0;
+}
+
+/** M4: pushed units never end up inside walls or off the grid. */
+function canStand(world: World, u: UnitEntity, x: number, z: number): boolean {
+  const nav = world.nav;
+  const r = u.radius * 0.9;
+  const probe = (px: number, pz: number): boolean =>
+    px >= 0 && pz >= 0 && px < nav.size && pz < nav.size && nav.isOpen(nav.nodeAt(u.layer, px, pz), u.side);
+  return probe(x, z) && probe(x + r, z) && probe(x - r, z) && probe(x, z + r) && probe(x, z - r);
+}
+
+/**
+ * One pass of pairwise circle separation using the spatial hash (M3, M4). Equal units share a
+ * push by mass; a walking unit pushes idle units of lower or equal push priority out of its way
+ * (they take most of the push and then stay put); hold-position and attacking units are never
+ * pushed; a pushed unit is not moved into a wall.
+ */
+export function separate(world: World): number {
   const units = world.units;
   const grid = world.grid;
-  for (let i = 0; i < units.length; i++) {
+  const n = units.length;
+  const phys: MovePhysics[] = new Array(n);
+  const mover = new Uint8Array(n);
+  const fixed = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const u = units[i]!;
+    phys[i] = MOVEMENT_PHYSICS[UNIT_STATS[u.type].size];
+    mover[i] = isMover(u) ? 1 : 0;
+    fixed[i] = immovableKind(u);
+  }
+  let applied = 0;
+  let maxR = 0;
+  for (let i = 0; i < n; i++) if (units[i]!.radius > maxR) maxR = units[i]!.radius;
+  for (let i = 0; i < n; i++) {
     const a = units[i]!;
     if (!a.alive || a.move.link) continue;
-    grid.query(a.pos.x, a.pos.z, a.radius + 3.5, (j, b) => {
+    const pa = phys[i]!;
+    const aMoves = mover[i] === 1;
+    const aKind = fixed[i]!;
+    grid.query(a.pos.x, a.pos.z, a.radius + maxR, (j, b) => {
       if (j <= i || !b.alive || b.move.link || b.layer !== a.layer) return;
       const minD = a.radius + b.radius;
       let dx = a.pos.x - b.pos.x;
@@ -71,15 +130,74 @@ export function separate(world: World): void {
       }
       const d = Math.sqrt(d2);
       const overlap = minD - d;
-      const ma = a.radius * a.radius;
-      const mb = b.radius * b.radius;
-      const wa = mb / (ma + mb);
-      const nx = dx / d;
-      const nz = dz / d;
-      a.pos.x += nx * overlap * wa;
-      a.pos.z += nz * overlap * wa;
-      b.pos.x -= nx * overlap * (1 - wa);
-      b.pos.z -= nz * overlap * (1 - wa);
+      const pb = phys[j]!;
+      const bMoves = mover[j] === 1;
+      // Attacking units hold their ground against equals, but a unit 4x heavier (tower, ram)
+      // still shoves them: its own attackers must not wall it in. Hold position never yields.
+      const aFixed = aKind === 1 || (aKind === 2 && pb.mass < HEAVY_RATIO * pa.mass);
+      const bFixed = fixed[j] === 1 || (fixed[j] === 2 && pa.mass < HEAVY_RATIO * pb.mass);
+      // Share of the overlap that `a` moves; `b` moves the rest.
+      let wa = pb.mass / (pa.mass + pb.mass);
+      if (aFixed !== bFixed) wa = aFixed ? 0 : 1;
+      else if (!aFixed) {
+        if (aMoves && !bMoves && pb.pushPriority <= pa.pushPriority) {
+          wa = 1 - (PUSH_BASE + (PUSH_BONUS * pa.mass) / (pa.mass + pb.mass));
+        } else if (bMoves && !aMoves && pa.pushPriority <= pb.pushPriority) {
+          wa = PUSH_BASE + (PUSH_BONUS * pb.mass) / (pa.mass + pb.mass);
+        }
+      }
+      let nx = dx / d;
+      let nz = dz / d;
+      let bx = nx;
+      let bz = nz;
+      if (aMoves && bMoves && a.side === b.side) {
+        // Friendly units walking against each other pass on their right-hand sides (lanes)
+        // instead of locking head-on (M10).
+        const va = Math.hypot(a.vel.x, a.vel.z);
+        const vb = Math.hypot(b.vel.x, b.vel.z);
+        if (a.vel.x * b.vel.x + a.vel.z * b.vel.z < -0.3 * va * vb) {
+          let ax = nx + (a.vel.z / va) * LANE_PUSH;
+          let az = nz - (a.vel.x / va) * LANE_PUSH;
+          const al = Math.hypot(ax, az);
+          ax /= al;
+          az /= al;
+          let cx = nx - (b.vel.z / vb) * LANE_PUSH;
+          let cz = nz + (b.vel.x / vb) * LANE_PUSH;
+          const cl = Math.hypot(cx, cz);
+          cx /= cl;
+          cz /= cl;
+          nx = ax;
+          nz = az;
+          bx = cx;
+          bz = cz;
+        }
+      }
+      let moveA = overlap * wa;
+      let moveB = overlap * (1 - wa);
+      // The pushed unit must not be shoved into a wall: the pusher takes that share instead.
+      // Much heavier movers (towers, rams, trolls) squeeze past a unit that has no room left
+      // (it is pushed out of the wall again by the static pass) instead of being stopped by it.
+      if (
+        moveA > 0 &&
+        pb.mass < HEAVY_RATIO * pa.mass &&
+        !canStand(world, a, a.pos.x + nx * moveA, a.pos.z + nz * moveA)
+      ) {
+        moveB += moveA;
+        moveA = 0;
+      }
+      if (
+        moveB > 0 &&
+        pa.mass < HEAVY_RATIO * pb.mass &&
+        !canStand(world, b, b.pos.x - bx * moveB, b.pos.z - bz * moveB)
+      ) {
+        moveA += moveB;
+        moveB = 0;
+      }
+      a.pos.x += nx * moveA;
+      a.pos.z += nz * moveA;
+      b.pos.x -= bx * moveB;
+      b.pos.z -= bz * moveB;
+      if (overlap > SETTLED_OVERLAP) applied++;
     });
   }
   // Heroes push friendly units aside and are not moved by them. Enemy units are obstacles for
@@ -104,4 +222,5 @@ export function separate(world: World): void {
       u.pos.z = h.pos.z + (dz / d) * minD;
     });
   }
+  return applied;
 }

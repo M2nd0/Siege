@@ -140,7 +140,7 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   const a = u.attack!;
   const aggro = aggroRange(u);
   // Plain move orders do not auto-engage on the way (only the obstruction).
-  const autoEngage = !(u.move.mode === 'path' && !u.move.engage);
+  const autoEngage = !((u.move.mode === 'path' || u.move.mode === 'goal') && !u.move.engage);
   let best: Target | null = null;
   let bestD = Infinity;
   let bestRank = Infinity;

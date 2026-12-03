@@ -24,6 +24,8 @@ export interface LocalParams {
   equipped: EquippedPair | null;
   /** Scripted tutorial match (`?tutorial=1`, TECH_PLAN §12.4). */
   tutorial: boolean;
+  /** `?debug=units`: the unit debug overlay (UNIT_CONTROL v1.2 D1) is on from the start. */
+  debug: boolean;
 }
 
 const LEVELS: readonly BotDifficulty[] = ['easy', 'medium', 'hard'];
@@ -70,6 +72,7 @@ export function parseLocalParams(search: string): LocalParams {
       ? (q.get('hero') as HeroClass)
       : null,
     tutorial: q.get('tutorial') === '1',
+    debug: q.get('debug') === 'units',
     equipped:
       q.has('eq0') || q.has('eq1')
         ? [equippedParam(q.get('eq0')), equippedParam(q.get('eq1'))]

@@ -6,6 +6,7 @@ import { hasStatus, statusA } from '../combat/status';
 import { inAttackRange, isValidTarget, targetPoint } from '../combat/targeting';
 import { TICK_DT } from '../time';
 import { resolveStatic, separate } from './collision';
+import { smoothVelocity, steerGoal } from './goalMove';
 
 interface V {
   x: number;
@@ -207,11 +208,12 @@ function desiredVelocity(world: World, u: UnitEntity): V {
   if (isValidTarget(world, u, tgt)) {
     if (inAttackRange(u, tgt)) return ZERO;
     // A structure far away is reached along the A* path, not by direct steering.
+    const walking = m.mode === 'path' || m.mode === 'goal';
     const chase =
       m.mode !== 'hold' &&
       m.mode !== 'arrived' &&
-      (m.mode !== 'path' || m.engage || u.combat.forced) &&
-      !(m.mode === 'path' && tgt.kind === 'Structure') &&
+      (!walking || m.engage || u.combat.forced) &&
+      !(walking && tgt.kind === 'Structure') &&
       tid !== m.obstructionId;
     if (chase) {
       const p = targetPoint(u, tgt);
@@ -226,6 +228,8 @@ function desiredVelocity(world: World, u: UnitEntity): V {
       return steerFlow(world, u, speed);
     case 'path':
       return steerPath(world, u, speed);
+    case 'goal':
+      return steerGoal(world, u, speed);
     default:
       return ZERO;
   }
@@ -239,6 +243,7 @@ function desiredVelocity(world: World, u: UnitEntity): V {
 export function updateMovement(world: World): void {
   const now = world.tick;
   const units = world.units;
+  world.goalFields.step(now);
   for (const u of units) {
     if (!u.alive) continue;
     if (u.move.link) {
@@ -247,20 +252,28 @@ export function updateMovement(world: World): void {
       continue;
     }
     let v: V;
+    let stunned = false;
     if (u.knock && now < u.knock.untilTick) {
       v = { x: u.knock.vx, z: u.knock.vz };
     } else {
       u.knock = null;
-      v = hasStatus(u.statuses, 'stun', now) ? ZERO : desiredVelocity(world, u);
+      if (hasStatus(u.statuses, 'stun', now)) {
+        v = ZERO;
+        stunned = true;
+      } else v = desiredVelocity(world, u);
+    }
+    if (u.move.mode === 'goal' && !stunned && !(u.knock && now < u.knock.untilTick)) {
+      v = smoothVelocity(u, v);
     }
     u.vel = { x: v.x, z: v.z };
     u.pos.x += v.x * TICK_DT;
     u.pos.z += v.z * TICK_DT;
-    if (v.x !== 0 || v.z !== 0) u.rot = yawOf(v);
+    if ((v.x !== 0 || v.z !== 0) && u.move.mode !== 'goal') u.rot = yawOf(v);
   }
   for (let it = 0; it < NAV.separationIterations; it++) {
-    separate(world);
+    const applied = separate(world);
     for (const u of units) if (u.alive && !u.move.link) resolveStatic(world, u);
+    if (applied === 0) break;
   }
   const nav = world.nav;
   for (const u of units) {

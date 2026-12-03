@@ -347,6 +347,11 @@ export class GameClient {
     this.tutorial?.feed(e);
   }
 
+  /** The local source when it can feed the unit debug overlay (practice/bot matches only). */
+  debugSource(): LocalSimSource | null {
+    return this.source instanceof LocalSimSource ? this.source : null;
+  }
+
   /** Eases the camera to a map point (minimap click, group double-tap, wave focus). */
   focus(x: number, z: number): void {
     this.goal = { x, z };

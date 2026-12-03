@@ -98,7 +98,7 @@ export function removeOwnedLinks(world: World, ownerId: number): void {
     e.move.link = null;
     e.layer = 0;
     e.move.path = null;
-    if (e.move.mode === 'path') e.move.mode = 'idle';
+    if (e.move.mode === 'path' || e.move.mode === 'goal') e.move.mode = 'idle';
     applyDamage(
       world,
       e,

@@ -18,6 +18,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "sim:match": "tsx tools/sim-match.ts",
     "sim:balance": "tsx tools/sim-balance.ts",
+    "sim:scenario": "tsx tools/sim-scenario.ts",
     "deploy": "pnpm build && pnpm --filter @siege/server run deploy",
     "assets:generate": "tsx tools/assets/generate.ts",
     "assets:build": "tsx tools/assets/build.ts",

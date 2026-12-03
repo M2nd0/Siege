@@ -75,7 +75,7 @@ export interface CombatState {
  * Movement modes. `arrived`: a wave unit reached the end of its route and waits for the wave
  * controller (TECH_PLAN §5.7) to give it the next leg.
  */
-export type MoveMode = 'idle' | 'route' | 'flow' | 'path' | 'hold' | 'arrived';
+export type MoveMode = 'idle' | 'route' | 'flow' | 'path' | 'goal' | 'hold' | 'arrived';
 
 export interface LinkTravel {
   linkId: number;
@@ -86,8 +86,49 @@ export interface LinkTravel {
   toLayer: Layer;
 }
 
+/** Goal-field move order of one unit (UNIT_CONTROL v1.2 M1, M5). */
+export interface GoalOrder {
+  /** Goal cell of the shared field (ground layer node = cell index). */
+  cell: number;
+  /** The unit's own slot around the goal. */
+  sx: number;
+  sz: number;
+  /** Group speed cap (m/s, before terrain multipliers); 0 = none. */
+  speedCap: number;
+  /** Tick the order was given. */
+  startTick: number;
+  /** Tick the unit started waiting for its field, -1 = not waiting. */
+  waitSince: number;
+  /** Times the slot was moved because a stopped unit stood on it (M5). */
+  relocs: number;
+  /** Cached aim point along the field and the tick it was computed (refreshed every 2nd tick). */
+  ax: number;
+  az: number;
+  aimTick: number;
+}
+
+/** Stuck-ladder state (M8). */
+export interface Progress {
+  x: number;
+  z: number;
+  tick: number;
+  /** Consecutive windows without progress. */
+  fails: number;
+  /** Sidestep: direction (-1 left, +1 right) and end tick. */
+  side: number;
+  sideUntil: number;
+  /** Temporary-obstacle avoidance end tick. */
+  avoidUntil: number;
+}
+
 export interface MoveState {
   mode: MoveMode;
+  goal: GoalOrder | null;
+  /** Tick the last order ended `blocked` (debug overlay), -1e9 = never. */
+  lastBlockedTick: number;
+  /** The ordered point was not reachable and was moved to the nearest reachable one (M6). */
+  approx: boolean;
+  prog: Progress;
   route: RouteId | null;
   waypoint: number;
   /** Signed perpendicular offset from the route polyline (m). */

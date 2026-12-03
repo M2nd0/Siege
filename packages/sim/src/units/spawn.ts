@@ -73,6 +73,10 @@ export function spawnUnit(
     },
     move: {
       mode: 'idle',
+      goal: null,
+      lastBlockedTick: -1e9,
+      approx: false,
+      prog: { x: 0, z: 0, tick: 0, fails: 0, side: 1, sideUntil: 0, avoidUntil: 0 },
       route: null,
       waypoint: 0,
       lateral: 0,

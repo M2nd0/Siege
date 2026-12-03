@@ -4,6 +4,7 @@ import { LocalSimSource } from '../local/LocalSimSource';
 import { parseLocalParams } from '../local/params';
 import { GameCtx } from '../ui/context';
 import { Hud } from '../ui/Hud';
+import { UnitDebug } from '../ui/UnitDebug';
 import { simulatesOpponent } from '../ui/ErrorScreens';
 
 /** Local match against the bot (`?dev=local`, TECH_PLAN §11.2) with the commander HUD. */
@@ -34,6 +35,7 @@ export function GameView() {
       {client && !client.shot && (
         <GameCtx.Provider value={client}>
           <Hud />
+          <UnitDebug />
         </GameCtx.Provider>
       )}
     </>
