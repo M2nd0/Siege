@@ -32,10 +32,11 @@ describe('unit id ranges (UNIT_CONTROL v1.2 O8)', () => {
       unitIds,
       point: { x: 100.5, z: 80 },
       queue: true,
+      formation: { p0: { x: 90, z: 80 }, p1: { x: 110, z: 80 }, preset: 'column', keep: true },
     };
     const m = decodeMsg(encodeMsg([MsgType.cmd, { cid: 1, command: cmd }]));
     expect(m).toEqual([MsgType.cmd, { cid: 1, command: cmd }]);
-    expect(PROTOCOL_VERSION).toBe(5);
+    expect(PROTOCOL_VERSION).toBe(6);
   });
 
   it('command results carry orderId and approx', () => {
