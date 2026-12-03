@@ -416,3 +416,19 @@ Spec: `docs/UNIT_CONTROL_v1_2.md` §2, §9, §10 (U1). It wins over TECH_PLAN/CH
 Winner is still P1 (DEF) by time. Blocked counts are higher because every unit now reports each order separately (per-unit events, not per-group) and the DEF side has no change in behaviour but a bigger army alive at the gate. Not tuned (known issue in PROGRESS). `sim:balance` not run.
 
 - **Bot breach fix (found by `difficultyHardAtt.test`, 38/50 before).** Fight orders do not go through walls (Move/Fight treat structures as impassable), so after the outer gate fell the army stood at the keep wall. The micro breach assault now also sends non-ram infantry in the court at `map_inner_gate` / `map_inner_wall`, and a route that ends at the core queues an Attack on the core. Seeds 1001/1012/1041 went from timeout to core kills.
+
+## 2026-12-03 U3 prelude: blocked-order diagnosis
+
+`order_result` events (and `MoveState.blockCause`) now carry a `cause` for `blocked`: `unreachable` (no route / `startHead` failed / `reresolve` found nothing), `gate` (stuck ladder within 6 m of a live gate), `wall` (a non-walkable cell in the 3×3 around the unit: walls, towers, the core), `crowd` (other units within radius+2.5 m), `other`. `sim:match` prints the table and the top blocked spots (4 m buckets).
+
+`pnpm sim:match --att=hard --def=hard --seed=42 --rounds=1` (176 blocked, same run as U2):
+
+| side / kind  | wall | crowd | gate | other | unreachable |
+| ------------ | ---- | ----- | ---- | ----- | ----------- |
+| ATT / fight  | 9    | 52    | 3    | 1     | 0           |
+| DEF / fight  | 88   | 15    | 8    | 0     | 0           |
+| **total**    | 97   | 67    | 11   | 1     | 0           |
+
+Top spots: DEF `wall` at (116,128) ×36, (112,132) ×17, (116,124) ×15 — these are around the core (112,128, r 2): guards sent by `guardOrder` (Fight to a threat/defence point) press against the core footprint and are ended by the M8 ladder. ATT `crowd` at (172,132–136) ×34 — the army queued at the outer gate. No `unreachable` and no `other` worth fixing.
+
+Verdict: no clear single movement/order bug found inside the time box. The DEF cluster is a guard crowd squeezed against the core (steering around a large blocked footprint in a dense crowd), the ATT cluster is the intended gate queue (M10) being cut off by the 3 s ladder. Not changed; both are tuning of the ladder/steering (`balance/movement.ts` `stuck*`) or bot rally points (balance), recorded as known issues rather than fixed here.

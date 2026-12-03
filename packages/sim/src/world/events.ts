@@ -8,6 +8,7 @@ import type {
   Side,
   UnitType,
 } from '@siege/shared';
+import type { BlockCause } from './entities';
 
 /** Hero attacks and abilities named in `hero_ability` events (TECH_PLAN §7.2). */
 export type HeroAbilityId =
@@ -101,6 +102,8 @@ export type SimEvent =
       id: EntityId;
       side: Side;
       result: OrderResult;
+      /** Only for `blocked`: why (diagnosis). */
+      cause?: BlockCause;
       /** Id and kind of the order that ended (0 / 'move' for a bare scenario move). */
       orderId: number;
       kind: 'move' | 'fight' | 'attack' | 'patrol' | 'guard';

@@ -77,6 +77,7 @@ export function spawnUnit(
       mode: 'idle',
       goal: null,
       ended: null,
+      blockCause: 'other',
       lastBlockedTick: -1e9,
       approx: false,
       prog: { x: 0, z: 0, tick: 0, fails: 0, side: 1, sideUntil: 0, avoidUntil: 0 },

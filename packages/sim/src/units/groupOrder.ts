@@ -30,7 +30,7 @@ function resetGoalMove(u: UnitEntity): void {
 }
 
 /** Component label of the open cell at (x, z) or of the nearest open cell within 3 m. */
-function labelNear(
+export function labelNear(
   world: World,
   side: Side,
   x: number,
@@ -63,7 +63,13 @@ function labelNear(
 }
 
 /** M6: the cell of component `label` nearest to (x, z); ties go to the lowest cell index. */
-function nearestInComponent(world: World, side: Side, label: number, x: number, z: number): number {
+export function nearestInComponent(
+  world: World,
+  side: Side,
+  label: number,
+  x: number,
+  z: number,
+): number {
   const comps = world.navq.components(side);
   const N = world.nav.size;
   let best = -1;

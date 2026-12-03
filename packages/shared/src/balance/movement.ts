@@ -1,4 +1,4 @@
-import type { SizeClass } from '../entityTypes';
+import type { SizeClass, UnitType } from '../entityTypes';
 
 /** Per-size-class movement physics (UNIT_CONTROL v1.2 §1). */
 export interface MovePhysics {
@@ -112,4 +112,36 @@ export const ORDERS = {
   idRangeThreshold: 8,
   /** A unit whose last order ended `blocked` shows the Blocked state this long (ticks). */
   blockedShowTicks: 40,
+} as const;
+
+/** Formation roles (UNIT_CONTROL v1.2 §1 class tags), front to back: melee, ranged, siege/support. */
+export type UnitRole = 'melee' | 'ranged' | 'siege' | 'support';
+export const UNIT_ROLE: Record<UnitType, UnitRole> = {
+  swordsman: 'melee',
+  shieldbearer: 'melee',
+  ladderBearer: 'melee',
+  sapper: 'melee',
+  troll: 'melee',
+  footman: 'melee',
+  archer: 'ranged',
+  sniper: 'ranged',
+  crossbowman: 'ranged',
+  ram: 'siege',
+  catapult: 'siege',
+  siegeTower: 'siege',
+  priest: 'support',
+};
+
+/** Formations (UNIT_CONTROL v1.2 §4). */
+export const FORMATION = {
+  /** F1: a drag shorter than this (m) is a plain point order (the client decides; sim guard). */
+  minLine: 1,
+  /** F3: ranks behind the line when it is too short (rank spacing = slot spacing). */
+  maxRanks: 4,
+  /** F5 column: units abreast. */
+  columnWidth: 2,
+  /** Spacing (m) = 2 × the group's largest radius × this. */
+  spacing: 1.15,
+  /** F7: search radius (cells) for the nearest walkable spot of a blocked slot. */
+  snapRadius: 8,
 } as const;

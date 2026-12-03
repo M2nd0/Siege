@@ -33,6 +33,9 @@ const maxRounds = Number(arg('rounds', '0')) || undefined;
 /** U1: unit orders that ended `blocked` (stuck ladder, UNIT_CONTROL M8), by side. */
 const blocked = { ATT: 0, DEF: 0 };
 let orderDone = 0;
+const causes: Record<string, number> = {};
+const causeKinds: Record<string, number> = {};
+const spots: Record<string, number> = {};
 
 const t0 = performance.now();
 let battleTick = -1;
@@ -59,8 +62,15 @@ function onEvent(ev: SimEvent, m: Match): void {
       break;
     }
     case 'order_result':
-      if (ev.result === 'blocked') blocked[ev.side]++;
-      else orderDone++;
+      if (ev.result === 'blocked') {
+        blocked[ev.side]++;
+        const c = ev.cause ?? 'other';
+        causes[c] = (causes[c] ?? 0) + 1;
+        const k = `${ev.side}/${ev.kind}/${c}`;
+        causeKinds[k] = (causeKinds[k] ?? 0) + 1;
+        const sp = `${k} @${Math.round(ev.x / 4) * 4},${Math.round(ev.z / 4) * 4}`;
+        spots[sp] = (spots[sp] ?? 0) + 1;
+      } else orderDone++;
       break;
     case 'tunnel_open':
       console.log(`${time(m)} tunnel open`);
@@ -112,4 +122,14 @@ console.log(
 );
 console.log(
   `blocked/stuck orders: ${blocked.ATT + blocked.DEF} (ATT ${blocked.ATT}, DEF ${blocked.DEF}), orders done: ${orderDone}; rounds finished: ${res.rounds.length}${maxRounds ? ` of ${maxRounds}` : ''}, match phase ${res.match.phase}`,
+);
+
+console.log(`blocked by cause: ${JSON.stringify(causes)}`);
+console.log(`blocked by side/kind/cause: ${JSON.stringify(causeKinds)}`);
+console.log(
+  `top blocked spots: ${Object.entries(spots)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([k, v]) => `${k} x${v}`)
+    .join(' | ')}`,
 );

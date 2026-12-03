@@ -124,11 +124,16 @@ export interface Progress {
   avoidUntil: number;
 }
 
+/** Why a move order ended `blocked`: no route, wall/gate in the way, crowd, other. */
+export type BlockCause = 'unreachable' | 'wall' | 'gate' | 'crowd' | 'other';
+
 export interface MoveState {
   mode: MoveMode;
   goal: GoalOrder | null;
   /** How the last goal move ended; read and cleared by the order queue (O4). */
   ended: 'done' | 'blocked' | null;
+  /** Why the last goal move ended `blocked` (diagnosis, U3 prelude). */
+  blockCause: BlockCause;
   /** Tick the last order ended `blocked` (debug overlay), -1e9 = never. */
   lastBlockedTick: number;
   /** The ordered point was not reachable and was moved to the nearest reachable one (M6). */

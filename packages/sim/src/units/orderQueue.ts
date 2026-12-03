@@ -4,6 +4,7 @@ import {
   ORDERS,
   type EntityId,
   type FireStance,
+  type FormationSpec,
   type Layer,
   type MoveStance,
   type Vec2,
@@ -12,6 +13,7 @@ import { canEverAttack } from '../combat/targeting';
 import type { StructureEntity, UnitEntity, UnitOrder, UnitOrderKind } from '../world/entities';
 import { emit, type World } from '../world/world';
 import type { OrderResult } from '../world/events';
+import { planFormation } from './formation';
 import { planGroupMove, startGoalMove } from './groupOrder';
 import { orderMove } from './orders';
 
@@ -35,6 +37,8 @@ export interface IssueSpec {
   fullSpeed?: boolean;
   /** Patrol: corners after the first point. */
   points?: readonly Vec2[];
+  /** F1: Move / Fight to a dragged line (x, z = its midpoint). */
+  formation?: FormationSpec;
 }
 
 export interface IssueResult {
@@ -78,6 +82,7 @@ function report(world: World, u: UnitEntity, o: UnitOrder, result: OrderResult):
     id: u.id,
     side: u.side,
     result,
+    ...(result === 'blocked' ? { cause: u.move.blockCause } : {}),
     orderId: o.id,
     kind: o.kind,
     x: u.pos.x,
@@ -139,6 +144,7 @@ function startHead(world: World, u: UnitEntity): boolean {
         return plan !== null;
       } else if (!orderMove(world, u, o.x, o.z, o.layer, engage)) {
         m.ended = 'blocked';
+        m.blockCause = 'unreachable';
         m.mode = 'idle';
         return false;
       }
@@ -182,6 +188,7 @@ function startPatrolLeg(world: World, u: UnitEntity, o: UnitOrder): boolean {
   }
   if (!orderMove(world, u, c.x, c.z, 0, true)) {
     u.move.ended = 'blocked';
+    u.move.blockCause = 'unreachable';
     u.move.mode = 'idle';
     return false;
   }
@@ -216,7 +223,9 @@ export function issueOrder(
       // Wall-walk targets use the single-unit layer path (A* only for layer changes).
       for (const u of pool) made.set(u.id, newOrder(world, id, spec.kind, spec));
     } else {
-      const gp = planGroupMove(world, pool, spec.x!, spec.z!, { fullSpeed: spec.fullSpeed });
+      const gp = spec.formation
+        ? planFormation(world, pool, spec.formation, { fullSpeed: spec.fullSpeed })
+        : planGroupMove(world, pool, spec.x!, spec.z!, { fullSpeed: spec.fullSpeed });
       if (gp.approx) approx = gp.point;
       for (const u of pool) {
         const plan = gp.plans.get(u.id);
@@ -381,7 +390,10 @@ function finish(world: World, u: UnitEntity, result: OrderResult): void {
   report(world, u, o, result);
   u.move.ended = null;
   if (u.orders.length > 0) {
-    if (!startHead(world, u)) finish(world, u, 'blocked');
+    if (!startHead(world, u)) {
+      u.move.blockCause = 'unreachable';
+      finish(world, u, 'blocked');
+    }
     return;
   }
   // Queue empty: keep the unit where it is; an Attack falls back to idle auto-targeting.
@@ -404,7 +416,10 @@ export function updateOrders(world: World): void {
     }
     const o = u.orders[0]!;
     if (!o.started) {
-      if (!startHead(world, u)) finish(world, u, 'blocked');
+      if (!startHead(world, u)) {
+        u.move.blockCause = 'unreachable';
+        finish(world, u, 'blocked');
+      }
       continue;
     }
     const m = u.move;

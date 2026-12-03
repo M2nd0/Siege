@@ -3,7 +3,7 @@ import { MOVEMENT as MOVEMENT_LIVE, UNIT_STATS as UNIT_STATS_LIVE, yawOf } from 
 // Hoisted once: reading through the package re-export getter in hot loops is measurably slow.
 const MOVEMENT = MOVEMENT_LIVE;
 const UNIT_STATS = UNIT_STATS_LIVE;
-import type { UnitEntity } from '../world/entities';
+import type { BlockCause, UnitEntity } from '../world/entities';
 import { emit, type World } from '../world/world';
 import { GF_DX, GF_DZ, type GoalField } from '../nav/goalFields';
 import { TICK_DT } from '../time';
@@ -57,13 +57,19 @@ function cellFree(free: Uint8Array, N: number, x: number, z: number): boolean {
 }
 
 /** Ends the order (M8 `blocked`, arrival `done`) and tells the owner (O4). */
-export function endGoal(world: World, u: UnitEntity, result: 'done' | 'blocked'): void {
+export function endGoal(
+  world: World,
+  u: UnitEntity,
+  result: 'done' | 'blocked',
+  cause: BlockCause = 'other',
+): void {
   const m = u.move;
   m.mode = 'idle';
   m.goal = null;
   m.ended = result;
   m.prog.fails = 0;
   if (result === 'blocked') {
+    m.blockCause = cause;
     m.lastBlockedTick = world.tick;
     world.blockedLog.push({ tick: world.tick, id: u.id, x: u.pos.x, z: u.pos.z });
     if (world.blockedLog.length > 20) world.blockedLog.shift();
@@ -75,6 +81,7 @@ export function endGoal(world: World, u: UnitEntity, result: 'done' | 'blocked')
       id: u.id,
       side: u.side,
       result,
+      ...(result === 'blocked' ? { cause } : {}),
       orderId: 0,
       kind: 'move',
       x: u.pos.x,
@@ -238,7 +245,7 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
         return ZERO;
       }
       if (p.fails >= MOVEMENT.stuckBlockedAt) {
-        endGoal(world, u, 'blocked');
+        endGoal(world, u, 'blocked', stuckCause(world, u, free));
         return ZERO;
       }
       if (p.fails === MOVEMENT.stuckSidestepAt) {
@@ -395,6 +402,23 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
   return { x: dx * cap, z: dz * cap };
 }
 
+/** Diagnosis: what a stuck unit is pressed against (gate > wall cell > crowd > other). */
+function stuckCause(world: World, u: UnitEntity, free: Uint8Array): BlockCause {
+  const N = world.nav.size;
+  for (const e of world.entities.values()) {
+    if (e.kind !== 'Structure' || !e.gate || e.rubble) continue;
+    if (Math.hypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) < 6) return 'gate';
+  }
+  for (let dz = -1; dz <= 1; dz++)
+    for (let dx = -1; dx <= 1; dx++)
+      if (!cellFree(free, N, u.pos.x + dx, u.pos.z + dz)) return 'wall';
+  let n = 0;
+  world.grid.query(u.pos.x, u.pos.z, u.radius + 2.5, (_i, b) => {
+    if (b !== u && b.alive && b.layer === u.layer) n++;
+  });
+  return n > 0 ? 'crowd' : 'other';
+}
+
 /** M6/M9: the goal became unreachable for this unit: nearest reachable point, else blocked. */
 function reresolve(world: World, u: UnitEntity): V {
   const g = u.move.goal!;
@@ -405,7 +429,7 @@ function reresolve(world: World, u: UnitEntity): V {
   const uz = Math.floor(u.pos.z);
   const label = comps[uz * N + ux] ?? 0;
   if (label === 0) {
-    endGoal(world, u, 'blocked');
+    endGoal(world, u, 'blocked', 'unreachable');
     return ZERO;
   }
   let best = -1;
@@ -421,7 +445,7 @@ function reresolve(world: World, u: UnitEntity): V {
     }
   }
   if (best < 0 || best === g.cell) {
-    endGoal(world, u, 'blocked');
+    endGoal(world, u, 'blocked', 'unreachable');
     return ZERO;
   }
   g.cell = best;

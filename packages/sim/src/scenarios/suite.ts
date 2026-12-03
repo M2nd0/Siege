@@ -390,6 +390,145 @@ const S7: Scenario = {
   },
 };
 
+// ---------------------------------------------------------------- S9
+const S9_LINE = { p0: { x: 215, z: 160 }, p1: { x: 235, z: 160 } };
+let s9Melee: UnitEntity[] = [];
+let s9Ranged: UnitEntity[] = [];
+let s9Siege: UnitEntity[] = [];
+/** Position along the dragged line (left-right) of a unit. */
+const s9Lat = (x: number, z: number): number => x - S9_LINE.p0.x;
+/** Distance in front of the line (the front is north, -z, for a west→east drag). */
+const s9Front = (z: number): number => S9_LINE.p0.z - z;
+const S9: Scenario = {
+  id: 'S9',
+  title: 'Line drag, 20 mixed units, 20 m line',
+  maxSeconds: 60,
+  window: WIN,
+  criteria:
+    'every unit ≤ 1 m from its slot; melee in the front rank; > 90 % of unit pairs keep their left-right order',
+  setup(ctx) {
+    arena(ctx);
+    s9Melee = ctx.spawn(10, 205, 184, { cols: 10, spacing: 1.4 });
+    s9Ranged = ctx.spawn(6, 205, 188, { cols: 6, spacing: 1.4, type: 'archer' });
+    s9Siege = ctx.spawn(4, 205, 193, { cols: 4, spacing: 2.4, type: 'catapult' });
+    const all = [...s9Melee, ...s9Ranged, ...s9Siege];
+    const lat: Record<number, number> = {};
+    for (const u of all) lat[u.id] = s9Lat(u.pos.x, u.pos.z);
+    ctx.data['lat0'] = lat;
+    ctx.order(all, { kind: 'move', x: 225, z: 160, formation: S9_LINE });
+  },
+  onTick(ctx, t) {
+    if (t !== 2) return;
+    const slots: Record<number, [number, number]> = {};
+    for (const u of [...s9Melee, ...s9Ranged, ...s9Siege]) {
+      const g = u.move.goal;
+      if (g) slots[u.id] = [g.sx, g.sz];
+    }
+    ctx.data['slots'] = slots;
+  },
+  done: (ctx): boolean => ctx.tick > 40 && allIdle([...s9Melee, ...s9Ranged, ...s9Siege]),
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const all = [...s9Melee, ...s9Ranged, ...s9Siege];
+    const slots = ctx.data['slots'] as Record<number, [number, number]>;
+    check(Object.keys(slots ?? {}).length === all.length, 'every unit got its own slot', c);
+    let worst = 0;
+    for (const u of all) {
+      const sl = slots?.[u.id];
+      if (sl) worst = Math.max(worst, dist(u, sl[0], sl[1]));
+    }
+    ctx.metrics['worst slot error m'] = worst.toFixed(2);
+    check(worst <= 1, `every unit within 1 m of its slot (worst ${worst.toFixed(2)} m)`, c);
+    const meanFront = (us: UnitEntity[]): number =>
+      us.reduce((a, u) => a + s9Front(u.pos.z), 0) / Math.max(1, us.length);
+    const [fm, fr, fs] = [meanFront(s9Melee), meanFront(s9Ranged), meanFront(s9Siege)];
+    ctx.metrics['mean front m (melee/ranged/siege)'] =
+      `${fm.toFixed(1)}/${fr.toFixed(1)}/${fs.toFixed(1)}`;
+    check(fm > fr && fr > fs - 1e-6, 'melee in front of ranged in front of siege', c);
+    // Left-right order is kept inside a role.
+    const lat0 = ctx.data['lat0'] as Record<number, number>;
+    let pairs = 0;
+    let kept = 0;
+    for (const grp of [s9Melee, s9Ranged, s9Siege]) {
+      for (let i = 0; i < grp.length; i++)
+        for (let j = i + 1; j < grp.length; j++) {
+          const a = grp[i]!;
+          const b = grp[j]!;
+          const d0 = lat0[a.id]! - lat0[b.id]!;
+          const d1 = s9Lat(a.pos.x, a.pos.z) - s9Lat(b.pos.x, b.pos.z);
+          if (Math.abs(d0) < 0.05 || Math.abs(d1) < 0.05) continue;
+          pairs++;
+          if (d0 * d1 > 0) kept++;
+        }
+    }
+    ctx.metrics['order kept'] = `${kept}/${pairs}`;
+    check(
+      pairs === 0 || kept / pairs > 0.9,
+      `${kept}/${pairs} pairs keep their left-right order`,
+      c,
+    );
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+// ---------------------------------------------------------------- S9b
+let s9bAtt: UnitEntity[] = [];
+let s9bFoe: UnitEntity[] = [];
+const S9B: Scenario = {
+  id: 'S9b',
+  title: 'Fight to a line with 4 enemies on the way (F6)',
+  maxSeconds: 80,
+  window: WIN,
+  criteria: 'enemies die; every survivor walks to its slot afterwards, none idles at the fight',
+  setup(ctx) {
+    arena(ctx);
+    s9bAtt = ctx.spawn(12, 220, 196, { cols: 6, spacing: 1.3 });
+    s9bFoe = ctx.spawn(4, 224, 176, { cols: 4, spacing: 1.2, side: 'DEF' });
+    ctx.order(s9bAtt, {
+      kind: 'fight',
+      x: 225,
+      z: 160,
+      formation: { p0: { x: 217, z: 160 }, p1: { x: 233, z: 160 } },
+    });
+  },
+  onTick(ctx, t) {
+    if (t !== 2) return;
+    const slots: Record<number, [number, number]> = {};
+    for (const u of s9bAtt) {
+      const g = u.move.goal;
+      if (g) slots[u.id] = [g.sx, g.sz];
+    }
+    ctx.data['slots'] = slots;
+  },
+  done: (ctx): boolean => ctx.tick > 40 && s9bFoe.every((u) => !u.alive) && allIdle(s9bAtt),
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const alive = s9bAtt.filter((u) => u.alive);
+    const slots = ctx.data['slots'] as Record<number, [number, number]>;
+    check(
+      s9bFoe.every((u) => !u.alive),
+      'all enemies killed',
+      c,
+    );
+    let worst = 0;
+    for (const u of alive) {
+      const sl = slots?.[u.id];
+      if (sl) worst = Math.max(worst, dist(u, sl[0], sl[1]));
+    }
+    ctx.metrics['worst slot error m'] = worst.toFixed(2);
+    check(alive.length >= 6, `${alive.length}/12 attackers survive`, c);
+    check(worst <= 2.5, `every survivor reached its slot (worst ${worst.toFixed(2)} m)`, c);
+    check(
+      alive.every((u) => u.pos.z < 168),
+      'nobody stays idle at the fight location',
+      c,
+    );
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
 // ---------------------------------------------------------------- S11
 let s11A: UnitEntity[] = [];
 let s11B: UnitEntity[] = [];
@@ -553,4 +692,4 @@ const S12: Scenario = {
   },
 };
 
-export const SCENARIOS: Scenario[] = [S1, S2, S3, S4, S5, S6, S7, S10, S11, S12, S14];
+export const SCENARIOS: Scenario[] = [S1, S2, S3, S4, S5, S6, S7, S9, S9B, S10, S11, S12, S14];

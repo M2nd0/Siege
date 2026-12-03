@@ -29,6 +29,21 @@ export interface WaveTemplate {
 export type OrderKind =
   'move' | 'attackMove' | 'attackTarget' | 'patrol' | 'guard' | 'hold' | 'stop';
 
+/** F5 formation presets: a rank line, a 2-wide column for gates, a box (melee ring, ranged inside). */
+export type FormationPreset = 'line' | 'column' | 'box';
+export const FORMATION_PRESETS: readonly FormationPreset[] = ['line', 'column', 'box'];
+
+/**
+ * F1: the dragged line. Units spread along p0→p1 and face the left side of the drag direction
+ * (screen view); `keep` (F4, default on) walks the group slot-to-slot at group speed.
+ */
+export interface FormationSpec {
+  p0: Vec2;
+  p1: Vec2;
+  preset?: FormationPreset;
+  keep?: boolean;
+}
+
 /** Stances (O5): fire state and move state, set per group, kept across orders. */
 export type FireStance = 'holdFire' | 'returnFire' | 'fireAtWill';
 export type MoveStance = 'holdPosition' | 'maneuver' | 'roam';
@@ -101,6 +116,8 @@ export type Command =
       queue?: boolean;
       /** M7: do not match the speed of the slowest unit. */
       fullSpeed?: boolean;
+      /** F1: Move / Fight to a dragged line instead of a point (`point` is then ignored for units). */
+      formation?: FormationSpec;
       /** Patrol: further points after `point` (the units' own start spot closes the loop). */
       points?: Vec2[];
     }

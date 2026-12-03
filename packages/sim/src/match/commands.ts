@@ -1,4 +1,5 @@
 import {
+  FORMATION_PRESETS,
   UNIT_TYPES,
   WHEEL,
   reject,
@@ -6,6 +7,7 @@ import {
   ORDERS,
   type CommandResult,
   type EntityId,
+  type FormationSpec,
   type PlayerIdx,
   type Side,
   type Vec2,
@@ -56,6 +58,19 @@ const isPoint = (p: unknown): p is Vec2 =>
   typeof p === 'object' && p !== null && isNum((p as Vec2).x) && isNum((p as Vec2).z);
 const isIdList = (v: unknown): v is EntityId[] =>
   Array.isArray(v) && v.length <= 1000 && v.every(isInt);
+
+const inMap = (p: Vec2, n: number): boolean => p.x >= 0 && p.z >= 0 && p.x < n && p.z < n;
+
+/** F1: a well-formed dragged line inside the map (undefined = no formation). */
+function readFormation(v: unknown, n: number): FormationSpec | undefined | null {
+  if (v === undefined) return undefined;
+  const f = v as FormationSpec;
+  if (typeof f !== 'object' || f === null || !isPoint(f.p0) || !isPoint(f.p1)) return null;
+  if (!inMap(f.p0, n) || !inMap(f.p1, n)) return null;
+  if (f.preset !== undefined && !FORMATION_PRESETS.includes(f.preset)) return null;
+  if (f.keep !== undefined && typeof f.keep !== 'boolean') return null;
+  return { p0: f.p0, p1: f.p1, preset: f.preset, keep: f.keep };
+}
 
 function validWaveTarget(t: unknown): t is WaveTarget | undefined {
   if (t === undefined || t === 'core' || t === 'nearest_structure') return true;
@@ -148,13 +163,16 @@ function applyOrder(
     case 'attackMove': {
       const p = cmd.point;
       if (!isPoint(p) || p.x < 0 || p.z < 0 || p.x >= N || p.z >= N) return reject('point');
+      const formation = readFormation(cmd.formation, N);
+      if (formation === null) return reject('formation');
       spec = {
         kind: cmd.kind === 'move' ? 'move' : 'fight',
-        x: p.x,
-        z: p.z,
+        x: formation ? (formation.p0.x + formation.p1.x) / 2 : p.x,
+        z: formation ? (formation.p0.z + formation.p1.z) / 2 : p.z,
         layer: cmd.layer === 1 ? 1 : 0,
         queue,
         fullSpeed,
+        formation: cmd.layer === 1 ? undefined : formation,
       };
       break;
     }
