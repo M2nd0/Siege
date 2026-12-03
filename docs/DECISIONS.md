@@ -443,3 +443,48 @@ Verdict: no clear single movement/order bug found inside the time box. The DEF c
 - **F7.** A slot whose disc is not on open ground of the unit's component moves to the nearest open cell within 8 cells, else the nearest cell of the component. Never refused.
 - **Bot (U3-3).** DEF `guardOrder` sends the guards as a `line` across the threat direction (front away from the core, width 2–7 m each side by guard count). ATT ground groups on R1 walk the last leg (the gate approach) as a `column` heading along the route. Other routes/orders unchanged.
 - **Not in U3 (client, U5):** the drag ghost, preset hotkey and cursor; U3 only provides the server side and the command.
+
+## 2026-12-03 U4 combat behaviour
+
+Spec `docs/UNIT_CONTROL_v1_2.md` §6. All new numbers are in `balance/combat.ts` (`COMBAT`); `guardFollowDist` moved 1.5 → 0.6 m in `balance/movement.ts` (see S12 below).
+
+- **C1 acquisition.** The existing scan (every `retargetTicks` = 5, staggered by `tick + id`) and fog line of sight are kept. Ranged acquisition range is now `range × 1.3` (`rangedAcquireFactor`); catapults keep `range` (they never chase). Melee keeps `range + 6 m`.
+- **C2 priority** (`classRank` in `combat/targeting.ts`, by `UNIT_ROLE`): ranged: a unit/hero that can hit it (ranged in range + 1 m, or a melee unit targeting it) > other units > siege units > structures; melee/support: units > structures (structures only as aggro targets or the obstruction in the way, as before); siege: gates > walls > towers > other structures > units. Then the type's own `priority` list (sniper), then distance, then lowest id. **No flicker:** an auto target is kept for at least `targetSwitchTicks` (20 = 1 s) unless it dies or becomes invalid.
+- **C3 leash.** The anchor is where the unit took its first target. An auto target out of attack range is dropped when the unit is more than `leash` (12 m) from the anchor (0 for Hold Position, which never chases; explicit Attack has no leash). A dropped target is ignored for `ignoreTicks` (2 s). Fight units resume their goal field; idle units walk straight back to the anchor (`returning`; no `order_result` events, the chase was straight too).
+- **Stall rule (C3/C4, invariant).** An auto target that the unit neither attacked nor got `stallMinGain` (0.25 m) closer to in `stallTicks` (1.5 s) is dropped and ignored. This is what keeps a unit from standing in `engaging` (e.g. melee under an archer on a wall it can never reach).
+- **C4 melee slots** (`combat/meleeSlots.ts`, runs after targeting). Unit/hero targets get rings of slots from touching distance out to the attacker's reach − 0.15 m, as many discs per ring as fit. Attackers claim the nearest free open slot (an outer ring costs `meleeOuterRingCost` = 1 m extra); a slot more than `meleeOrbitAngle` (0.6 rad) around the target is reached by orbiting just outside the outer ring instead of walking through the crowd. A unit in range keeps stepping onto its own slot between attacks (otherwise front attackers stand on the slots of those behind). A slot the unit does not get closer to within 0.5 s is given up and avoided on the next pick. No slot: an auto-engaging unit retargets at once (target ignored 2 s); an ordered (Attack) unit waits `meleeSlotWait` m out and retries every 0.5 s. Structures have no slots (long walls; the obstruction logic handles them).
+- **C5 ranged.** A ranged unit that has to close in walks on to `range × 0.9`; a unit already standing in range does not move. No kiting. **Deviation:** "clear LoS or sidestep 6 m" uses the existing fog line of sight (TECH_PLAN R3); there is no geometric line-of-fire check — arrows already fly over walls in this game and wall archers are fixed. Simpler and deterministic.
+- **C6 timing.** Wind-up → release → backswing for both kinds: melee wind-up 0.3 s (unchanged), ranged wind-up `rangedWindup` 0.15 s (new; the projectile spawns at release), backswing 0.2 s melee / 0.15 s ranged. The unit does not walk during wind-up or backswing (except a ranged unit on the Roam stance, which shoots while walking by design). A release is cancelled when the target died / became invalid / left range + 0.5 m. Projectiles keep their existing travel time and hit radius (misses possible). Attack intervals are unchanged, so DPS is unchanged.
+- **C7** already held: `hitArea` and projectiles only damage the other side.
+- **C10 events.** The existing events are the spec's: `attack` = attackStart, `damage` = hit, `death` = kill, all with ids and positions, in the normal batches. No new event types.
+- **Invariants (D4).** The scenario monitor gained `engaging` (a unit holding a target, no attack for > 2 s, moved < 0.5 m; an ordered attacker waiting for a melee slot is an explicit waiting state and does not count) and `queue` (> 16 orders). As in U1 these run in the scenario runner for every scenario, not inside the legacy unit tests (deviation from "every sim test", logged in U1).
+
+### Extras
+
+- **Fight through enemy walls/gates** (`units/breach.ts`, called from `issueOrder` for ground Fight orders). A search from the unit nearest the group centre to the target, allowed through enemy destructible structures (step costs: open 2, gate 3, wall 10, so a gate is preferred), finds the structure that cuts the direct route and the open cell in front of it. If there is **no way around**, every unit that can hit structures breaches; if the way around is longer than `breachDetourFactor` (1.5) × the direct route, **only siege units** breach; otherwise nobody does. Breachers get, under the same order id: Fight to the cell in front → Attack the structure → Fight to the original point. Scenarios S7b (closed wall: gate broken, everyone arrives, 0 blocked) and S7c (long detour: only the ram breaks the gate, infantry walks around and never targets it). Both searches are bucket-queue Dijkstras on the ground layer (≈ N² cells), only run for Fight orders.
+- **Queue-aware stuck check** (`units/goalMove.ts`). A unit that fails its progress window but has, within `queueFollowDist` ahead of it (towards its goal), a friendly unit that walks, attacks, is on a link (gate/ladder), or is itself queued behind such a unit, is _queued_. The ladder still sidesteps/avoids, but a queued unit never ends `blocked`; it shows `move.queued` (like `waitingPath`), which the `noProgress` invariant skips. Movement is inherited as a source tick (`prog.flowSrc`) that only real movement refreshes, so two units that only wait for each other go stale after 2 windows and the 3 s ladder applies as before. Also: a unit that stalls inside the order's 6 m destination area (M5) ends `done`, not `blocked`. Scenario S2b: 60 units through one 3 m gate, 0 blocked, all pass (last at 11.1 s).
+- **RNG audit.** No `Math.random`, `Date.now` or `performance.now` decisions in `packages/sim` / `packages/shared` (test `determinism.test.ts`). Bot dice (hero pick, Hard DEF hero raid chance, ATT wave choice) use the bot's seeded `ctx.rng`; collision tie-breaks `world.rng`. The only entropy is the server's match seed (`crypto` in `matchmakerDO`), outside the sim. No change needed.
+- **Queued Attack on a dead target** ends `targetDead` (O4) instead of `blocked/unreachable` (found by `sim:match`: breach attacks queued behind a gate that someone else broke first).
+
+### Scenarios
+
+S1–S14 incl. S2b, S7b, S7c, S8, S9b, S13 pass on seed 1 (`scenarios.test.ts`); S8 also on seeds 2–4. S8 spawns the 12 swordsmen 5 m from the target (12/12 slotted at 2 s, 12/12 attacked by 4 s, farthest attacker 1.6 m from the target edge). S12 needed `guardFollowDist` 0.6 m: with the old 1.5 m tolerance a side guard could idle 4.2 m from the guarded unit after the fight (spot 3.3 m + tolerance).
+
+### U4 `sim:match` check (tech tree + start buildings on, 1 round Hard vs Hard, seed 42)
+
+`pnpm sim:match --att=hard --def=hard --seed=42 --rounds=1`:
+
+|                  | U3            | U4                                           |
+| ---------------- | ------------- | -------------------------------------------- |
+| core damage      | 348           | 797                                          |
+| blocked orders   | 64            | 27 (ATT 8, DEF 19)                           |
+| blocked by cause | crowd 67 (U2) | wall 20 (DEF/fight 17, ATT/fight 3), crowd 7 |
+| orders done      | —             | 9412                                         |
+| ms/tick          | 2.00 (U2)     | 2.63                                         |
+| winner           | P1 (DEF) time | P1 (DEF) time, route R3, 720 s               |
+
+The first U4 run showed 64 extra `ATT/attack/unreachable` blocks: breach Attacks queued behind a gate that had already fallen; fixed (`targetDead`, above). The remaining `wall` blocks are the DEF guard crowd pressed against the core footprint (top spots (112,124), (108,128)), known since the U3 prelude; the `crowd` blocks are 5 ATT units at the outer gate (172,128–132) whose queue ahead was not moving.
+
+### U4 `sim:balance` (100 rounds, hard vs hard, batch seed 1, tech tree on) — not tuned
+
+ATT win rate **26.0 %** (26/100), average core damage 2231, average round 687.4 s, overtime 3.0 %. Per route: R1 0.0 % (4), R2 31.0 % (29), R3 42.5 % (40). ATT hero: knight 17.2 %, archer 47.4 %, mage 30.8 %, thief 15.4 %. ATT win rate vs DEF hero: knight 23.1 %, archer 26.9 %, mage 0.0 %, thief 48.1 %. Wall time 971 s (4 jobs). Below the 40–60 % target; per U4-5 nothing tuned — that is U6-2 (and the C5 re-run). For reference the last full balance number (P16, before the v1.1 tech tree and U1–U3) was 53 %.

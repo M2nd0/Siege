@@ -532,3 +532,17 @@ Spec `docs/UNIT_CONTROL_v1_2.md` §4. Details: DECISIONS "U3 formations" and "U3
 - **U3-1/U3-2:** `order.formation` (`line`, `column`, `box`), server slots by role with no crossing, ranks ≤ 4, F7 snapping, group speed; protocol v6. Scenarios S9 (20 mixed units, 20 m line) and S9b (Fight to a line through 4 enemies) pass; `formation.test.ts` covers presets, mirroring, F7 and command validation.
 - **U3-3:** bot defenders hold a `line` across the threat, attackers push the R1 gate as a `column`.
 - **Known issues:** no client UI for formations yet (drag ghost, preset key: U5-3). No rigid-block following (units rejoin through their own field and group speed). `sim:balance` not run.
+
+### U4 — Combat behaviour (2026-12-03)
+
+Spec `docs/UNIT_CONTROL_v1_2.md` §6. Details, deviations and numbers: DECISIONS "U4 combat behaviour".
+
+- **U4-1:** class priorities by role (ranged: threats > units > siege > structures; melee: units > structures; siege: gates > walls > towers > units), id tie-break, no target switch within 1 s, ranged acquire range ×1.3.
+- **U4-2:** leash 12 m from the engage point (Hold 0, Attack unlimited), dropped targets ignored 2 s, idle units walk back; stall rule (no attack and no approach for 1.5 s → retarget).
+- **U4-3:** melee slot rings (`combat/meleeSlots.ts`) with orbiting and slot release; ranged close in to range × 0.9; LoS stays the fog rule (deviation logged).
+- **U4-4:** wind-up → release → backswing for melee and ranged, no walking meanwhile; events `attack`/`damage`/`death` are attackStart/hit/kill.
+- **U4-5:** S7, S8, S13 pass with the new `engaging` and `queue` invariants; all 18 scenarios pass on seed 1 (`scenarios.test.ts`), S8 also on seeds 2–4; `u4Combat.test.ts`.
+- **Extras:** Fight orders breach an enemy wall/gate that cuts the route (siege units on a long detour, everyone with no way around; S7b, S7c). Queue-aware stuck check: units behind moving/attacking/linking units are never `blocked` (S2b: 60 units, one gate, 0 blocked). RNG audit: all sim/bot randomness is seeded (no change). A queued Attack on a dead target ends `targetDead`.
+- **sim:match seed 42, Hard vs Hard, 1 round:** core damage 797 (U3: 348), blocked orders 27 (U3: 64): wall 20 (DEF guards at the core), crowd 7.
+- **sim:balance 100 rounds Hard:** ATT 26.0 %, core damage 2231, round 687 s, overtime 3 % — below target, not tuned (U6-2).
+- **Known issues:** ATT win rate 26 % (balance, U6); the DEF guard crowd at the core still ends 17 Fight orders `blocked` (wall) per round; no geometric line-of-fire check for ranged units (fog LoS only).
