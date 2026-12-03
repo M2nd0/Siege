@@ -72,7 +72,10 @@ describe('C3-1 bot build orders and economy (v1.1 §7)', () => {
       expect(econ.length).toBeGreaterThanOrEqual(lvl === 'easy' ? 2 : 4);
       expect(r.placed[0]).toContain('armory');
       if (lvl !== 'easy') expect(r.placed[0]).toContain('siegeWorkshop');
-      appendFileSync(process.env.DBG_OUT ?? '/dev/null', `${lvl} ATT placed ${r.placed[0].join(',')} failed ${r.failed[0].join(',')}\n`);
+      appendFileSync(
+        process.env.DBG_OUT ?? '/dev/null',
+        `${lvl} ATT placed ${r.placed[0].join(',')} failed ${r.failed[0].join(',')}\n`,
+      );
     }, 120_000);
     it(`${lvl} DEF finishes a full round, builds its economy and never hits an invalid-command back-off`, () => {
       const r = playRound({ 0: 'easy', 1: lvl }, 7);
@@ -80,7 +83,10 @@ describe('C3-1 bot build orders and economy (v1.1 §7)', () => {
       expect(r.backoffs[1], r.failed[1].join(',')).toBe(0);
       const econ = r.placed[1].filter((t) => BUILDINGS[t].role === 'economy');
       expect(econ.length).toBeGreaterThanOrEqual(2);
-      appendFileSync(process.env.DBG_OUT ?? '/dev/null', `${lvl} DEF placed ${r.placed[1].join(',')} failed ${r.failed[1].join(',')}\n`);
+      appendFileSync(
+        process.env.DBG_OUT ?? '/dev/null',
+        `${lvl} DEF placed ${r.placed[1].join(',')} failed ${r.failed[1].join(',')}\n`,
+      );
     }, 120_000);
   }
 });

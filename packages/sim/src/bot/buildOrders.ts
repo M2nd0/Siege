@@ -22,8 +22,9 @@ const s = (type: BuildingType, at = 0, near?: { x: number; z: number }): BuildSt
 /** ATT orders per level and plan (Easy has no plans: 'preset'). */
 export type AttOrderKey = BotPlanId | 'preset';
 
-// Hard economy opener: three Supply Camps and the Armory in PREP (the camps repay in ~20 s).
-const HARD_OPEN = [s('supplyCamp'), s('supplyCamp'), s('supplyCamp'), s('armory')] as const;
+// Hard economy opener: two Supply Camps in PREP (600 g minus the 300 g hero; no income in PREP),
+// the Armory and a third camp as soon as the gold is there.
+const HARD_OPEN = [s('supplyCamp'), s('supplyCamp'), s('armory'), s('supplyCamp', 5)] as const;
 
 export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly BuildStep[]>>> = {
   // Easy: two Supply Camps, slowly; tech stops at the Siege Workshop.

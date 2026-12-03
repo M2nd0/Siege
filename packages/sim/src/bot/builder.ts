@@ -147,9 +147,15 @@ export class Builder {
     return BUILDINGS[st.type].cost;
   }
 
-  /** PREP steps (`at <= 0`) not placed yet: the bot waits for them before it readies up. */
-  prepPending(): number {
-    return this.steps.reduce((n, st, i) => n + (st.at <= 0 && !this.done[i] ? 1 : 0), 0);
+  /**
+   * PREP steps (`at <= 0`) still to place that the bot can pay now. There is no income in PREP,
+   * so a step it cannot pay waits for the battle instead of holding up `ready`.
+   */
+  prepPending(gold: number): number {
+    return this.steps.reduce(
+      (n, st, i) => n + (st.at <= 0 && !this.done[i] && BUILDINGS[st.type].cost <= gold ? 1 : 0),
+      0,
+    );
   }
 
   /** Re-queues lost economy / production buildings (destroyed in the round). */

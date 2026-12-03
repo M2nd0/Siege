@@ -324,7 +324,7 @@ export class AttBrain implements Brain {
     // Economy and tech buildings first (instant in PREP); units only with what is left.
     const place = this.builder.next(ctx);
     if (place) return place;
-    const waiting = this.builder.prepPending() > 0 && v.phaseTimeLeft > BOT.readyBeforeEnd;
+    const waiting = this.builder.prepPending(v.gold) > 0 && v.phaseTimeLeft > BOT.readyBeforeEnd;
     if (waiting) return null;
     if (!this.buyPlan) {
       // Starting forces: the first wave, then the army core with the rest of the budget. Types

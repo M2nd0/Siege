@@ -182,8 +182,8 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ### C3 — Bot
 
-- [ ] **C3-1** Bot build orders and economy per §7 for all difficulties, both roles
-- [ ] **C3-2** Raid response and Hard DEF raids (§7)
+- [x] **C3-1** Bot build orders and economy per §7 for all difficulties, both roles
+- [x] **C3-2** Raid response and Hard DEF raids (§7)
 - [ ] **C3-3** Sanity and baseline
   - Skipped until then (`// re-enable in C3-3`, bots cannot build economy yet; attacker income is 2 g/s): `bot.test.ts` "Hard mixes gate, ladder and tunnel plans with their routes and feints" and `difficultyHardAtt.test.ts` "Hard ATT wins ≥ 80 % of 50 rounds".
 

@@ -147,7 +147,7 @@ export class DefBrain implements Brain {
     // Economy and tech buildings (instant in PREP), then wait until they are paid.
     const build = this.builder.next(ctx);
     if (build) return build;
-    if (this.builder.prepPending() > 0 && v.phaseTimeLeft > BOT.readyBeforeEnd) return null;
+    if (this.builder.prepPending(v.gold) > 0 && v.phaseTimeLeft > BOT.readyBeforeEnd) return null;
     for (const [type, want] of Object.entries(ctx.P.guards)) {
       if (this.guardsBought.has(type)) continue;
       if (!available(v, type as DefGuardType) && type !== 'footman') continue;
