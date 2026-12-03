@@ -184,8 +184,11 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 - [x] **C3-1** Bot build orders and economy per §7 for all difficulties, both roles
 - [x] **C3-2** Raid response and Hard DEF raids (§7)
-- [ ] **C3-3** Sanity and baseline
-  - Skipped until then (`// re-enable in C3-3`, bots cannot build economy yet; attacker income is 2 g/s): `bot.test.ts` "Hard mixes gate, ladder and tunnel plans with their routes and feints" and `difficultyHardAtt.test.ts` "Hard ATT wins ≥ 80 % of 50 rounds".
+- [x] **C3-3** Sanity and baseline
+  - Hard ATT vs Easy DEF and Hard DEF vs Easy ATT: both ≥ 80 % of 50 rounds (`difficultyHardAtt/Def.test.ts`, bots with the v1.1 tech tree). The 3 tests skipped in C2 are re-enabled and pass.
+  - **Baseline `sim:balance --rounds=50 --difficulty=hard`** (batch seed 1, 208 s, no tuning): ATT win rate **0.0 % (0/50)**, average core damage 61, average round time 672 s, overtime 0 %. The 8000-HP main gate with the 60 % repair cap and the slow tech build-up mean the attacker does not break through; every round ends by time. Target for C5-1: 40–60 %, 8–13 min rounds, ATT income at 5 min ≈ 1.5–1.8× DEF (not measured yet).
+  - Test changes (DECISIONS C3): plans test window 200 s and no rams expected for the ladder plan; Hard vs Hard match test budget 120 s (was 20 s; ≈ 75 s measured).
+  - Added: `botBuild.test.ts` (C3-1), `botRaid.test.ts` (C3-2).
 
 ### C4 — Client: UI and rendering
 
