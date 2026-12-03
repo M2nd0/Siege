@@ -72,6 +72,31 @@ export interface CombatState {
   /** Last time this unit was hit, and by whom (returnFire stance, guard defence). */
   lastHitTick: number;
   lastHitBy: EntityId | 0;
+  /** U4 C2: tick the current target was taken (no-flicker rule). */
+  acquiredTick: number;
+  /** U4 C3: where the unit started engaging (leash anchor); `anchorSet` false = none. */
+  anchorX: number;
+  anchorZ: number;
+  anchorSet: boolean;
+  /** Walking back to the anchor after a leash break (idle units). */
+  returning: boolean;
+  /** Target dropped by leash / stall / full slots, ignored until `ignoreUntil`. */
+  ignoreId: EntityId | 0;
+  ignoreUntil: number;
+  /** C3/C4 stall watch: last check tick and reach then. */
+  stallTick: number;
+  stallReach: number;
+  /** C4 melee slot on `slotTargetId`: ring and index on it; -1 ring = none. */
+  slotTargetId: EntityId | 0;
+  slotRing: number;
+  slotIdx: number;
+  slotTryTick: number;
+  /** C4 progress towards the slot: last check tick, distance then, a slot given up on. */
+  slotCheckTick: number;
+  slotCheckDist: number;
+  slotBad: number;
+  /** C6: no movement until this tick (backswing). */
+  recoverUntil: number;
 }
 
 /**
@@ -122,6 +147,11 @@ export interface Progress {
   sideUntil: number;
   /** Temporary-obstacle avoidance end tick. */
   avoidUntil: number;
+  /**
+   * Queue recognition (U4): tick of the real movement at the head of the queue this unit
+   * waits in (its own progress, or inherited from the unit ahead). Stale = not queued.
+   */
+  flowSrc: number;
 }
 
 /** Why a move order ended `blocked`: no route, wall/gate in the way, crowd, other. */
@@ -139,6 +169,8 @@ export interface MoveState {
   /** The ordered point was not reachable and was moved to the nearest reachable one (M6). */
   approx: boolean;
   prog: Progress;
+  /** U4: waiting in a moving queue (not stuck; shown like `waitingPath`). */
+  queued: boolean;
   route: RouteId | null;
   waypoint: number;
   /** Signed perpendicular offset from the route polyline (m). */

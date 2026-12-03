@@ -1,5 +1,6 @@
-import type { UnitType } from '@siege/shared';
-import type { UnitEntity } from '../world/entities';
+import type { Side, StructureType, UnitType } from '@siege/shared';
+import type { StructureEntity, UnitEntity } from '../world/entities';
+import { createStructure } from '../structures/structures';
 import { createWorld, drainEvents, type World } from '../world/world';
 import { stepWorld } from '../world/step';
 import { stateHash } from '../world/hash';
@@ -56,6 +57,16 @@ export interface ScenarioCtx {
   stop(units: UnitEntity[]): void;
   /** Marks/clears a rectangle of cells as unwalkable (walls, gates). */
   setBlocked(x0: number, z0: number, x1: number, z1: number, blocked: boolean): void;
+  /** Places a structure on the cells x0..x1-1, z0..z1-1 (optional HP override). */
+  structure(
+    type: StructureType,
+    side: Side,
+    x0: number,
+    z0: number,
+    x1: number,
+    z1: number,
+    hp?: number,
+  ): StructureEntity;
   /** Clears terrain and walls in a rectangle (flat test arena). */
   flatten(x0: number, z0: number, x1: number, z1: number): void;
   /** Command log of this run (D3). */
@@ -200,6 +211,14 @@ export function runScenario(
         }
       }
       nav.terrainChanged();
+    },
+    structure(type, side, x0, z0, x1, z1, hp) {
+      const N = world.nav.size;
+      const cells: number[] = [];
+      for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) cells.push(z * N + x);
+      const st = createStructure(world, type, side, cells, { x0, z0, x1, z1 });
+      if (hp !== undefined) st.hp = st.maxHp = hp;
+      return st;
     },
     setBlocked(x0, z0, x1, z1, blocked) {
       const nav = world.nav;

@@ -1,4 +1,12 @@
-import { COMBAT, ORDERS, SIEGE_UNIT_TYPES, UNIT_STATS, type TargetPriority } from '@siege/shared';
+import {
+  COMBAT,
+  ORDERS,
+  SIEGE_UNIT_TYPES,
+  UNIT_ROLE,
+  UNIT_STATS,
+  type EntityId,
+  type TargetPriority,
+} from '@siege/shared';
 import type { Entity, HeroEntity, StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { closestOnRect, distToRect, isStructureTargetable } from '../structures/structures';
@@ -110,11 +118,49 @@ export function inAttackRange(u: UnitEntity, t: Target, extra = 0): boolean {
   return true;
 }
 
+/** C3: how far an auto-engaging unit may chase from its engage point (0 = never chases). */
+export function leashOf(u: UnitEntity): number {
+  return u.stance.move === 'holdPosition' ? 0 : COMBAT.leash;
+}
+
+/** Sets a unit's target, stamping the acquire tick, stall watch and leash anchor (C2, C3). */
+export function setTarget(world: World, u: UnitEntity, id: EntityId | 0): void {
+  const c = u.combat;
+  if (id === c.targetId) return;
+  c.targetId = id;
+  c.acquiredTick = world.tick;
+  c.stallTick = world.tick;
+  const t = id ? world.entities.get(id) : undefined;
+  c.stallReach = t ? reachAny(u, t) : 0;
+  if (id && !c.anchorSet) {
+    c.anchorX = u.pos.x;
+    c.anchorZ = u.pos.z;
+    c.anchorSet = true;
+    c.returning = false;
+  }
+}
+
+function reachAny(u: UnitEntity, t: Entity): number {
+  return t.kind === 'Unit' || t.kind === 'Hero' || t.kind === 'Structure' ? reach(u, t) : 0;
+}
+
+/** Drops an auto target and ignores it for a while (leash break, stall, no melee slot). */
+export function dropTarget(world: World, u: UnitEntity): void {
+  const c = u.combat;
+  if (c.targetId) {
+    c.ignoreId = c.targetId;
+    c.ignoreUntil = world.tick + COMBAT.ignoreTicks;
+  }
+  setTarget(world, u, 0);
+}
+
 /**
- * Target selection (TECH_PLAN §5.4): every `retargetTicks` each combat unit picks the nearest
- * valid enemy within aggro range. Enemy units and "aggro" structures (towers, ladders) are
- * candidates; walls, gates and the core are attacked only when they block the unit's path or
- * are an explicit order target. Commander attack-target orders keep their target.
+ * Target selection (TECH_PLAN §5.4, UNIT_CONTROL v1.2 §6): every `retargetTicks` (staggered
+ * by id) each combat unit picks a target by its class priority (C2) within its acquisition
+ * range. Walls, gates and the core are attacked only when they block the unit's path or are
+ * an explicit order target. Commander attack orders keep their target. An auto target is not
+ * switched for `targetSwitchTicks` (no flicker), and is dropped when the unit runs past its
+ * leash or stalls (C3).
  */
 export function updateTargeting(world: World): void {
   const now = world.tick;
@@ -124,15 +170,49 @@ export function updateTargeting(world: World): void {
     const cur = c.targetId ? world.entities.get(c.targetId) : undefined;
     // Auto-acquired targets are dropped once out of sight; ordered ones are kept.
     const curValid = isValidTarget(world, u, cur) && (c.forced || canSeeTarget(world, u, cur));
-    if (!curValid) {
-      c.targetId = 0;
+    if (!curValid && c.targetId) {
       c.forced = false;
+      setTarget(world, u, 0);
     }
-    if (c.forced) continue;
+    if (c.forced) {
+      c.anchorSet = false;
+      c.returning = false;
+      continue;
+    }
+    if (curValid && !inAttackRange(u, cur)) {
+      const leash = leashOf(u);
+      const away = Math.hypot(u.pos.x - c.anchorX, u.pos.z - c.anchorZ);
+      if (c.anchorSet && away > leash && cur.id !== u.move.obstructionId) {
+        dropTarget(world, u);
+      } else if (now - c.stallTick >= COMBAT.stallTicks) {
+        const r = reach(u, cur);
+        if (c.lastAttackTick < c.stallTick && r > c.stallReach - COMBAT.stallMinGain) {
+          dropTarget(world, u);
+        } else {
+          c.stallTick = now;
+          c.stallReach = r;
+        }
+      }
+    } else if (curValid) {
+      c.stallTick = now;
+      c.stallReach = reach(u, cur);
+    }
+    const onTick = (now + u.id) % COMBAT.retargetTicks === 0;
     // A unit pushing against an obstruction keeps hitting it unless an enemy unit shows up.
-    if ((now + u.id) % COMBAT.retargetTicks !== 0 && curValid) continue;
-    if ((now + u.id) % COMBAT.retargetTicks !== 0 && !u.move.obstructionId) continue;
-    c.targetId = pickTarget(world, u);
+    if (onTick || (c.targetId === 0 && u.move.obstructionId)) {
+      const switchOk = c.targetId === 0 || now - c.acquiredTick >= COMBAT.targetSwitchTicks;
+      if (switchOk) setTarget(world, u, pickTarget(world, u));
+    }
+    if (c.targetId === 0 && c.anchorSet) {
+      // C3: back to the idle spot (orders resume by themselves).
+      const idle = u.orders.length === 0 && u.move.mode === 'idle' && u.waveId === 0;
+      const away = Math.hypot(u.pos.x - c.anchorX, u.pos.z - c.anchorZ);
+      if (idle && away > 1) c.returning = true;
+      else {
+        c.anchorSet = false;
+        c.returning = false;
+      }
+    }
   }
 }
 
@@ -152,8 +232,41 @@ export function roamsWhileMoving(u: UnitEntity): boolean {
   );
 }
 
+/** A unit or hero that can hit `u` right now (ranged in range, or melee targeting it). */
+function threatens(t: UnitEntity | HeroEntity, u: UnitEntity): boolean {
+  if (t.kind === 'Hero') return true;
+  const a = t.attack;
+  if (!a || a.structuresOnly) return false;
+  if (a.kind === 'ranged') {
+    return Math.hypot(t.pos.x - u.pos.x, t.pos.z - u.pos.z) - t.radius - u.radius <= a.range + 1;
+  }
+  return t.combat.targetId === u.id;
+}
+
+/**
+ * C2 class priority (lower first): ranged prefer units that can hit them > other units >
+ * siege units > structures; melee/support prefer units > structures; siege prefer gates >
+ * walls > towers > other structures > units.
+ */
+export function classRank(u: UnitEntity, t: Target): number {
+  const role = UNIT_ROLE[u.type];
+  if (role === 'siege') {
+    if (t.kind !== 'Structure') return 4;
+    if (t.gate) return 0;
+    if (t.blocks && !t.aggroTarget && t.type !== 'core') return 1;
+    if (t.aggroTarget) return 2;
+    return 3;
+  }
+  if (t.kind === 'Structure') return 3;
+  if (role !== 'ranged') return 0;
+  if (t.kind === 'Unit' && SIEGE.includes(t.type)) return 2;
+  return threatens(t, u) ? 0 : 1;
+}
+
 function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   const a = u.attack!;
+  const now = world.tick;
+  const ignored = (id: number): boolean => id === u.combat.ignoreId && now < u.combat.ignoreUntil;
   const aggro = aggroRange(u);
   // holdFire (O5): never opens fire by itself, not even at an obstruction.
   if (u.stance.fire === 'holdFire') return 0;
@@ -173,52 +286,53 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   let best: Target | null = null;
   let bestD = Infinity;
   let bestRank = Infinity;
+  let bestCls = Infinity;
+  /** C2 order: class, the type's own priority list, distance, id. */
+  const consider = (o: Target, d: number): void => {
+    const cls = classRank(u, o);
+    const rank = priorityRank(a.priority, o);
+    if (
+      cls < bestCls ||
+      (cls === bestCls &&
+        (rank < bestRank ||
+          (rank === bestRank && (d < bestD || (d === bestD && best !== null && o.id < best.id)))))
+    ) {
+      bestCls = cls;
+      bestRank = rank;
+      bestD = d;
+      best = o;
+    }
+  };
   if (autoEngage && a.prefersStructures) {
-    // Catapult: the nearest enemy structure in range, walls and gates included (§5.6).
+    // Catapult: an enemy structure in range, walls and gates included (§5.6), by C2 class.
     const range = attackRange(u);
     for (const e of world.entities.values()) {
-      if (e.kind !== 'Structure' || !isValidTarget(world, u, e)) continue;
+      if (e.kind !== 'Structure' || ignored(e.id) || !isValidTarget(world, u, e)) continue;
       if (!canSeeTarget(world, u, e)) continue;
       const d = reach(u, e);
-      if (d <= range && d >= a.minRange && d < bestD) {
-        bestD = d;
-        best = e;
-      }
+      if (d <= range && d >= a.minRange) consider(e, d);
     }
     return best ? (best as Target).id : 0;
   }
   if (autoEngage) {
     world.grid.query(u.pos.x, u.pos.z, aggro + 3, (_i, o) => {
-      if (!isValidTarget(world, u, o) || !canSeeTarget(world, u, o)) return;
+      if (ignored(o.id) || !isValidTarget(world, u, o) || !canSeeTarget(world, u, o)) return;
       const d = reach(u, o);
       if (d > aggro || (a.minRange > 0 && d < a.minRange)) return;
-      const rank = priorityRank(a.priority, o);
-      if (rank < bestRank || (rank === bestRank && d < bestD)) {
-        bestRank = rank;
-        bestD = d;
-        best = o;
-      }
+      consider(o, d);
     });
     for (const h of world.heroList) {
-      if (!isValidTarget(world, u, h) || !canSeeTarget(world, u, h)) continue;
+      if (ignored(h.id) || !isValidTarget(world, u, h) || !canSeeTarget(world, u, h)) continue;
       const d = reach(u, h);
       if (d > aggro || (a.minRange > 0 && d < a.minRange)) continue;
-      const rank = priorityRank(a.priority, h);
-      if (rank < bestRank || (rank === bestRank && d < bestD)) {
-        bestRank = rank;
-        bestD = d;
-        best = h;
-      }
+      consider(h, d);
     }
     if (!best) {
       for (const e of world.entities.values()) {
-        if (e.kind !== 'Structure' || !e.aggroTarget || !isValidTarget(world, u, e)) continue;
-        if (!canSeeTarget(world, u, e)) continue;
+        if (e.kind !== 'Structure' || !e.aggroTarget || ignored(e.id)) continue;
+        if (!isValidTarget(world, u, e) || !canSeeTarget(world, u, e)) continue;
         const d = reach(u, e);
-        if (d <= aggro && d < bestD) {
-          bestD = d;
-          best = e;
-        }
+        if (d <= aggro) consider(e, d);
       }
     }
   }

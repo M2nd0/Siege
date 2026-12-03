@@ -79,12 +79,13 @@ export const MOVEMENT = {
   stuckSidestepAt: 3,
   stuckAvoidAt: 4,
   stuckBlockedAt: 5,
-  /** M8: a unit queued behind a walking unit only needs this share of the normal progress. */
-  queueProgressFactor: 0.3,
   /** M8: sidestep duration and temporary-obstacle duration (ticks). */
   sidestepTicks: 10,
   avoidTicks: 40,
-  /** A unit following a moving unit closer than this (m) is queued, not stuck. */
+  /**
+   * U4 queue recognition: a unit closer than this (m) behind a unit that moves, attacks or
+   * passes a link (or is itself queued behind one) is queued, never `blocked`.
+   */
   queueFollowDist: 2.5,
 } as const;
 
@@ -99,7 +100,7 @@ export const ORDERS = {
   /** Guard: the unit holds a spot this far (m) behind the guarded unit. */
   guardOffset: 3,
   /** Guard: the unit walks again when it is farther than this (m) from its spot. */
-  guardFollowDist: 1.5,
+  guardFollowDist: 0.6,
   /** Guard: spacing (m) between guards standing abreast / in rows behind the guarded unit. */
   guardSpacing: 1.4,
   /** Guard: ticks between re-targeting the spot (staggered by unit id). */

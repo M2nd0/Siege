@@ -1,5 +1,5 @@
 import { TICK_DT } from '../time';
-import type { UnitEntity } from '../world/entities';
+import type { StructureEntity, UnitEntity } from '../world/entities';
 import { runScenario, type RunData, type Scenario, type ScenarioCtx, type Verdict } from './runner';
 
 /** Flat test arena (x 176..250, z 150..210); every scenario clears it first. */
@@ -692,4 +692,256 @@ const S12: Scenario = {
   },
 };
 
-export const SCENARIOS: Scenario[] = [S1, S2, S3, S4, S5, S6, S7, S9, S9B, S10, S11, S12, S14];
+// ---------------------------------------------------------------- S2b (U4 extra 2)
+let s2bUnits: UnitEntity[] = [];
+const S2B: Scenario = {
+  id: 'S2b',
+  title: '60 units through one 3 m gate (queue is not blocked)',
+  maxSeconds: 120,
+  window: WIN,
+  criteria: 'all pass; no blocked events; no invariant violations',
+  setup(ctx) {
+    arena(ctx);
+    ctx.setBlocked(S2_WALL.x0, ARENA.z0, S2_WALL.x1, S2_WALL.gz0, true);
+    ctx.setBlocked(S2_WALL.x0, S2_WALL.gz1, S2_WALL.x1, ARENA.z1, true);
+    s2bUnits = ctx.spawn(60, 222, 168, { cols: 8, spacing: 1.2 });
+    ctx.move(s2bUnits, 190, 180);
+  },
+  onTick(ctx, t) {
+    const seen = (ctx.data['pass'] ??= new Map<number, number>()) as Map<number, number>;
+    for (const u of s2bUnits) if (!seen.has(u.id) && u.pos.x < S2_WALL.x0) seen.set(u.id, t);
+  },
+  done: () => allIdle(s2bUnits),
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const seen = (ctx.data['pass'] ?? new Map<number, number>()) as Map<number, number>;
+    ctx.metrics['passed'] = seen.size;
+    ctx.metrics['last pass s'] = Math.max(0, ...seen.values()) * TICK_DT;
+    check(seen.size === s2bUnits.length, `all passed (${seen.size}/${s2bUnits.length})`, c);
+    check(run.stuck.length === 0, `no blocked events (${run.stuck.length})`, c);
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+// ---------------------------------------------------------------- S7b / S7c (U4 extra 1)
+const S7B_WALL = { x0: 210, x1: 212, gz0: 178, gz1: 182 };
+let s7bAtt: UnitEntity[] = [];
+let s7bRam: UnitEntity[] = [];
+let s7bGate: StructureEntity | null = null;
+const S7B: Scenario = {
+  id: 'S7b',
+  title: 'Fight to a point behind a closed enemy wall with a gate',
+  maxSeconds: 90,
+  window: WIN,
+  criteria: 'no blocked order; the gate is broken; every survivor arrives within 6 m',
+  setup(ctx) {
+    arena(ctx);
+    ctx.structure('woodWall', 'DEF', S7B_WALL.x0, ARENA.z0, S7B_WALL.x1, S7B_WALL.gz0);
+    ctx.structure('woodWall', 'DEF', S7B_WALL.x0, S7B_WALL.gz1, S7B_WALL.x1, ARENA.z1);
+    s7bGate = ctx.structure(
+      'gate',
+      'DEF',
+      S7B_WALL.x0,
+      S7B_WALL.gz0,
+      S7B_WALL.x1,
+      S7B_WALL.gz1,
+      800,
+    );
+    s7bAtt = ctx.spawn(6, 232, 178, { cols: 3, spacing: 1.2 });
+    s7bRam = ctx.spawn(1, 238, 180, { type: 'ram' });
+    ctx.order([...s7bAtt, ...s7bRam], { kind: 'fight', x: 190, z: 180 });
+  },
+  done: () => !s7bGate!.alive && allIdle([...s7bAtt, ...s7bRam]),
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const all = [...s7bAtt, ...s7bRam];
+    const blocked = run.results.filter((r) => r.result === 'blocked');
+    ctx.metrics['blocked'] = blocked.length;
+    check(blocked.length === 0, `no blocked orders (${blocked.length})`, c);
+    check(!s7bGate!.alive, 'the gate was broken', c);
+    check(
+      all.every((u) => !u.alive || dist(u, 190, 180) < 6),
+      'every survivor arrived within 6 m of the target',
+      c,
+    );
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+let s7cAtt: UnitEntity[] = [];
+let s7cRam: UnitEntity[] = [];
+let s7cGate: StructureEntity | null = null;
+const S7C: Scenario = {
+  id: 'S7c',
+  title: 'Fight past an enemy wall with a long way around: only the ram breaches',
+  maxSeconds: 90,
+  window: WIN,
+  criteria:
+    'the ram breaks the gate; the infantry walks around and never hits the gate; nobody blocked',
+  setup(ctx) {
+    arena(ctx);
+    // Wall from the south edge to z 202 with a gate; the way around is through z 202..210.
+    ctx.structure('woodWall', 'DEF', S7B_WALL.x0, ARENA.z0, S7B_WALL.x1, S7B_WALL.gz0);
+    ctx.structure('woodWall', 'DEF', S7B_WALL.x0, S7B_WALL.gz1, S7B_WALL.x1, 202);
+    s7cGate = ctx.structure(
+      'gate',
+      'DEF',
+      S7B_WALL.x0,
+      S7B_WALL.gz0,
+      S7B_WALL.x1,
+      S7B_WALL.gz1,
+      600,
+    );
+    s7cAtt = ctx.spawn(6, 220, 176, { cols: 3, spacing: 1.2 });
+    s7cRam = ctx.spawn(1, 224, 180, { type: 'ram' });
+    ctx.order([...s7cAtt, ...s7cRam], { kind: 'fight', x: 200, z: 180 });
+  },
+  onTick(ctx) {
+    if (s7cAtt.some((u) => u.combat.targetId === s7cGate!.id)) ctx.data['infantryHitGate'] = true;
+  },
+  done: () => !s7cGate!.alive && allIdle([...s7cAtt, ...s7cRam]),
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const blocked = run.results.filter((r) => r.result === 'blocked');
+    check(blocked.length === 0, `no blocked orders (${blocked.length})`, c);
+    check(!s7cGate!.alive, 'the ram broke the gate', c);
+    check(ctx.data['infantryHitGate'] !== true, 'the infantry never targeted the gate', c);
+    check(
+      [...s7cAtt, ...s7cRam].every((u) => !u.alive || dist(u, 200, 180) < 6),
+      'everyone arrived within 6 m of the target',
+      c,
+    );
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+// ---------------------------------------------------------------- S8
+let s8Att: UnitEntity[] = [];
+let s8Foe: UnitEntity | null = null;
+const S8: Scenario = {
+  id: 'S8',
+  title: '12 melee vs 1 target, open ground',
+  maxSeconds: 8,
+  window: WIN,
+  criteria:
+    'all assigned a slot or retargeted within 2 s; >= 90 % attacked within 4 s; no pile-up > 2 m from the target',
+  setup(ctx) {
+    arena(ctx);
+    s8Foe = ctx.spawn(1, 214, 180, { side: 'DEF', type: 'shieldbearer' })[0]!;
+    s8Foe.hp = s8Foe.maxHp = 1e6;
+    s8Foe.stance.fire = 'holdFire';
+    ctx.hold([s8Foe]);
+    s8Att = ctx.spawn(12, 219, 178, { cols: 4, spacing: 1.2 });
+    ctx.order(s8Att, { kind: 'attack', targetId: s8Foe.id });
+  },
+  onTick(ctx, t) {
+    if (t === 40) {
+      ctx.data['slotted'] = s8Att.filter(
+        (u) =>
+          (u.combat.slotTargetId === s8Foe!.id && u.combat.slotRing >= 0) ||
+          u.combat.targetId !== s8Foe!.id,
+      ).length;
+    }
+    if (t === 80) {
+      ctx.data['attacked'] = s8Att.filter((u) => u.combat.lastAttackTick >= 0).length;
+      const f = s8Foe!;
+      ctx.data['pile'] = Math.max(
+        ...s8Att.map((u) => dist(u, f.pos.x, f.pos.z) - u.radius - f.radius),
+      );
+    }
+  },
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const slotted = (ctx.data['slotted'] as number) ?? 0;
+    const attacked = (ctx.data['attacked'] as number) ?? 0;
+    const pile = (ctx.data['pile'] as number) ?? Infinity;
+    ctx.metrics['slotted at 2 s'] = slotted;
+    ctx.metrics['attacked by 4 s'] = attacked;
+    ctx.metrics['farthest attacker m'] = pile;
+    check(slotted === 12, `slot or retarget within 2 s (${slotted}/12)`, c);
+    check(attacked >= 11, `attacked within 4 s (${attacked}/12, >= 90 %)`, c);
+    check(
+      pile <= 2,
+      `no pile-up: farthest attacker ${pile.toFixed(2)} m <= 2 m from the target`,
+      c,
+    );
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+// ---------------------------------------------------------------- S13
+let s13Att: UnitEntity[] = [];
+let s13Wall: UnitEntity[] = [];
+let s13Target: UnitEntity | null = null;
+const S13: Scenario = {
+  id: 'S13',
+  title: 'explicit Attack on a target behind others',
+  maxSeconds: 60,
+  window: WIN,
+  criteria:
+    'units reach and focus the target, ignore the others until it dies, then resume the queue',
+  setup(ctx) {
+    arena(ctx);
+    s13Wall = ctx.spawn(4, 218, 176, { side: 'DEF', cols: 1, spacing: 2.4 });
+    for (const u of s13Wall) u.stance.fire = 'holdFire';
+    ctx.hold(s13Wall);
+    s13Target = ctx.spawn(1, 212, 179.5, { side: 'DEF', type: 'archer' })[0]!;
+    s13Target.stance.fire = 'holdFire';
+    ctx.hold([s13Target]);
+    s13Att = ctx.spawn(8, 232, 177, { cols: 4, spacing: 1.2 });
+    ctx.order(s13Att, { kind: 'attack', targetId: s13Target.id });
+    ctx.order(s13Att, { kind: 'move', x: 196, z: 180, queue: true });
+  },
+  onTick(ctx) {
+    if (!s13Target!.alive) {
+      ctx.data['deadAt'] ??= ctx.tick;
+      return;
+    }
+    for (const u of s13Att) {
+      if (u.combat.targetId !== 0 && u.combat.targetId !== s13Target!.id)
+        ctx.data['strayed'] = true;
+    }
+  },
+  done: () => !s13Target!.alive && allIdle(s13Att),
+  evaluate(ctx, run) {
+    const c: string[] = [];
+    const deadAt = ctx.data['deadAt'] as number | undefined;
+    ctx.metrics['target dead s'] = deadAt !== undefined ? deadAt * TICK_DT : -1;
+    check(deadAt !== undefined, 'the target was killed', c);
+    check(ctx.data['strayed'] !== true, 'nobody switched to another target before it died', c);
+    check(
+      s13Att.every((u) => dist(u, 196, 180) < 6),
+      'the queued Move ran afterwards (all within 6 m of its point)',
+      c,
+    );
+    const done = run.results.filter((r) => r.kind === 'attack' && r.result === 'targetDead');
+    check(done.length === s13Att.length, `Attack ended targetDead for all (${done.length})`, c);
+    noViolations(run, c);
+    return finish(c);
+  },
+};
+
+export const SCENARIOS: Scenario[] = [
+  S1,
+  S2,
+  S2B,
+  S3,
+  S4,
+  S5,
+  S6,
+  S7,
+  S7B,
+  S7C,
+  S8,
+  S9,
+  S9B,
+  S10,
+  S11,
+  S12,
+  S13,
+  S14,
+];

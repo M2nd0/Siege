@@ -3,6 +3,7 @@ import { updateAttacks } from '../combat/attack';
 import { updateProjectiles } from '../combat/projectiles';
 import { updateStatuses } from '../combat/statusSystem';
 import { updateTargeting } from '../combat/targeting';
+import { updateMeleeSlots } from '../combat/meleeSlots';
 import { updateEconomy } from '../economy/economy';
 import { processQueues } from '../economy/queue';
 import { updateConstruction } from '../structures/build';
@@ -22,7 +23,7 @@ import { cleanupDead, collectUnits, updateNav, type World } from './world';
 /**
  * Advances the world by one fixed 50 ms tick (TECH_PLAN §4, §5.1). Order: statuses →
  * construction → income → purchase queue →
- * nav recompute → spatial hash → visibility → waves → unit specials → targeting → towers →
+ * nav recompute → spatial hash → visibility → waves → unit specials → targeting → melee slots → towers →
  * camp watch →
  * attacks → movement → heroes → tunnel → projectiles → traps → area effects → repairs →
  * cleanup.
@@ -40,6 +41,7 @@ export function stepWorld(world: World): void {
   updateUnitSpecials(world);
   updateOrders(world);
   updateTargeting(world);
+  updateMeleeSlots(world);
   updateTowers(world);
   updateCampWatch(world);
   updateAttacks(world);

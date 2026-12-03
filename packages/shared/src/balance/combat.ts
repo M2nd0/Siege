@@ -8,6 +8,43 @@ export const COMBAT = {
   retargetTicks: 5,
   /** Melee damage lands after this wind-up (s). */
   meleeWindup: 0.3,
+  /**
+   * U4 (UNIT_CONTROL v1.2 C6): ranged wind-up before release (s) and the backswing after a
+   * release (s) during which the unit does not move. Melee wind-up is `meleeWindup`.
+   */
+  rangedWindup: 0.15,
+  backswing: { melee: 0.2, ranged: 0.15 },
+  /** C1: ranged acquisition range = attack range × this (melee: range + meleeAggroBonus). */
+  rangedAcquireFactor: 1.3,
+  /** C3: an auto-engaging unit chases at most this far from where it started engaging (m). */
+  leash: 12,
+  /** C2: a unit does not switch to another target sooner than this (ticks), unless it died. */
+  targetSwitchTicks: 20,
+  /**
+   * C3/C4: an auto target the unit neither attacked nor got closer to (by `stallMinGain` m)
+   * for this long (ticks) is dropped and ignored for `ignoreTicks`.
+   */
+  stallTicks: 30,
+  stallMinGain: 0.25,
+  ignoreTicks: 40,
+  /** C4 melee slots: ring gap (m) beyond the two radii, slot width factor, retry (ticks). */
+  meleeSlotGap: 0.05,
+  meleeSlotWidth: 1.05,
+  meleeSlotRetryTicks: 10,
+  /** C4: a slot more than this angle (rad) around the target is reached by orbiting outside. */
+  meleeOrbitAngle: 0.6,
+  /** C4: slot choice cost (m) per ring outwards (inner rings fill first). */
+  meleeOuterRingCost: 1,
+  /** C4: attackers without a slot wait this far (m) from the target's edge. */
+  meleeSlotWait: 2.5,
+  /** C5: a ranged unit that has to close in stops at range × this. */
+  rangedStopFactor: 0.9,
+  /**
+   * Fight through enemy structures (U4 extra): a siege unit breaches a wall/gate on the
+   * direct route when the way around is longer than direct × this (others only without a
+   * way around).
+   */
+  breachDetourFactor: 1.5,
   /** Melee hit still lands if the target is within range + this (m). */
   meleeRangeTolerance: 0.5,
   /** Projectile speeds (m/s). Stones are ballistic with a fixed flight time instead. */

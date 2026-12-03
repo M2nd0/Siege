@@ -1,9 +1,17 @@
-import { NAV, sampleHeight, yawOf } from '@siege/shared';
+import { COMBAT, NAV, sampleHeight, yawOf } from '@siege/shared';
 import type { NavLink } from '../nav/grid';
 import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { hasStatus, statusA } from '../combat/status';
-import { inAttackRange, isValidTarget, roamsWhileMoving, targetPoint } from '../combat/targeting';
+import {
+  attackRange,
+  inAttackRange,
+  isValidTarget,
+  reach,
+  roamsWhileMoving,
+  targetPoint,
+} from '../combat/targeting';
+import { meleeApproach } from '../combat/meleeSlots';
 import { TICK_DT } from '../time';
 import { resolveStatic, separate } from './collision';
 import { smoothVelocity, steerGoal } from './goalMove';
@@ -205,20 +213,59 @@ function desiredVelocity(world: World, u: UnitEntity): V {
   const speed = unitSpeed(world, u);
   const tid = u.combat.targetId;
   const tgt = tid ? world.entities.get(tid) : undefined;
-  if (isValidTarget(world, u, tgt) && !roamsWhileMoving(u)) {
-    if (inAttackRange(u, tgt)) return ZERO;
-    // A structure far away is reached along the A* path, not by direct steering.
+  const c = u.combat;
+  const roam = roamsWhileMoving(u);
+  // C6: no walking during a wind-up or the backswing after a release.
+  if (!roam && (c.windupEndTick >= 0 || world.tick < c.recoverUntil)) return ZERO;
+  if (isValidTarget(world, u, tgt) && !roam) {
+    // A structure far away is reached along the path, not by direct steering.
     const walking = m.mode === 'path' || m.mode === 'goal';
     const chase =
       m.mode !== 'hold' &&
       m.mode !== 'arrived' &&
-      (!walking || m.engage || u.combat.forced) &&
+      (!walking || m.engage || c.forced) &&
       !(walking && tgt.kind === 'Structure') &&
       tid !== m.obstructionId;
+    if (inAttackRange(u, tgt)) {
+      // C5: a ranged unit that is closing in walks on to range x 0.9 (no stop at the edge).
+      const closeIn =
+        chase &&
+        u.attack!.kind === 'ranged' &&
+        tgt.kind !== 'Structure' &&
+        Math.hypot(u.vel.x, u.vel.z) > 0.1 &&
+        reach(u, tgt) > attackRange(u) * COMBAT.rangedStopFactor;
+      // C4: a melee unit in range keeps stepping onto its own slot (between attacks), so it
+      // does not stand on the slots of the attackers behind it.
+      const toSlot =
+        chase &&
+        tgt.kind !== 'Structure' &&
+        c.slotTargetId === tgt.id &&
+        c.slotRing >= 0 &&
+        u.attack!.kind === 'melee';
+      if (toSlot) {
+        const p = meleeApproach(world, u, tgt);
+        if (Math.hypot(p.x - u.pos.x, p.z - u.pos.z) > 0.4) return steerTo(u, p.x, p.z, speed);
+        return ZERO;
+      }
+      if (!closeIn) return ZERO;
+    }
     if (chase) {
+      if (u.attack!.kind === 'melee' && tgt.kind !== 'Structure') {
+        // C4: walk to the claimed slot (or wait near the target without one).
+        const p = meleeApproach(world, u, tgt);
+        if (p.wait && Math.hypot(p.x - u.pos.x, p.z - u.pos.z) < 0.5) return ZERO;
+        return steerTo(u, p.x, p.z, speed);
+      }
       const p = targetPoint(u, tgt);
       return steerTo(u, p.x, p.z, speed);
     }
+  }
+  if (c.returning && m.mode === 'idle' && !tid) {
+    // C3: back to where the unit started engaging.
+    if (Math.hypot(c.anchorX - u.pos.x, c.anchorZ - u.pos.z) < 0.5) {
+      c.returning = false;
+      c.anchorSet = false;
+    } else return steerTo(u, c.anchorX, c.anchorZ, speed);
   }
   m.obstructionId = 0;
   switch (m.mode) {

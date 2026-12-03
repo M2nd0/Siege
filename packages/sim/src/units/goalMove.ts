@@ -217,34 +217,55 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
     const seconds = (now - p.tick) * TICK_DT;
     const expected = Math.min(speed * seconds, Math.max(0, dist - MOVEMENT.arriveDist));
     const waiting = g.waitSince >= 0;
-    // Queued behind a unit that is walking: creeping forward is progress.
-    let need = MOVEMENT.stuckMinProgress * expected;
+    // Queue recognition (U4): a unit waiting behind units that are walking, attacking or
+    // passing a gate/link is queued, not stuck. The unit ahead counts if it moves itself or
+    // inherited fresh movement from further ahead (`flowSrc`); two units that only wait for
+    // each other inherit nothing new, so their source goes stale and the ladder applies.
+    const need = MOVEMENT.stuckMinProgress * expected;
     const ddx = sx - u.pos.x;
     const ddz = sz - u.pos.z;
-    if (!waiting && dist > 1.5 && moved < need) {
-      world.grid.query(u.pos.x, u.pos.z, MOVEMENT.queueFollowDist, (_i, b) => {
-        if (need <= 0 || b === u || !b.alive || b.layer !== u.layer) return;
-        if (b.move.mode !== 'goal' && b.move.mode !== 'path') return;
-        if (Math.hypot(b.vel.x, b.vel.z) < 0.2) return;
+    let src = -1e9;
+    if (!waiting && dist > MOVEMENT.arriveDist && moved < need) {
+      const fresh = now - 2 * MOVEMENT.stuckWindowTicks;
+      world.grid.query(u.pos.x, u.pos.z, MOVEMENT.queueFollowDist + 1, (_i, b) => {
+        if (b === u || !b.alive || b.layer !== u.layer || b.side !== u.side) return;
         const rx = b.pos.x - u.pos.x;
         const rz = b.pos.z - u.pos.z;
-        if (rx * ddx + rz * ddz > 0 && rx * rx + rz * rz < MOVEMENT.queueFollowDist ** 2) {
-          need = MOVEMENT.stuckMinProgress * expected * MOVEMENT.queueProgressFactor;
-        }
+        if (rx * ddx + rz * ddz <= 0) return;
+        if (rx * rx + rz * rz > (MOVEMENT.queueFollowDist + b.radius) ** 2) return;
+        let s = -1e9;
+        const bm = b.move.mode;
+        if (b.move.link || b.combat.targetId !== 0 || now - b.combat.lastAttackTick < 20) s = now;
+        else if (bm === 'goal') s = b.move.prog.flowSrc;
+        else if (bm !== 'idle' && bm !== 'hold' && Math.hypot(b.vel.x, b.vel.z) >= 0.2) s = now;
+        if (s >= fresh && s > src) src = s;
       });
     }
+    const queued = src > -1e9;
+    if (moved >= need) p.flowSrc = now;
+    else if (queued) p.flowSrc = src;
     const failed = !waiting && dist > MOVEMENT.arriveDist && moved < need;
     p.x = u.pos.x;
     p.z = u.pos.z;
     p.tick = now;
+    // Pressed against the crowd a few metres short of its slot: that is as close as it gets.
+    if (failed && dist <= MOVEMENT.closeEnoughDist) {
+      endGoal(world, u, 'done');
+      return ZERO;
+    }
     if (failed) {
       p.fails++;
-      // Pressed against the crowd a few metres short of its slot: that is as close as it gets.
-      if (dist <= MOVEMENT.closeEnoughDist && p.fails >= 1) {
-        endGoal(world, u, 'done');
-        return ZERO;
-      }
-      if (p.fails >= MOVEMENT.stuckBlockedAt) {
+      if (p.fails >= MOVEMENT.stuckBlockedAt && queued) {
+        // Queued: keep the sidestep / avoidance ladder going, but never end `blocked`.
+        p.fails = MOVEMENT.stuckSidestepAt - 1;
+        m.queued = true;
+      } else if (p.fails >= MOVEMENT.stuckBlockedAt) {
+        // M5: stalled among the group inside the order's destination area: arrived there.
+        const o = u.orders[0];
+        if (o && Math.hypot(o.x - u.pos.x, o.z - u.pos.z) <= MOVEMENT.freeSpotRadius) {
+          endGoal(world, u, 'done');
+          return ZERO;
+        }
         endGoal(world, u, 'blocked', stuckCause(world, u, free));
         return ZERO;
       }
@@ -255,6 +276,7 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
         p.avoidUntil = now + MOVEMENT.avoidTicks;
       }
     } else p.fails = 0;
+    if (!failed || !queued) m.queued = false;
   }
 
   // ---- aim point

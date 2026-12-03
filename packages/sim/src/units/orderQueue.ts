@@ -16,6 +16,7 @@ import type { OrderResult } from '../world/events';
 import { planFormation } from './formation';
 import { planGroupMove, startGoalMove } from './groupOrder';
 import { orderMove } from './orders';
+import { breachers, findBreach } from './breach';
 
 /**
  * Per-unit order queue (UNIT_CONTROL v1.2 §3, O1, O4, O5). A command issues one order id to a
@@ -218,6 +219,8 @@ export function issueOrder(
 
   let approx: { x: number; z: number } | undefined;
   const made = new Map<number, UnitOrder>();
+  /** Orders queued right after a unit's new order (breach: Attack, then the Fight again). */
+  const after = new Map<number, UnitOrder[]>();
   if (spec.kind === 'move' || spec.kind === 'fight') {
     if (spec.layer === 1) {
       // Wall-walk targets use the single-unit layer path (A* only for layer changes).
@@ -234,6 +237,7 @@ export function issueOrder(
         o.plan = plan ?? null;
         made.set(u.id, o);
       }
+      if (spec.kind === 'fight') planBreach(world, pool, spec, id, made, after);
     }
   } else if (spec.kind === 'patrol') {
     const pts = [{ x: spec.x!, z: spec.z! }, ...(spec.points ?? [])].slice(
@@ -278,9 +282,10 @@ export function issueOrder(
   for (const u of pool) {
     const o = made.get(u.id);
     if (!o) continue;
+    const more = after.get(u.id) ?? [];
     if (!spec.queue) {
       for (const old of u.orders) report(world, u, old, 'cancelled');
-      u.orders = [o];
+      u.orders = [o, ...more];
       if (!startHead(world, u)) {
         // Cannot start (no path): the unit takes no order and stays put.
         u.orders = [];
@@ -288,8 +293,8 @@ export function issueOrder(
         made.delete(u.id);
       }
     } else {
-      u.orders.push(o);
-      if (u.orders.length === 1 && !startHead(world, u)) {
+      u.orders.push(o, ...more.slice(0, Math.max(0, ORDERS.maxQueue - u.orders.length - 1)));
+      if (u.orders.length === 1 + more.length && !startHead(world, u)) {
         u.orders = [];
         settle(u);
         made.delete(u.id);
@@ -317,6 +322,52 @@ export function issueOrder(
     unitIds: [...made.keys()] as EntityId[],
     approx,
   };
+}
+
+/**
+ * U4 extra 1: a Fight whose direct route is cut by an enemy wall or gate. The breaching
+ * units (see `breach.ts`) walk to the structure, attack it, and then take up the Fight to
+ * the original point again (queued behind, same order id).
+ */
+function planBreach(
+  world: World,
+  pool: readonly UnitEntity[],
+  spec: IssueSpec,
+  id: number,
+  made: Map<number, UnitOrder>,
+  after: Map<number, UnitOrder[]>,
+): void {
+  const ground = pool.filter((u) => u.layer === 0 && !u.move.link && made.has(u.id));
+  if (ground.length === 0) return;
+  let cx = 0;
+  let cz = 0;
+  for (const u of ground) {
+    cx += u.pos.x;
+    cz += u.pos.z;
+  }
+  // Start from the unit nearest the group centre (the centre itself may be blocked).
+  cx /= ground.length;
+  cz /= ground.length;
+  let lead = ground[0]!;
+  for (const u of ground) {
+    if (Math.hypot(u.pos.x - cx, u.pos.z - cz) < Math.hypot(lead.pos.x - cx, lead.pos.z - cz))
+      lead = u;
+  }
+  const bp = findBreach(world, lead.side, lead.pos.x, lead.pos.z, spec.x!, spec.z!);
+  if (!bp) return;
+  const crew = breachers(ground, bp);
+  if (crew.length === 0) return;
+  const gp = planGroupMove(world, crew, bp.stand.x, bp.stand.z, { fullSpeed: spec.fullSpeed });
+  for (const u of crew) {
+    const plan = gp.plans.get(u.id);
+    if (!plan) continue;
+    const walk = newOrder(world, id, 'fight', { ...spec, x: bp.stand.x, z: bp.stand.z });
+    walk.plan = plan;
+    made.set(u.id, walk);
+    const hit = newOrder(world, id, 'attack', { kind: 'attack', targetId: bp.structure.id });
+    const resume = newOrder(world, id, 'fight', spec);
+    after.set(u.id, [hit, resume]);
+  }
 }
 
 /** Stop (S): clears the queue and halts, keeping the stances (§3). */

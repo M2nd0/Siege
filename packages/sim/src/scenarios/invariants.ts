@@ -1,10 +1,11 @@
 import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
+import { ORDERS } from '@siege/shared';
 import { TICK_DT } from '../time';
 
 export interface Violation {
   tick: number;
-  rule: 'blockedCell' | 'overlap' | 'noProgress';
+  rule: 'blockedCell' | 'overlap' | 'noProgress' | 'engaging' | 'queue';
   detail: string;
 }
 
@@ -14,13 +15,17 @@ export interface Violation {
  *  - no unit inside a cell that is blocked for it,
  *  - no overlap > 40 % of the smaller radius for longer than 1 s,
  *  - no unit in a moving order without progress for more than 3 s.
- * (Queue length and `engaging` checks belong to U2 / U4 and are added with those systems.)
+ *  - no unit `engaging` (holding a target) without an attack for more than 2 s while it is not
+ *    getting anywhere (moved < 0.5 m); an ordered attacker waiting for a melee slot (C4) is in
+ *    an explicit waiting state and does not count,
+ *  - no order queue longer than `ORDERS.maxQueue`.
  */
 export class InvariantMonitor {
   readonly violations: Violation[] = [];
   private readonly overlapSince = new Map<number, number>();
   private readonly anchor = new Map<number, { x: number; z: number; tick: number }>();
   private readonly reported = new Set<string>();
+  private readonly engage = new Map<number, { x: number; z: number; tick: number }>();
 
   constructor(
     private readonly world: World,
@@ -75,7 +80,7 @@ export class InvariantMonitor {
       const m = a.move.mode;
       // Engaged units stand still on purpose (attacking / being attacked).
       const engaged = a.combat.targetId !== 0 || now - a.combat.lastAttackTick < 40;
-      const moving = (m === 'path' || m === 'goal') && !engaged;
+      const moving = (m === 'path' || m === 'goal') && !engaged && !a.move.queued;
       const anc = this.anchor.get(a.id);
       if (!moving || !anc || Math.hypot(a.pos.x - anc.x, a.pos.z - anc.z) > 0.5) {
         this.anchor.set(a.id, { x: a.pos.x, z: a.pos.z, tick: now });
@@ -86,6 +91,31 @@ export class InvariantMonitor {
           `unit ${a.id} moving without progress for > 3 s at (${a.pos.x.toFixed(1)}, ${a.pos.z.toFixed(1)})`,
         );
         this.anchor.set(a.id, { x: a.pos.x, z: a.pos.z, tick: now });
+      }
+    }
+    for (const a of us) {
+      if (!a.alive) continue;
+      if (a.orders.length > ORDERS.maxQueue) {
+        this.report('queue', `q${a.id}`, `unit ${a.id} has ${a.orders.length} queued orders`);
+      }
+      const c = a.combat;
+      const waiting = c.forced && c.slotTargetId === c.targetId && c.slotRing < 0;
+      const eng = this.engage.get(a.id);
+      if (
+        c.targetId === 0 ||
+        waiting ||
+        now - c.lastAttackTick <= 40 ||
+        !eng ||
+        Math.hypot(a.pos.x - eng.x, a.pos.z - eng.z) > 0.5
+      ) {
+        this.engage.set(a.id, { x: a.pos.x, z: a.pos.z, tick: now });
+      } else if ((now - eng.tick) * TICK_DT > 2) {
+        this.report(
+          'engaging',
+          `e${a.id}@${eng.tick}`,
+          `unit ${a.id} engaging ${c.targetId} without an attack for > 2 s at (${a.pos.x.toFixed(1)}, ${a.pos.z.toFixed(1)})`,
+        );
+        this.engage.set(a.id, { x: a.pos.x, z: a.pos.z, tick: now });
       }
     }
     for (const k of this.overlapSince.keys()) if (!seen.has(k)) this.overlapSince.delete(k);
