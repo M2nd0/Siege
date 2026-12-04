@@ -134,6 +134,9 @@ export class GameClient {
   private cam: CamState = initialCam(128, 128);
   /** Eased camera jump destination. */
   private goal: { x: number; z: number } | null = null;
+  /** Smoothed zoom target (m) and keyboard-pan velocity (-1..1 per axis): eased, never stepped. */
+  private zoomGoal: number | null = null;
+  private panVel = { right: 0, forward: 0 };
   private unsubs: Unsub[] = [];
   private raf = 0;
   private last = 0;
@@ -396,18 +399,33 @@ export class GameClient {
       const i = this.input.intent();
       const c = this.input.consume();
       for (const j of c.jumps) this.jump(j);
-      if (i.right || i.forward) {
-        this.goal = null;
+      // Keyboard / edge pan eases in and out instead of starting and stopping at full speed.
+      const pk = 1 - Math.exp(-12 * dt);
+      this.panVel.right += (i.right - this.panVel.right) * pk;
+      this.panVel.forward += (i.forward - this.panVel.forward) * pk;
+      if (!i.right && Math.abs(this.panVel.right) < 0.01) this.panVel.right = 0;
+      if (!i.forward && Math.abs(this.panVel.forward) < 0.01) this.panVel.forward = 0;
+      if (i.right || i.forward) this.goal = null;
+      if (this.panVel.right || this.panVel.forward) {
         const v = panSpeed(this.cam) * dt;
-        this.cam = panCam(this.cam, i.right * v, i.forward * v, size);
+        this.cam = panCam(this.cam, this.panVel.right * v, this.panVel.forward * v, size);
       }
       if (c.panPx.x || c.panPx.y) {
         this.goal = null;
         const d = dragPan(c.panPx.x, c.panPx.y, this.cam.height);
         this.cam = panCam(this.cam, d.right, d.forward, size);
       }
-      if (c.wheel) this.cam = zoomCam(this.cam, c.wheel, size);
+      if (c.wheel) {
+        const from = this.zoomGoal ?? this.cam.height;
+        this.zoomGoal = zoomCam({ ...this.cam, height: from }, c.wheel, size).height;
+      }
       if (c.dragYaw) this.cam = rotateCam(this.cam, c.dragYaw);
+    }
+    if (this.zoomGoal !== null) {
+      const k = 1 - Math.exp(-14 * dt);
+      const h = this.cam.height + (this.zoomGoal - this.cam.height) * k;
+      this.cam = { ...this.cam, height: Math.abs(this.zoomGoal - h) < 0.02 ? this.zoomGoal : h };
+      if (this.cam.height === this.zoomGoal) this.zoomGoal = null;
     }
     if (this.goal) {
       const k = 1 - Math.exp(-CAMERA.followLerp * dt);
@@ -498,6 +516,7 @@ export class GameClient {
       cam: () => ({ ...this.cam }),
       setCam: (c) => {
         this.goal = null;
+        this.zoomGoal = null;
         this.cam = clampCam({ ...this.cam, ...c }, this.map!.size);
       },
       sampleColors: () => r.sampleColors(),

@@ -1,4 +1,5 @@
-import { GLOBAL } from '@siege/shared';
+import type { CSSProperties } from 'react';
+import { GLOBAL, UI } from '@siege/shared';
 import { useGame } from './context';
 import { Icon, iconOf } from './Icon';
 import { fmtTime, nameOf } from './names';
@@ -77,14 +78,22 @@ export function Announcements() {
     <>
       <div className="hud-announce" data-testid="announcements">
         {list.map((a) => (
-          <div key={a.id} className={`hud-ann ${a.tone}`}>
+          <div
+            key={a.id}
+            className={`hud-ann ${a.tone}`}
+            style={{ '--life': UI.announceSeconds } as CSSProperties}
+          >
             {a.text}
           </div>
         ))}
       </div>
       <div className="hud-toasts" data-testid="toasts">
         {toasts.map((t) => (
-          <div key={t.id} className="hud-toast">
+          <div
+            key={t.id}
+            className="hud-toast"
+            style={{ '--life': UI.toastSeconds } as CSSProperties}
+          >
             {t.text}
           </div>
         ))}

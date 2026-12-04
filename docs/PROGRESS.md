@@ -613,3 +613,9 @@ Spec `docs/UNIT_CONTROL_v1_2.md` §10, §11 U6. Numbers and decisions: DECISIONS
 Details and numbers: DECISIONS "Playtest fixes". Ghosting through friendly units when stuck, camp zone without route clearance, Lumber Camp anywhere in the forest (`Zone.FOREST`), build tabs by building (archer under Archery), 1 s production per unit (paid at production start), economy buildings 3x cost.
 
 - **Known issues:** Hard/Medium ATT bots build the Siege Workshop and Sappers Lodge late (tests relaxed); `sim:balance` and `pnpm test:slow` not re-run; e2e `buildings.spec.ts` and `menus.spec.ts` updated for the new tab ids but not re-run; the build-tab category change for DEF is not done (only ATT unit tabs follow buildings).
+
+### Smooth and polished pass (2026-12-04)
+
+Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance animations across the HUD, menus and hero HUD, eased zoom and pan, fading fog of war; new unit test `fogSmooth.test.ts`. `pnpm check` passes.
+
+- **Known issues:** `e2e/unit-control.spec.ts` (4 specs) fails at setup (`buy-archer` not found after the build-tab split); it fails the same way without this change. Not visually reviewed in a real browser with a GPU.

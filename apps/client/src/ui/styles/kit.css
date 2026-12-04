@@ -69,6 +69,15 @@
   justify-content: center;
   gap: 2px;
   line-height: 1.1;
+  transition:
+    filter var(--t-fast) var(--ease),
+    box-shadow var(--t-med) var(--ease),
+    transform var(--t-fast) var(--ease),
+    opacity var(--t-med) var(--ease);
+}
+.ui-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  filter: brightness(0.94);
 }
 .ui-btn .ui-icon {
   width: 28px;
@@ -118,6 +127,7 @@
 .ui-modal-back {
   position: absolute;
   inset: 0;
+  animation: ui-fade var(--t-med) var(--ease) both;
   background: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
@@ -139,6 +149,9 @@
 .ui-modal-back .ui-modal {
   position: static;
   transform: none;
+}
+.ui-modal {
+  animation: ui-pop var(--t-slow) var(--ease) both;
 }
 .ui-modal.wide {
   min-width: 480px;
@@ -186,4 +199,55 @@
   background: var(--c-parch-300);
   border: 1px solid var(--c-oak-900);
   border-radius: var(--r-sm);
+}
+
+/* Motion: shared keyframes. Individual `translate` / `scale` leave each element's own `transform` (centring) alone. */
+@keyframes ui-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.96;
+  }
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes ui-drop {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+@keyframes ui-life {
+  0% {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+  6%,
+  88% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+.ui-fadein {
+  animation: ui-fade var(--t-med) var(--ease) both;
+}
+.ui-table tr.me td {
+  transition: background-color var(--t-med) var(--ease);
+}
+.ui-big,
+.ui-result {
+  font-variant-numeric: tabular-nums lining-nums;
 }

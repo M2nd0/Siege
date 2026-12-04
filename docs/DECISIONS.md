@@ -589,3 +589,14 @@ Requested by the user after a playtest screenshot; no design-doc section changed
 - **Every unit takes 1 s to produce** (`ECONOMY.unitProduceSeconds`). A building (or the default spawn) is one lane: the head unit is paid when its gold and pop room are there, is produced for 1 s, then spawns; the next one starts after it. Queue cap stays 10 per lane (the unit in production counts), pop limit counts queued units, cancelling a paid unit refunds it, destroying the building refunds paid units. `purchase()` never spawns at once any more (`ids` is empty). Applies to ATT units and DEF guards alike. `sendWave` with a template still tops up missing units at once (`buyInstant`): waves are a bot path, the client no longer exposes it.
 - **Economy buildings cost 3x:** supply camp 120 → 360, lumber camp 160 → 480, treasury 180 → 540, market 140 → 420 (income unchanged).
 - **Bot adjustments for the new costs** (`bot.ts`, `builder.ts`, `defBrain.ts`, `attBrain.ts`): the brains see gold minus the cost of their queued units; they do not send a buy that would overfill the lane; ATT pop room counts queued units; a build step's gold is reserved 40 s ahead and for 120 s (was 45) after it is due; DEF places economy/tech buildings before the layout in PREP. Even so the Hard ATT bot reaches the Siege Workshop and the Sappers Lodge late: `bot.test` (gate/tunnel plans) and `botBuild.test` thresholds were relaxed accordingly. **Known issue: bot build orders and `sim:balance` need a re-tune for the 3x economy cost (not run).**
+
+## Smooth and polished pass (2026-12-04)
+
+Presentation only, no gameplay or balance change.
+
+- Motion tokens in `tokens.css` (`--ease`, `--t-fast/med/slow`). Mount animations use the individual `translate` / `scale` properties so elements that centre themselves with `transform` are not disturbed.
+- Panels, modals, menu cards, prep overlay, tutorial panel, tooltips and the top bar ease in; announcements and toasts fade in and out over their balance lifetime (`--life` set from `UI.announceSeconds` / `UI.toastSeconds`).
+- Buttons, tiles and unlock cards transition hover / press / active; core, hero HP and exit bars animate their width; kill feed, damage numbers and the hero wheel have entrance motion.
+- Camera: wheel zoom eases toward a goal height (rate 14/s); keyboard and edge pan accelerate and decelerate (rate 12/s). Drag pan and drag rotation stay 1:1.
+- Fog of war: texels fade towards the new grid (about 0.35 s); the first grid of a round is shown at once.
+- `prefers-reduced-motion` disables animations and transitions.

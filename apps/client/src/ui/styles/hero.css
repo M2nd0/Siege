@@ -54,6 +54,7 @@
   background: rgba(12, 8, 5, 0.55);
   padding: var(--sp-2) var(--sp-4);
   overflow: hidden;
+  animation: ui-fade var(--t-med) var(--ease) both;
 }
 .hero-exitbar .hero-exitfill {
   position: absolute;
@@ -61,6 +62,7 @@
   bottom: 0;
   height: 4px;
   background: var(--c-ember);
+  transition: width 120ms linear;
 }
 .hero-bottom {
   position: absolute;
@@ -85,6 +87,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: linear-gradient(var(--c-hp-1), var(--c-hp-2));
+  transition: width 180ms var(--ease);
 }
 .hero-hptext {
   position: relative;
@@ -108,12 +111,16 @@
   text-align: center;
   display: flex;
   flex-direction: column;
+  transition:
+    opacity var(--t-med) var(--ease),
+    transform var(--t-med) var(--ease);
 }
 .hero-ab b {
   font-size: var(--fs-md);
 }
 .hero-ab.cd {
   opacity: 0.45;
+  transform: scale(0.96);
 }
 .hero-ab i {
   position: absolute;
@@ -137,6 +144,13 @@
   padding: 2px var(--sp-2);
   border-radius: var(--r-sm);
   font-size: var(--fs-sm);
+  animation: hero-kf-in var(--t-med) var(--ease) both;
+}
+@keyframes hero-kf-in {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
 }
 .hero-kf.good {
   border-right: 3px solid var(--c-good);
@@ -150,6 +164,24 @@
   font-weight: 700;
   text-shadow: 0 0 3px #000;
   color: var(--c-brass-100);
+  animation: hero-dmg-pop 900ms var(--ease) both;
+}
+@keyframes hero-dmg-pop {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  15% {
+    opacity: 1;
+    scale: 1.25;
+  }
+  30% {
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -24px;
+  }
 }
 .hero-dmgs .hero-dmg.taken {
   color: var(--c-bad);
@@ -163,6 +195,13 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(12, 8, 5, 0.75) 0 55%, rgba(12, 8, 5, 0.3) 100%);
+  animation: hero-wheel-in var(--t-med) var(--ease) both;
+}
+@keyframes hero-wheel-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
 }
 .hero-wheel-title {
   position: absolute;
@@ -181,12 +220,17 @@
   background: var(--c-oak-800);
   border: 1px solid var(--c-brass-500);
   border-radius: var(--r-md);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    scale var(--t-fast) var(--ease);
 }
 .hero-wheel-opt.on {
   background: linear-gradient(var(--c-active-1), var(--c-active-2));
   color: var(--c-ink);
   border-color: var(--c-brass-700);
   text-shadow: none;
+  scale: 1.08;
 }
 .hero-wheel-dot {
   position: absolute;

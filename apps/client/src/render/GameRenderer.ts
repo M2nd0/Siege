@@ -269,6 +269,7 @@ export class GameRenderer {
       this.fogAt = now;
       this.fog.update(state.fog, state.explored, state.fogDim);
     }
+    this.fog.step(this.lastFrame > 0 ? Math.min(0.1, (now - this.lastFrame) / 1000) : 0);
     const samples = state.interp.sample(now);
     this.entities.sync(samples, state.side, this.camera, now, state.lastDamaged);
     const rings = [];

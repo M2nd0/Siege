@@ -29,6 +29,10 @@ export function fogTexels(vis: Uint8Array, explored: Uint8Array, out: Uint8Array
 export class FogOfWar {
   texture: DataTexture;
   private data: Uint8Array;
+  /** Where the texels are heading; `step` eases `data` towards it so the fog never pops. */
+  private target: Uint8Array;
+  private primed = false;
+  private moving = false;
   private dim: number;
   /** Shared uniforms injected into every fogged material. */
   readonly uniforms: {
@@ -44,6 +48,7 @@ export class FogOfWar {
   ) {
     this.dim = dim;
     this.data = new Uint8Array(dim * dim).fill(FOG_VISIBLE);
+    this.target = this.data.slice();
     this.texture = this.makeTexture();
     this.uniforms = {
       uFogTex: { value: this.texture },
@@ -65,11 +70,37 @@ export class FogOfWar {
     if (dim !== this.dim) {
       this.dim = dim;
       this.data = new Uint8Array(dim * dim);
+      this.target = new Uint8Array(dim * dim);
+      this.primed = false;
       this.texture.dispose();
       this.texture = this.makeTexture();
       this.uniforms.uFogTex.value = this.texture;
     }
-    fogTexels(vis, explored, this.data);
+    fogTexels(vis, explored, this.target);
+    if (!this.primed) {
+      // First grid of a round: show it as it is, fade only the changes after it.
+      this.primed = true;
+      this.data.set(this.target);
+      this.texture.needsUpdate = true;
+      return;
+    }
+    this.moving = true;
+  }
+
+  /** Fades the texels towards the latest grid (full black-to-visible in about 0.35 s). */
+  step(dtSec: number): void {
+    if (!this.moving) return;
+    const maxStep = Math.max(1, Math.round(dtSec * 730));
+    const d = this.data;
+    const t = this.target;
+    let changed = false;
+    for (let i = 0; i < d.length; i++) {
+      const diff = t[i]! - d[i]!;
+      if (diff === 0) continue;
+      d[i] = Math.abs(diff) <= maxStep ? t[i]! : d[i]! + Math.sign(diff) * maxStep;
+      changed = true;
+    }
+    this.moving = changed;
     this.texture.needsUpdate = true;
   }
 

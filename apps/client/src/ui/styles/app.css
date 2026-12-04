@@ -17,6 +17,12 @@ body,
   width: 100%;
   height: 100%;
   display: block;
+  animation: app-scene-in 900ms var(--ease) both;
+}
+@keyframes app-scene-in {
+  from {
+    opacity: 0;
+  }
 }
 .app-overlay {
   position: absolute;
@@ -39,6 +45,14 @@ body,
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 3px 0 var(--c-oak-900)) drop-shadow(0 8px 14px #000);
+  animation: app-title-in 1100ms var(--ease) both;
+}
+@keyframes app-title-in {
+  from {
+    opacity: 0;
+    translate: 0 -16px;
+    letter-spacing: 0.2em;
+  }
 }
 .app-subtitle {
   margin-top: var(--sp-2);
@@ -46,6 +60,7 @@ body,
   letter-spacing: 0.15em;
   color: var(--c-text-dim);
   text-shadow: 0 2px 4px #000;
+  animation: ui-fade 1400ms var(--ease) 300ms both;
 }
 .app-gate {
   position: absolute;
@@ -56,6 +71,7 @@ body,
   padding: var(--sp-5);
   text-align: center;
   font-size: var(--fs-lg);
+  animation: ui-fade var(--t-slow) var(--ease) both;
 }
 /* Above the command panel (the top centre belongs to the prep panel and announcements). */
 .app-net-banner {
@@ -69,6 +85,7 @@ body,
   border: 1px solid var(--c-oak-900);
   border-radius: var(--r-md);
   pointer-events: none;
+  animation: ui-fade var(--t-med) var(--ease) both;
 }
 
 /* FPS counter (Settings → Show FPS counter) */
@@ -102,4 +119,19 @@ body,
   user-select: all;
   cursor: copy;
   word-break: break-all;
+}
+
+/* Smooth scrolling and fewer animations for people who ask for it. */
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

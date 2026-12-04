@@ -1,4 +1,5 @@
-import { GLOBAL } from '@siege/shared';
+import type { CSSProperties } from 'react';
+import { GLOBAL, UI } from '@siege/shared';
 import { useGame } from './context';
 import { abilitySlots, WHEEL_LABELS } from './heroNames';
 import { fmtTime } from './names';
@@ -128,7 +129,11 @@ export function HeroHud() {
       </div>
       <div className="hud-toasts" data-testid="hero-toasts">
         {toasts.map((t) => (
-          <div key={t.id} className="hud-toast">
+          <div
+            key={t.id}
+            className="hud-toast"
+            style={{ '--life': UI.toastSeconds } as CSSProperties}
+          >
             {t.text}
           </div>
         ))}

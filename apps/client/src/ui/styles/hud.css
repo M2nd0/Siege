@@ -34,6 +34,14 @@
   box-shadow: var(--frame);
   font-family: var(--f-head);
   color: var(--c-brass-100);
+  font-variant-numeric: tabular-nums lining-nums;
+  animation: hud-topbar-in var(--t-slow) var(--ease) both;
+}
+@keyframes hud-topbar-in {
+  from {
+    opacity: 0;
+    translate: 0 -100%;
+  }
 }
 .hud-topbar .hud-gold {
   color: var(--c-brass-100);
@@ -63,6 +71,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   background: linear-gradient(var(--c-ember), var(--c-ember-2));
+  transition: width var(--t-slow) var(--ease);
 }
 .hud-coremark {
   position: absolute;
@@ -109,6 +118,7 @@
   font-family: var(--f-head);
   font-size: var(--fs-md);
   color: var(--c-brass-100);
+  animation: ui-life calc(var(--life, 5) * 1s) var(--ease) both;
 }
 .hud-ann.good {
   color: var(--c-good);
@@ -132,6 +142,7 @@
   background: linear-gradient(var(--c-att), var(--c-att-2));
   color: var(--c-brass-100);
   border: 1px solid #000;
+  animation: ui-life calc(var(--life, 2.5) * 1s) var(--ease) both;
 }
 .hud-minimap {
   position: absolute;
@@ -144,6 +155,7 @@
     0 6px 16px #000b;
   background: #111;
   cursor: crosshair;
+  animation: ui-rise var(--t-slow) var(--ease) both;
 }
 .hud-cmdpanel {
   position: absolute;
@@ -156,6 +168,7 @@
   flex-direction: column;
   gap: var(--sp-2);
   align-items: stretch;
+  animation: ui-rise var(--t-slow) var(--ease) both;
 }
 .hud-tabs {
   display: flex;
@@ -179,6 +192,9 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+.hud-tabbody > * {
+  animation: ui-fade var(--t-med) var(--ease) both;
+}
 .hud-wavebox {
   flex: 0 0 196px;
   gap: var(--sp-1);
@@ -199,6 +215,7 @@
   bottom: 10px;
   width: 320px;
   padding: var(--sp-2) var(--sp-3);
+  animation: ui-rise var(--t-slow) var(--ease) both;
 }
 .hud-cmdpanel .ui-section {
   padding: var(--sp-2);
@@ -274,6 +291,7 @@
   stroke-width: 3;
 }
 .hud-ring-fg {
+  transition: stroke-dashoffset 120ms linear;
   fill: none;
   stroke: var(--c-ember);
   stroke-width: 3;
@@ -286,6 +304,7 @@
 }
 .hud-selbox {
   position: absolute;
+  animation: ui-fade var(--t-fast) var(--ease) both;
   border: 1px solid var(--c-brass-300);
   background: rgba(217, 182, 106, 0.15);
 }
@@ -305,6 +324,7 @@
   border-radius: var(--r-md);
   box-shadow: var(--frame);
   color: var(--c-text);
+  animation: ui-drop var(--t-slow) var(--ease) both;
 }
 .hud-prep-head {
   font-family: var(--f-head);
@@ -324,6 +344,7 @@
   border: 1px solid var(--c-oak-900);
   border-radius: var(--r-md);
   max-width: 280px;
+  animation: ui-fade var(--t-med) var(--ease) both;
 }
 .tut-panel {
   color: var(--c-text);
@@ -390,9 +411,15 @@
   font-family: var(--f-head);
   font-size: var(--fs-xs);
   cursor: pointer;
+  transition:
+    filter var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
 }
 .hud-seltype:hover {
   filter: brightness(1.08);
+}
+.hud-seltype:active {
+  transform: scale(0.97);
 }
 .hud-seltype .ui-icon {
   width: 16px;
