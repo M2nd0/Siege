@@ -1,4 +1,3 @@
-import { performance } from 'node:perf_hooks';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   BOT,
@@ -18,7 +17,6 @@ import {
   ROUTE_TOWERS,
   ROUTE_TRAPS,
   createMatch,
-  runHeadless,
   startingForces,
   type BotOutput,
 } from '../index';
@@ -162,13 +160,6 @@ describe('BotPlayer (TECH_PLAN §12.1–12.3, P5-1)', () => {
         expect(BOT.levels[level].attRoutes).toContain(p.route);
     }
   });
-
-  it('is deterministic for a seed', () => {
-    const a = runHeadless({ seed: 5, levels: { 0: 'hard', 1: 'medium' }, maxRounds: 1 });
-    const b = runHeadless({ seed: 5, levels: { 0: 'hard', 1: 'medium' }, maxRounds: 1 });
-    expect(a.rounds).toEqual(b.rounds);
-    expect(a.ticks).toBe(b.ticks);
-  }, 60_000);
 });
 
 describe('ATT plans (TECH_PLAN §12.2)', () => {
@@ -219,17 +210,4 @@ describe('ATT plans (TECH_PLAN §12.2)', () => {
     expect([...seen.get('ladder')!]).toEqual(expect.arrayContaining(['R1', 'R2', 'ladderBearer']));
     expect([...seen.get('tunnel')!]).toEqual(expect.arrayContaining(['R3', 'R1', 'sapper', 'ram']));
   }, 180_000);
-});
-
-describe('headless match runner (TECH_PLAN §15.2, P5-2)', () => {
-  it('Hard vs Hard runs to MATCH_END in < 240 s of wall time', () => {
-    const t0 = performance.now();
-    const res = runHeadless({ seed: 42, levels: { 0: 'hard', 1: 'hard' }, firstAttacker: 0 });
-    const ms = performance.now() - t0;
-    expect(res.match.phase).toBe('MATCH_END');
-    expect(res.result).not.toBeNull();
-    // winLead 2: a 2–0 match legitimately ends after two rounds.
-    expect(res.rounds.length).toBeGreaterThanOrEqual(2);
-    expect(ms).toBeLessThan(240_000);
-  }, 300_000);
 });

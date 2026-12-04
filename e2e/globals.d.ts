@@ -31,7 +31,17 @@ interface Window {
         sample(now: number): { e: { id: number; kind: string }; x: number; z: number }[];
       };
     };
-    commander(): { cmd(c: unknown): Promise<{ ok: boolean }> } | null;
+    commander(): {
+      cmd(c: unknown): Promise<{ ok: boolean }>;
+      selection: Set<number>;
+      groups: Map<number, number[]>;
+      toasts: { text: string }[];
+      mode: { k: string };
+      preset: string;
+      cursor: string;
+      lineDrag: unknown;
+      formationGhost(): { slots: { role: string }[] } | null;
+    } | null;
     hero(): {
       blend: number;
       active: boolean;

@@ -488,3 +488,45 @@ The first U4 run showed 64 extra `ATT/attack/unreachable` blocks: breach Attacks
 ### U4 `sim:balance` (100 rounds, hard vs hard, batch seed 1, tech tree on) — not tuned
 
 ATT win rate **26.0 %** (26/100), average core damage 2231, average round 687.4 s, overtime 3.0 %. Per route: R1 0.0 % (4), R2 31.0 % (29), R3 42.5 % (40). ATT hero: knight 17.2 %, archer 47.4 %, mage 30.8 %, thief 15.4 %. ATT win rate vs DEF hero: knight 23.1 %, archer 26.9 %, mage 0.0 %, thief 48.1 %. Wall time 971 s (4 jobs). Below the 40–60 % target; per U4-5 nothing tuned — that is U6-2 (and the C5 re-run). For reference the last full balance number (P16, before the v1.1 tech tree and U1–U3) was 53 %.
+
+## U5 client input (U5-1 … U5-3), 2026-12-04
+
+Spec `docs/UNIT_CONTROL_v1_2.md` §3–§5, §8. Tasks U5-1 (selection), U5-2 (groups, idle/army, key map), U5-3 (order input, cursors, line ghost). U5-4…U5-6 (markers, order lines, rings, smoothing, K-budget) are not done.
+
+### Key map (S7) — all rebindable in Settings (existing system, `settings/keys.ts`)
+
+The commander camera has **no keyboard movement** (screen edge, MMB drag, wheel; `Space`/`C`/`X` are jumps), so `A` is free in commander mode and attack-move stays on **`A`** (the Q fallback of S7 is not needed); the UI prints the real bound key (`actionKeyLabel`) on every button and hint.
+
+| Action              | Default                                                                 | Mode         | Note                                                                     |
+| ------------------- | ----------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------ |
+| Fight (attack-move) | `A`                                                                     | commander    | then LMB click, or RMB click / RMB drag                                  |
+| Patrol              | `P`                                                                     | commander    | new; click points, Shift keeps collecting                                |
+| Guard               | `G`                                                                     | commander    | new; click a friendly unit (`G` is the wheel in hero mode: modes differ) |
+| Stop / Hold         | `S` / `H`                                                               | commander    | unchanged                                                                |
+| Select same type    | `Q`                                                                     | commander    | unchanged (also double-click)                                            |
+| Select all idle     | `.`                                                                     | commander    | new                                                                      |
+| Select all army     | `Ctrl+A`                                                                | commander    | new, `ctrl` flag on the action: `Ctrl+A` and `A` do not conflict         |
+| Cycle formation     | `V`                                                                     | commander    | new; line → column → box, works while dragging                           |
+| Control groups      | `Ctrl+0..9` assign, `0..9` recall, `Shift+0..9` add, double-tap centres | fixed digits | `0` added (was 1–9)                                                      |
+| Rotate build ghost  | `R`                                                                     | commander    | unchanged                                                                |
+
+Retreat (`R` + click, P2 in the spec) is not built: `R` is the build-ghost rotation and the spec forbids new keys beyond the document.
+
+### Mouse (deviation from TECH_PLAN §11.4, which U5 supersedes)
+
+- **LMB** selects (click, box, Shift add/toggle, Ctrl remove, double-click type) and is the target of a pending A / P / G command. It no longer orders: a click on the ground clears the selection.
+- **RMB** gives orders: click on the ground = Move, on an enemy = Attack, drag (> 8 px) = line formation (F1), Shift = queue. RMB cancels a pending build / ability as before. With only a production building selected, RMB on the ground sets its **rally point** (`A` + click = Fight rally).
+- **MMB drag pans, Alt + MMB drag rotates** (was RMB drag = rotate; inverted-rotate setting kept).
+- Tutorial / AttPanel texts updated (they still said "click the ground" and "rotate with Q/E").
+
+### Other decisions
+
+- **Ctrl+click** removes from the selection (S1) instead of selecting the type (S2 allows it only "if no conflict"); double-click and `Q` do the type selection.
+- **Box select**: units first; own buildings only if the box holds no unit (S1). Ctrl-box removes.
+- **Selection panel** (S6): one tile per type (role glyph when the type has no icon of its own, count, name); left-click narrows to the type, right-click removes it; the current order text sums the states of the selected units ("Idle ×2 · Moving ×2"). "Attacking <target>" prints only "Attacking": the snapshot carries the order id, not the target id.
+- **Role filter** (S5): per-role toggle buttons (only when the selection mixes roles); a switched-off role gets no orders (`Commander.roleOff`).
+- **Select idle** = state `IDLE` and no order (so hold, blocked, fighting and queued units are not idle).
+- **Sequence number / ack**: every command already travels with the existing `cid` (`MsgType.cmd` / `cmdResult`); no new field. The reject reason is the toast above the command panel (our status line), with order-specific texts (`game/orders.ts`). An `approx` result moves the marker to the resolved point (grey / red marker colours per K1 are U5-4).
+- **Ghost (K3)**: the exact server layout (`formationLayout`, moved from `sim/units/formation.ts` to `shared` so the client reuses it) drawn as a line, a facing arrow and one slot per selected unit, shaped by role (disc melee, triangle ranged, square siege/support); spacing assumes radius 0.5 m, so siege groups are only approximate. The preset is a parameter of the order (`formation.preset`).
+- **Cursors (K7)**: SVG data URLs coloured from the UI tokens (`game/cursors.ts`): normal, move (while RMB is held), fight, attack (over an enemy with units selected), patrol, guard, invalid (command pending with no ground under the cursor).
+- **Patrol** collects points client-side (Shift+click adds, a plain click sends); points > `maxPatrolPoints` are cut by the sim.

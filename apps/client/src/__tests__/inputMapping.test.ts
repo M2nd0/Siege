@@ -8,7 +8,7 @@ import {
   rotateDelta,
   sameTypeIds,
 } from '../input/mapping';
-import { ACTIONS, findConflict, keyOf, reloadKeys } from '../settings/keys';
+import { ACTIONS, findConflict, keyOf, reloadKeys, setKey } from '../settings/keys';
 import { getInvertRotate, setInvertRotate } from '../settings/prefs';
 
 const store = new Map<string, string>();
@@ -25,49 +25,53 @@ beforeEach(() => {
   reloadKeys();
 });
 
-describe('commander mouse buttons (§11.4)', () => {
-  it('LMB is primary, MMB pans, RMB rotates', () => {
+describe('commander mouse buttons (UNIT_CONTROL v1.2 §3)', () => {
+  it('LMB selects, RMB orders, MMB pans, Alt+MMB rotates', () => {
     expect(mouseRole(0)).toBe('primary');
     expect(mouseRole(1)).toBe('pan');
-    expect(mouseRole(2)).toBe('rotate');
+    expect(mouseRole(1, true)).toBe('rotate');
+    expect(mouseRole(2)).toBe('order');
     expect(mouseRole(3)).toBeNull();
   });
 });
 
-describe('left click', () => {
-  it('own unit selects, Shift adds', () => {
-    expect(leftClickAction('ownUnit', false, false)).toBe('select');
-    expect(leftClickAction('ownUnit', true, false)).toBe('select');
-    expect(leftClickAction('ownUnit', true, true)).toBe('add');
+describe('left click (S1)', () => {
+  const none = { shift: false, ctrl: false };
+  it('selects own units / structures / enemies; ground clears', () => {
+    expect(leftClickAction('ownUnit', none)).toBe('select');
+    expect(leftClickAction('ownStructure', none)).toBe('select');
+    expect(leftClickAction('enemy', none)).toBe('select');
+    expect(leftClickAction('ground', none)).toBe('clear');
   });
-  it('ground moves selected units, else clears', () => {
-    expect(leftClickAction('ground', true, false)).toBe('move');
-    expect(leftClickAction('ground', false, false)).toBe('clear');
-  });
-  it('enemy is attacked by selected units, else inspected', () => {
-    expect(leftClickAction('enemy', true, false)).toBe('attack');
-    expect(leftClickAction('enemy', false, false)).toBe('select');
-  });
-  it('Shift never orders and never clears', () => {
-    for (const t of ['ground', 'enemy', 'ownStructure', 'neutral'] as const) {
-      expect(leftClickAction(t, true, true)).toBe('none');
-      expect(leftClickAction(t, false, true)).toBe('none');
+  it('Shift toggles an own unit, Ctrl removes it, modifiers never clear', () => {
+    expect(leftClickAction('ownUnit', { shift: true, ctrl: false })).toBe('toggle');
+    expect(leftClickAction('ownUnit', { shift: false, ctrl: true })).toBe('remove');
+    for (const t of ['ground', 'enemy', 'neutral', 'ownStructure'] as const) {
+      expect(leftClickAction(t, { shift: true, ctrl: false })).toBe('none');
+      expect(leftClickAction(t, { shift: false, ctrl: true })).toBe('none');
     }
-  });
-  it('own structure selects it', () => {
-    expect(leftClickAction('ownStructure', true, false)).toBe('select');
   });
 });
 
-describe('box / Shift selection', () => {
-  it('Shift adds repeatedly without clearing or toggling', () => {
+describe('box / Shift / Ctrl selection', () => {
+  it('Shift adds repeatedly without clearing', () => {
+    const shift = { shift: true, ctrl: false };
     let sel = boxResult(new Set(), [1, 2], false);
-    sel = boxResult(sel, [3], true);
-    sel = boxResult(sel, [2, 4], true);
-    sel = boxResult(sel, [1], true);
+    sel = boxResult(sel, [3], shift);
+    sel = boxResult(sel, [2, 4], shift);
     expect([...sel].sort()).toEqual([1, 2, 3, 4]);
   });
-  it('without Shift the box replaces the selection', () => {
+  it('a single Shift-click toggles', () => {
+    const shift = { shift: true, ctrl: false };
+    expect([...boxResult(new Set([1, 2]), [2], shift, true)]).toEqual([1]);
+    expect([...boxResult(new Set([1]), [2], shift, true)].sort()).toEqual([1, 2]);
+  });
+  it('Ctrl removes the boxed units', () => {
+    expect([...boxResult(new Set([1, 2, 3]), [2, 9], { shift: false, ctrl: true })].sort()).toEqual(
+      [1, 3],
+    );
+  });
+  it('without a modifier the box replaces the selection', () => {
     expect([...boxResult(new Set([1, 2]), [5], false)]).toEqual([5]);
   });
 });
@@ -110,9 +114,26 @@ describe('key bindings', () => {
     for (const gone of ['panUp', 'panDown', 'panLeft', 'panRight', 'rotLeft', 'rotRight'])
       expect(ids).not.toContain(gone);
   });
-  it('Q selects same type; A/S/H orders have no conflicts', () => {
+  it('the commander order keys never collide (S7)', () => {
     expect(keyOf('selectSameType')).toBe('KeyQ');
-    for (const id of ['selectSameType', 'attackMove', 'stop', 'hold'] as const)
-      expect(findConflict(id, keyOf(id))).toBeNull();
+    const ids = [
+      'selectSameType',
+      'attackMove',
+      'patrol',
+      'guard',
+      'stop',
+      'hold',
+      'selectIdle',
+      'selectArmy',
+      'formationPreset',
+    ] as const;
+    for (const id of ids) expect(findConflict(id, keyOf(id))).toBeNull();
+    // Camera keys are not keyboard-driven, so A stays attack-move; Ctrl+A is a different binding.
+    expect(keyOf('attackMove')).toBe('KeyA');
+    expect(keyOf('selectArmy')).toBe('KeyA');
+    expect(setKey('patrol', 'KeyC').ok).toBe(false); // camera-to-core
+    expect(setKey('patrol', 'KeyA').ok).toBe(false); // attack-move
+    expect(setKey('attackMove', 'KeyZ').ok).toBe(true);
+    expect(setKey('patrol', 'KeyA').ok).toBe(true);
   });
 });

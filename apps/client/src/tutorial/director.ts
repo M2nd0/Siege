@@ -36,7 +36,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'camera',
     round: 1,
     title: 'Commander view',
-    text: 'You command from above. Pan with WASD or the screen edge, zoom with the wheel, rotate with Q/E.',
+    text: 'You command from above. Pan with the screen edge or the middle mouse button, zoom with the wheel, rotate with Alt + middle mouse.',
     done: (e) => e.k === 'cam',
   },
   {
@@ -50,14 +50,14 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'move',
     round: 1,
     title: 'Move your units',
-    text: 'Press Ready. In battle, select units (drag a box) and click the ground to move them.',
+    text: 'Press Ready. In battle, select units (drag a box) and right-click the ground to move them.',
     done: cmd('order', (c) => c.t === 'order' && (c.kind === 'move' || c.kind === 'attackMove')),
   },
   {
     id: 'attack',
     round: 1,
     title: 'Attack',
-    text: 'With units selected, click an enemy to attack it. Units only shoot at enemies your side can see.',
+    text: 'With units selected, right-click an enemy to attack it. Units only shoot at enemies your side can see.',
     done: cmd('order', (c) => c.t === 'order' && c.kind === 'attackTarget'),
   },
   {

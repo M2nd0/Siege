@@ -44,9 +44,9 @@ describe('key bindings (§11.7)', () => {
   });
 
   it('persists and resets', () => {
-    expect(setKey('camCore', 'KeyV').ok).toBe(true);
+    expect(setKey('camCore', 'KeyJ').ok).toBe(true);
     reloadKeys();
-    expect(keyOf('camCore')).toBe('KeyV');
+    expect(keyOf('camCore')).toBe('KeyJ');
     resetKeys();
     reloadKeys();
     expect(keyOf('camCore')).toBe('KeyC');

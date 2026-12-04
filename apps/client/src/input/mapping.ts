@@ -5,61 +5,66 @@
  */
 import { CAMERA } from '@siege/shared';
 
-/** LMB = select / order, MMB drag = pan, RMB drag = rotate. */
-export type MouseRole = 'primary' | 'pan' | 'rotate' | null;
+/**
+ * LMB = select (or the target of a pending command), RMB = order (click) / line formation
+ * (drag), MMB drag = pan, Alt + MMB drag = rotate (UNIT_CONTROL v1.2 §3/§4, DECISIONS U5).
+ */
+export type MouseRole = 'primary' | 'order' | 'pan' | 'rotate' | null;
 
-export function mouseRole(button: number): MouseRole {
+export function mouseRole(button: number, alt = false): MouseRole {
   if (button === 0) return 'primary';
-  if (button === 1) return 'pan';
-  if (button === 2) return 'rotate';
+  if (button === 1) return alt ? 'rotate' : 'pan';
+  if (button === 2) return 'order';
   return null;
 }
 
 /** What is under the cursor on a left click. */
 export type ClickTarget = 'ownUnit' | 'ownStructure' | 'enemy' | 'neutral' | 'ground';
 
-export type ClickAction =
-  | 'select' // replace the selection with the clicked entity
-  | 'add' // add the clicked unit to the selection (Shift, never removes)
-  | 'move' // move the selected units to the ground point
-  | 'attack' // selected units attack the clicked enemy
-  | 'clear' // empty the selection
-  | 'none';
+export type ClickAction = 'select' | 'toggle' | 'remove' | 'clear' | 'none';
 
-/**
- * Left click without a drag. `hasUnits` = own units (or the own hero) are selected.
- * Shift only ever adds own units; it never issues an order and never clears.
- */
-export function leftClickAction(
-  target: ClickTarget,
-  hasUnits: boolean,
-  shift: boolean,
-): ClickAction {
-  switch (target) {
-    case 'ownUnit':
-      return shift ? 'add' : 'select';
-    case 'enemy':
-      if (shift) return 'none';
-      return hasUnits ? 'attack' : 'select';
-    case 'ownStructure':
-    case 'neutral':
-      return shift ? 'none' : 'select';
-    case 'ground':
-      if (shift) return 'none';
-      return hasUnits ? 'move' : 'clear';
-  }
+export interface Mods {
+  shift: boolean;
+  ctrl: boolean;
 }
 
-/** Box select result: Shift adds to the selection (never toggles off), else replaces. */
+/**
+ * Left click without a drag (S1): selects the clicked entity; Shift toggles an own unit in the
+ * selection, Ctrl removes it; an empty ground click clears (unless a modifier is held).
+ */
+export function leftClickAction(target: ClickTarget, mods: Mods): ClickAction {
+  if (target === 'ground') return mods.shift || mods.ctrl ? 'none' : 'clear';
+  if (target === 'ownUnit') return mods.ctrl ? 'remove' : mods.shift ? 'toggle' : 'select';
+  return mods.shift || mods.ctrl ? 'none' : 'select';
+}
+
+/**
+ * Box / click result (S1): plain = replace, Shift = add, Ctrl = remove. `toggle` (single
+ * Shift-click) flips each picked id instead of adding.
+ */
 export function boxResult(
   current: ReadonlySet<number>,
   picked: readonly number[],
-  shift: boolean,
+  mods: Mods | boolean,
+  toggle = false,
 ): Set<number> {
-  const next = shift ? new Set(current) : new Set<number>();
-  for (const id of picked) next.add(id);
+  const m: Mods = typeof mods === 'boolean' ? { shift: mods, ctrl: false } : mods;
+  if (m.ctrl) {
+    const next = new Set(current);
+    for (const id of picked) next.delete(id);
+    return next;
+  }
+  if (!m.shift) return new Set(picked);
+  const next = new Set(current);
+  for (const id of picked) {
+    if (toggle && next.has(id)) next.delete(id);
+    else next.add(id);
+  }
   return next;
 }
+
+/** A right press that moves farther than this (px) is a formation line, not a point order. */
+export const LINE_DRAG_PX = 8;
 
 /** Yaw change (rad) for a horizontal RMB drag of `dxPx`; `invert` flips the direction. */
 export function rotateDelta(dxPx: number, invert: boolean): number {

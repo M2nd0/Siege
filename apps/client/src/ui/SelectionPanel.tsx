@@ -2,11 +2,18 @@ import {
   BUILT_STRUCTURE_TYPES,
   ECONOMY,
   STRUCTURE_STATS,
+  UNIT_ROLE,
   ViewFlag,
   type EntityId,
   type StructureType,
+  type UnitRole,
+  type UnitType,
   type UpgradeId,
+  type ViewEntity,
 } from '@siege/shared';
+import { actionKeyLabel } from '../settings/keys';
+import { summarizeStates, isProductionType } from '../game/orders';
+import { Icon, iconOf, type IconName } from './Icon';
 import { Btn } from './Btn';
 import { useGame } from './context';
 import { nameOf } from './names';
@@ -47,6 +54,12 @@ export function SelectionPanel() {
           {rubble ? 'Destroyed' : `HP ${Math.ceil(s.hp)} / ${s.maxHp}`}
           {repairing ? ' · repairing' : ''}
         </div>
+        {own && isProductionType(s.type) && !rubble && (
+          <div className="hud-hint" data-testid="sel-rally">
+            Right-click the ground: rally point ({actionKeyLabel('attackMove')} + click: fight
+            there)
+          </div>
+        )}
         {def && (
           <div className="ui-row">
             {!rubble && s.hp < s.maxHp && (
@@ -109,42 +122,135 @@ export function SelectionPanel() {
     );
   }
   const counts = new Map<string, number>();
+  const own: ViewEntity[] = [];
   let enemy = false;
   for (const sid of c.selection) {
     const e = g.state.latest.get(sid);
     if (!e) continue;
     if (e.side !== h.side) enemy = true;
+    else if (e.kind === 'Unit' || e.kind === 'Hero') own.push(e);
     counts.set(e.type, (counts.get(e.type) ?? 0) + 1);
   }
   const units = c.ownSelectedUnits().length;
+  const roles = new Set<UnitRole>();
+  for (const e of own) if (e.kind === 'Unit') roles.add(UNIT_ROLE[e.type as UnitType]);
+  const active = own.filter((e) => units > 0 && c.ownSelectedUnits().includes(e.id as EntityId));
+  const m = c.mode;
   return (
     <div className="ui-panel hud-selpanel" data-testid="selection-panel">
       <div className="hud-ptitle">
         {enemy ? 'Enemy: ' : ''}
         {c.selection.size} selected
       </div>
-      <div className="ui-muted">{[...counts].map(([t, n]) => `${n}× ${nameOf(t)}`).join(', ')}</div>
+      <div className="hud-seltypes" data-testid="sel-types">
+        {[...counts].map(([t, n]) => (
+          <button
+            key={t}
+            type="button"
+            className="hud-seltype"
+            data-testid={`sel-type-${t}`}
+            title={`${nameOf(t)} — click: only this type, right-click: remove`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => c.narrowToType(t, false)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              c.narrowToType(t, true);
+            }}
+          >
+            <Icon name={iconOf(t) ?? roleIcon(t)} />
+            <span className="hud-seltype-n">{n}</span>
+            <span className="hud-seltype-name">{nameOf(t)}</span>
+          </button>
+        ))}
+      </div>
+      {own.length > 0 && (
+        <div className="ui-muted" data-testid="sel-orders">
+          {active.length > 0 ? summarizeStates(active) : 'No orders (all roles off)'}
+        </div>
+      )}
+      {roles.size > 1 && (
+        <div className="ui-row hud-roles" data-testid="sel-roles">
+          {[...roles].sort().map((r) => (
+            <Btn
+              key={r}
+              data-testid={`role-${r}`}
+              active={!c.roleOff.has(r)}
+              title="Toggle: this role receives orders"
+              onClick={() => c.toggleRole(r)}
+            >
+              {r}
+            </Btn>
+          ))}
+        </div>
+      )}
       {units > 0 && (
         <div className="ui-row">
           <Btn
             data-testid="order-attackMove"
-            active={c.mode.k === 'attackMove'}
-            title="A + LMB"
+            active={m.k === 'attackMove'}
+            title="Fight: go there and engage enemies on the way"
             onClick={() => c.setMode({ k: 'attackMove' })}
           >
-            Attack-move (A)
+            Fight ({actionKeyLabel('attackMove')})
           </Btn>
-          <Btn data-testid="order-stop" title="S" onClick={() => c.order('stop')}>
-            Stop (S)
+          <Btn
+            data-testid="order-patrol"
+            active={m.k === 'patrol'}
+            title="Patrol between points"
+            onClick={() => c.setMode({ k: 'patrol', points: [] })}
+          >
+            Patrol ({actionKeyLabel('patrol')})
           </Btn>
-          <Btn data-testid="order-hold" title="H" onClick={() => c.order('hold')}>
-            Hold (H)
+          <Btn
+            data-testid="order-guard"
+            active={m.k === 'guard'}
+            title="Guard a friendly unit"
+            onClick={() => c.setMode({ k: 'guard' })}
+          >
+            Guard ({actionKeyLabel('guard')})
+          </Btn>
+          <Btn data-testid="order-stop" onClick={() => c.order('stop')}>
+            Stop ({actionKeyLabel('stop')})
+          </Btn>
+          <Btn data-testid="order-hold" onClick={() => c.order('hold')}>
+            Hold ({actionKeyLabel('hold')})
+          </Btn>
+          <Btn
+            data-testid="order-formation"
+            title="Formation of the next right-drag line"
+            onClick={() => c.cyclePreset()}
+          >
+            Line: {c.preset} ({actionKeyLabel('formationPreset')})
           </Btn>
         </div>
       )}
-      {c.mode.k === 'attackMove' && (
-        <div className="hud-hint">Attack-move: click the ground — RMB cancels</div>
+      {m.k === 'attackMove' && (
+        <div className="hud-hint">Fight: click or right-drag a line — RMB / Esc cancels</div>
+      )}
+      {m.k === 'patrol' && (
+        <div className="hud-hint">
+          Patrol: click points (Shift adds more), the last plain click starts it
+        </div>
+      )}
+      {m.k === 'guard' && <div className="hud-hint">Guard: click a friendly unit</div>}
+      {m.k === 'none' && units > 0 && (
+        <div className="hud-hint">
+          Right-click: move or attack · right-drag: line · Shift: queue
+        </div>
       )}
     </div>
   );
+}
+
+const ROLE_ICON: Record<UnitRole, IconName> = {
+  melee: 'sword',
+  ranged: 'bow',
+  siege: 'ram',
+  support: 'priest',
+};
+
+/** Icon for a type without its own glyph: the glyph of its role (heroes: sword). */
+function roleIcon(type: string): IconName {
+  const r = (UNIT_ROLE as Record<string, UnitRole | undefined>)[type];
+  return r ? ROLE_ICON[r] : 'sword';
 }

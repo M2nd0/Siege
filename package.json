@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "test:slow": "SLOW=1 vitest run --passWithNoTests && playwright test",
     "build": "pnpm --filter @siege/client build && pnpm --filter @siege/server build",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "sim:match": "tsx tools/sim-match.ts",

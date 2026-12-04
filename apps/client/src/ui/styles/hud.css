@@ -371,3 +371,42 @@
   cursor: pointer;
   text-decoration: underline;
 }
+.hud-seltypes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: var(--sp-1) 0;
+}
+.hud-seltype {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  background: linear-gradient(var(--c-parch-300), var(--c-parch-500));
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-sm);
+  color: var(--c-ink);
+  font-family: var(--f-head);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.hud-seltype:hover {
+  filter: brightness(1.08);
+}
+.hud-seltype .ui-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--c-ink);
+}
+.hud-seltype-n {
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+.hud-seltype-name {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hud-roles .ui-btn {
+  text-transform: capitalize;
+}

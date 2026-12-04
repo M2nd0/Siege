@@ -1,10 +1,11 @@
 /**
- * Commander-mode interaction (TECH_PLAN §11.4, P7-1..P7-3): selection (LMB click, LMB box,
- * Shift adds, control groups, Q / double-click same type), orders (LMB ground = move, LMB enemy
- * = attack, A+LMB attack-move, S stop, H hold), the DEF build ghost (R rotates, wall drag-line,
- * Shift keeps placing, RMB / Esc cancels). MMB/RMB drags move the camera (`commanderInput.ts`).
- * ATT ability targeting and the wave target picker. React panels call the action methods;
- * the HUD reads the public fields.
+ * Commander-mode interaction (UNIT_CONTROL v1.2 §3-§5, TECH_PLAN §11.4): selection (LMB click,
+ * LMB box, Shift adds / toggles, Ctrl removes, double-click / Q same type, `.` idle, Ctrl+A army,
+ * control groups 0-9), orders (RMB ground = Move, RMB enemy = Attack, RMB drag = line formation,
+ * A / P / G + click = Fight / Patrol / Guard, S Stop, H Hold, Shift queues, RMB with a production
+ * building selected = rally point), the DEF build ghost (R rotates, wall drag-line, Shift keeps
+ * placing, RMB / Esc cancels), ATT ability targeting. MMB drags move the camera
+ * (`commanderInput.ts`). React panels call the action methods; the HUD reads the public fields.
  */
 import { keyOf } from '../settings/keys';
 import {
@@ -12,7 +13,10 @@ import {
   BUILT_STRUCTURE_TYPES,
   STRUCTURE_STATS,
   UI,
+  FORMATION,
+  UNIT_ROLE,
   anchorForPoint,
+  formationLayout,
   rectOfBuilt,
   staticPlacement,
   wallLine,
@@ -24,19 +28,33 @@ import {
   type CommandResult,
   type DefGuardType,
   type EntityId,
+  type FormationPreset,
   type Rect,
+  type UnitRole,
+  type UnitType,
   type UpgradeId,
+  type Vec2,
   type ViewEntity,
 } from '@siege/shared';
 import type { GameRenderer, GroundPick } from '../render/GameRenderer';
-import type { GhostPiece } from '../render/overlays';
+import type { FormationGhost, GhostPiece } from '../render/overlays';
 import type { MatchState } from './MatchState';
-import { boxResult, leftClickAction, sameTypeIds, type ClickTarget } from '../input/mapping';
+import {
+  LINE_DRAG_PX,
+  boxResult,
+  leftClickAction,
+  sameTypeIds,
+  type ClickTarget,
+} from '../input/mapping';
+import { ORDER_REASONS, isIdle, isProductionType, nextPreset } from './orders';
+import { cursorFor, type CursorKind } from './cursors';
 import { boxSelect, nearestOnScreen, type Pickable, type ScreenRect } from './selection';
 
 export type Mode =
   | { k: 'none' }
   | { k: 'attackMove' }
+  | { k: 'patrol'; points: Vec2[] }
+  | { k: 'guard' }
   | { k: 'build'; type: BuiltStructureType; rot: number; moveId: EntityId | null }
   | { k: 'ability'; ability: AbilityId };
 
@@ -46,6 +64,8 @@ export interface Toast {
   at: number;
 }
 
+/** Infantry radius (m) the ghost spaces its slots with (the server uses the group's largest). */
+const GHOST_RADIUS = 0.5;
 const WALL_TYPES: readonly BuiltStructureType[] = ['woodWall', 'stoneWall'];
 const BUILT_TYPES = new Set<string>(BUILT_STRUCTURE_TYPES);
 
@@ -78,7 +98,8 @@ const REASONS: Record<string, string> = {
   ability: 'Ability not available',
   option: 'Unknown option',
 };
-export const reasonText = (r: string): string => REASONS[r] ?? r.replace(/_/g, ' ');
+export const reasonText = (r: string, order = false): string =>
+  (order ? ORDER_REASONS[r] : undefined) ?? REASONS[r] ?? ORDER_REASONS[r] ?? r.replace(/_/g, ' ');
 
 export class Commander {
   selection = new Set<number>();
@@ -95,7 +116,25 @@ export class Commander {
   /** Bumped on every UI-visible change. */
   version = 0;
 
-  private down: { x: number; y: number; shift: boolean; ground: GroundPick | null } | null = null;
+  /** Roles switched off in the selection panel (S5): their units get no orders. */
+  roleOff = new Set<UnitRole>();
+  /** F5: preset of the next line drag (the V key cycles it while dragging). */
+  preset: FormationPreset = 'line';
+  /** The line being dragged with the right button (world metres), null when none. */
+  lineDrag: { p0: Vec2; p1: Vec2 } | null = null;
+  /** What the cursor shows (K7). */
+  cursor: CursorKind = 'normal';
+
+  private down: {
+    x: number;
+    y: number;
+    shift: boolean;
+    ctrl: boolean;
+    ground: GroundPick | null;
+  } | null = null;
+  private rdown: { x: number; y: number; ground: GroundPick | null; dragging: boolean } | null =
+    null;
+  private hoverEnemy = false;
   private mouse: { x: number; y: number } | null = null;
   private lastGroupKey = { n: 0, at: 0 };
   private nextToast = 1;
@@ -156,7 +195,7 @@ export class Commander {
   /** Sends a command; a rejection shows its reason as a toast. */
   async cmd(c: Command): Promise<CommandResult> {
     const res = await this.send(c);
-    if (!res.ok) this.toast(reasonText(res.reason));
+    if (!res.ok) this.toast(reasonText(res.reason, c.t === 'order' || c.t === 'setStance'));
     return res;
   }
 
@@ -168,14 +207,14 @@ export class Commander {
     return this.state.latest.get(id);
   }
 
-  /** Own units and the own hero in the selection (order recipients). */
+  /** Own units and the own hero in the selection (order recipients, minus roles switched off). */
   ownSelectedUnits(): EntityId[] {
     const out: EntityId[] = [];
     for (const id of this.selection) {
       const e = this.ent(id);
-      if (e && e.side === this.side && (e.kind === 'Unit' || e.kind === 'Hero')) {
-        out.push(id as EntityId);
-      }
+      if (!e || e.side !== this.side || (e.kind !== 'Unit' && e.kind !== 'Hero')) continue;
+      if (e.kind === 'Unit' && this.roleOff.has(UNIT_ROLE[e.type as UnitType])) continue;
+      out.push(id as EntityId);
     }
     return out;
   }
@@ -203,6 +242,17 @@ export class Commander {
     return out;
   }
 
+  private ownStructurePickables(): Pickable[] {
+    const out: Pickable[] = [];
+    for (const id of this.r.entities.ids()) {
+      const e = this.ent(id);
+      if (!e || e.side !== this.side || e.kind !== 'Structure') continue;
+      const p = this.r.entities.positionOf(id);
+      if (p) out.push({ id, x: p.x, y: p.y + 1, z: p.z });
+    }
+    return out;
+  }
+
   private pickAt(x: number, y: number): number | null {
     const hit = this.r.pickEntity(x, y);
     if (hit !== null && this.ent(hit)) return hit;
@@ -214,46 +264,113 @@ export class Commander {
 
   private onDown(ev: MouseEvent): void {
     const p = this.local(ev);
-    // RMB drag rotates the camera (commanderInput); a right press also cancels a pending mode.
     if (ev.button === 2) {
-      if (this.mode.k !== 'none') this.cancelMode();
+      // A right press cancels a pending build / ability; otherwise it starts an order.
+      if (this.mode.k === 'build' || this.mode.k === 'ability') {
+        this.cancelMode();
+        return;
+      }
+      this.rdown = { ...p, ground: this.r.pickGround(p.x, p.y), dragging: false };
+      this.refreshCursor();
       return;
     }
     if (ev.button !== 0) return;
-    this.down = { ...p, shift: ev.shiftKey, ground: this.r.pickGround(p.x, p.y) };
+    this.down = {
+      ...p,
+      shift: ev.shiftKey,
+      ctrl: ev.ctrlKey || ev.metaKey,
+      ground: this.r.pickGround(p.x, p.y),
+    };
   }
 
   private onMove(ev: MouseEvent): void {
     const p = this.local(ev);
     this.mouse = p;
     const d = this.down;
-    if (d && this.mode.k === 'none') {
+    if (d && (this.mode.k === 'none' || this.mode.k === 'attackMove')) {
       const far = Math.hypot(p.x - d.x, p.y - d.y) > UI.boxDragPx;
       if (far || this.box) this.set(() => (this.box = { x0: d.x, y0: d.y, x1: p.x, y1: p.y }));
     }
+    const rd = this.rdown;
+    if (rd && rd.ground) {
+      if (!rd.dragging && Math.hypot(p.x - rd.x, p.y - rd.y) > LINE_DRAG_PX) rd.dragging = true;
+      if (rd.dragging) {
+        const g = this.r.pickGround(p.x, p.y);
+        if (g) this.lineDrag = { p0: { x: rd.ground.x, z: rd.ground.z }, p1: { x: g.x, z: g.z } };
+      }
+    }
+    this.hoverEnemy = this.hoverIsEnemy(p.x, p.y);
+    this.refreshCursor();
+  }
+
+  private hoverIsEnemy(x: number, y: number): boolean {
+    if (this.ownSelectedUnits().length === 0) return false;
+    const id = this.r.pickEntity(x, y);
+    const e = id !== null ? this.ent(id) : undefined;
+    return !!e && this.isEnemyTarget(e);
+  }
+
+  private isEnemyTarget(e: ViewEntity): boolean {
+    return (
+      e.side !== this.side &&
+      (e.side === 'ATT' || e.side === 'DEF') &&
+      e.kind !== 'Projectile' &&
+      e.kind !== 'AreaEffect'
+    );
   }
 
   private onUp(ev: MouseEvent): void {
+    if (ev.button === 2) return this.onRightUp(ev);
     if (ev.button !== 0 || !this.down) return;
     const d = this.down;
     this.down = null;
     const p = this.local(ev);
     const m = this.mode;
-    if (m.k === 'none') {
+    if (m.k === 'none' || (m.k === 'attackMove' && this.box)) {
+      if (m.k === 'attackMove') this.cancelMode();
       if (this.box) {
         const { w, h } = this.r.viewSize();
-        const ids = boxSelect(this.ownPickables(), this.r.viewProj(), w, h, this.box);
+        const mods = { shift: d.shift, ctrl: d.ctrl };
+        let ids = boxSelect(this.ownPickables(), this.r.viewProj(), w, h, this.box);
+        // S1: buildings only when the box holds no unit.
+        if (ids.length === 0 && !mods.ctrl)
+          ids = boxSelect(this.ownStructurePickables(), this.r.viewProj(), w, h, this.box);
         this.box = null;
-        this.selection = boxResult(this.unitSelection(), ids, d.shift);
+        this.selection = boxResult(this.unitSelection(), ids, mods);
         this.changed();
       } else {
-        this.clickSelect(p.x, p.y, d.shift);
+        this.clickSelect(p.x, p.y, { shift: d.shift, ctrl: d.ctrl });
       }
       return;
     }
     if (m.k === 'build') void this.buildAt(m, d.ground, this.r.pickGround(p.x, p.y), ev.shiftKey);
-    else if (m.k === 'attackMove') void this.attackMoveAt(p.x, p.y);
+    else if (m.k === 'attackMove') void this.commandAt('attackMove', p.x, p.y, ev.shiftKey);
+    else if (m.k === 'patrol') this.patrolAt(p.x, p.y, ev.shiftKey);
+    else if (m.k === 'guard') void this.guardAt(p.x, p.y, ev.shiftKey);
     else if (m.k === 'ability') void this.castAt(m.ability, p.x, p.y);
+  }
+
+  /** RMB release: a click is a point / Attack / Guard order, a drag is a line formation. */
+  private onRightUp(ev: MouseEvent): void {
+    const rd = this.rdown;
+    this.rdown = null;
+    const line = this.lineDrag;
+    this.lineDrag = null;
+    this.refreshCursor();
+    if (!rd) return;
+    const p = this.local(ev);
+    const queue = ev.shiftKey;
+    const m = this.mode;
+    if (rd.dragging && line) {
+      const kind = m.k === 'attackMove' ? 'attackMove' : 'move';
+      if (m.k !== 'none') this.cancelMode();
+      void this.formationOrder(kind, line, queue);
+      return;
+    }
+    if (m.k === 'attackMove') void this.commandAt('attackMove', p.x, p.y, queue);
+    else if (m.k === 'patrol') this.patrolAt(p.x, p.y, queue);
+    else if (m.k === 'guard') void this.guardAt(p.x, p.y, queue);
+    else void this.rightClick(p.x, p.y, queue);
   }
 
   /** Own units / hero currently selected (structures are never mixed into a unit selection). */
@@ -266,8 +383,8 @@ export class Commander {
     );
   }
 
-  /** LMB click (no drag): select / Shift-add / move / attack (`input/mapping.ts`). */
-  private clickSelect(x: number, y: number, shift: boolean): void {
+  /** LMB click (no drag): select / Shift-toggle / Ctrl-remove (`input/mapping.ts`). */
+  private clickSelect(x: number, y: number, mods: { shift: boolean; ctrl: boolean }): void {
     const id = this.pickAt(x, y);
     const e = id !== null ? this.ent(id) : undefined;
     const own = e?.side === this.side;
@@ -282,25 +399,34 @@ export class Commander {
             : e.side === 'ATT' || e.side === 'DEF'
               ? 'enemy'
               : 'neutral';
-    const action = leftClickAction(target, this.ownSelectedUnits().length > 0, shift);
-    switch (action) {
+    switch (leftClickAction(target, mods)) {
       case 'select':
         this.selection = new Set([e!.id]);
         break;
-      case 'add':
-        this.selection = boxResult(this.unitSelection(), [e!.id], true);
+      case 'toggle':
+        this.selection = boxResult(this.unitSelection(), [e!.id], mods, true);
+        break;
+      case 'remove':
+        this.selection = boxResult(this.unitSelection(), [e!.id], mods);
         break;
       case 'clear':
         this.selection = new Set();
         break;
-      case 'move':
-      case 'attack':
-        this.orderAt(x, y, action === 'attack' ? e!.id : null);
-        return;
       case 'none':
         return;
     }
     this.changed();
+  }
+
+  /** Every own unit on screen (S2/S3 helper). */
+  private ownOnScreen(): number[] {
+    const { w, h } = this.r.viewSize();
+    return boxSelect(this.ownPickables(), this.r.viewProj(), w, h, {
+      x0: 0,
+      y0: 0,
+      x1: w,
+      y1: h,
+    });
   }
 
   /** Q: every own unit on screen whose type is in the current selection (TECH_PLAN §11.4). */
@@ -311,15 +437,37 @@ export class Commander {
       if (t) types.add(t);
     }
     if (types.size === 0) return;
-    const { w, h } = this.r.viewSize();
-    const onScreen = boxSelect(this.ownPickables(), this.r.viewProj(), w, h, {
-      x0: 0,
-      y0: 0,
-      x1: w,
-      y1: h,
-    }).map((id) => ({ id, type: this.ent(id)?.type ?? '' }));
+    const onScreen = this.ownOnScreen().map((id) => ({ id, type: this.ent(id)?.type ?? '' }));
     this.selection = boxResult(this.unitSelection(), sameTypeIds(types, onScreen), true);
     this.changed();
+  }
+
+  /** S3: every own unit without an order that is not fighting. */
+  selectIdle(): void {
+    const ids = this.ownUnitIds().filter((id) => isIdle(this.ent(id)!));
+    if (ids.length === 0) {
+      this.toast('No idle units');
+      return;
+    }
+    this.selection = new Set(ids);
+    this.changed();
+  }
+
+  /** S3: the whole army (units, no hero, no buildings). */
+  selectArmy(): void {
+    const ids = this.ownUnitIds().filter((id) => this.ent(id)!.kind === 'Unit');
+    if (ids.length === 0) return;
+    this.selection = new Set(ids);
+    this.changed();
+  }
+
+  /** Own units and the own hero, in id order. */
+  private ownUnitIds(): number[] {
+    const out: number[] = [];
+    for (const e of this.state.latest.values()) {
+      if (e.side === this.side && (e.kind === 'Unit' || e.kind === 'Hero')) out.push(e.id);
+    }
+    return out.sort((a, b) => a - b);
   }
 
   /** Double-click: every visible own unit of the clicked type (TECH_PLAN §11.4). */
@@ -329,63 +477,199 @@ export class Commander {
     const id = this.pickAt(p.x, p.y);
     const e = id !== null ? this.ent(id) : undefined;
     if (!e || e.side !== this.side || e.kind !== 'Unit') return;
-    const { w, h } = this.r.viewSize();
-    const onScreen = boxSelect(this.ownPickables(), this.r.viewProj(), w, h, {
-      x0: 0,
-      y0: 0,
-      x1: w,
-      y1: h,
-    });
-    const same = onScreen.filter((i) => this.ent(i)?.type === e.type);
+    const same = this.ownOnScreen().filter((i) => this.ent(i)?.type === e.type);
     this.selection = boxResult(this.unitSelection(), same, ev.shiftKey);
     this.changed();
   }
 
-  /** LMB order: attack `targetId` if given, else move to the ground point. */
-  private orderAt(x: number, y: number, targetId: number | null): void {
+  // ------------------------------------------------------------------ orders
+
+  /** Marker + result handling shared by every order: `approx` moves the marker, rejects toast. */
+  private async send1(
+    c: Extract<Command, { t: 'order' }>,
+    mx: number,
+    mz: number,
+    ok: boolean,
+  ): Promise<void> {
+    this.r.overlays.orderMarker(mx, mz, ok, performance.now());
+    const res = await this.cmd(c);
+    if (res.ok && res.approx)
+      this.r.overlays.orderMarker(res.approx.x, res.approx.z, false, performance.now());
+  }
+
+  /** RMB click without a pending command: Attack (enemy), rally (production building), Move. */
+  private async rightClick(x: number, y: number, queue: boolean): Promise<void> {
     const units = this.ownSelectedUnits();
-    if (units.length === 0) return;
-    const target = targetId !== null ? this.ent(targetId) : undefined;
-    if (
-      target &&
-      target.side !== this.side &&
-      target.kind !== 'Projectile' &&
-      target.kind !== 'AreaEffect'
-    ) {
-      void this.cmd({ t: 'order', unitIds: units, kind: 'attackTarget', targetId: target.id });
-      this.r.overlays.orderMarker(target.x, target.z, false, performance.now());
+    const id = this.r.pickEntity(x, y);
+    const e = id !== null ? this.ent(id) : undefined;
+    if (units.length === 0) {
+      this.rally('move', x, y);
       return;
     }
+    if (e && this.isEnemyTarget(e)) {
+      await this.send1(
+        { t: 'order', unitIds: units, kind: 'attackTarget', targetId: e.id, queue },
+        e.x,
+        e.z,
+        false,
+      );
+      return;
+    }
+    await this.commandAt('move', x, y, queue);
+  }
+
+  /** Move / Fight to the ground point under the cursor. */
+  private async commandAt(
+    kind: 'move' | 'attackMove',
+    x: number,
+    y: number,
+    queue: boolean,
+  ): Promise<void> {
+    const units = this.ownSelectedUnits();
     const g = this.r.pickGround(x, y);
-    if (!g) return;
+    if (kind === 'attackMove' && !queue) this.cancelMode();
+    if (units.length === 0) {
+      if (g) this.rally(kind, x, y);
+      return;
+    }
+    if (!g) {
+      this.toast('Invalid target point');
+      return;
+    }
+    await this.send1(
+      { t: 'order', unitIds: units, kind, point: { x: g.x, z: g.z }, layer: g.layer, queue },
+      g.x,
+      g.z,
+      kind === 'move',
+    );
+  }
+
+  /** §7: a ground order with only a production building selected sets its rally point. */
+  private rally(kind: 'move' | 'attackMove', x: number, y: number): void {
+    const b = [...this.selection]
+      .map((id) => this.ent(id))
+      .filter(
+        (e): e is ViewEntity =>
+          !!e && e.kind === 'Structure' && e.side === this.side && isProductionType(e.type),
+      );
+    const g = this.r.pickGround(x, y);
+    if (b.length === 0 || !g) return;
+    this.r.overlays.orderMarker(g.x, g.z, kind === 'move', performance.now());
+    void this.cmd({ t: 'order', unitIds: b.map((e) => e.id), kind, point: { x: g.x, z: g.z } });
+    if (kind === 'attackMove') this.cancelMode();
+    this.toast(kind === 'move' ? 'Rally point set' : 'Rally point set (fight)');
+  }
+
+  /** F1: Move / Fight to a dragged line. Short lines never get here (< LINE_DRAG_PX). */
+  private async formationOrder(
+    kind: 'move' | 'attackMove',
+    line: { p0: Vec2; p1: Vec2 },
+    queue: boolean,
+  ): Promise<void> {
+    const units = this.ownSelectedUnits();
+    if (units.length === 0) return;
+    const mid = { x: (line.p0.x + line.p1.x) / 2, z: (line.p0.z + line.p1.z) / 2 };
+    await this.send1(
+      {
+        t: 'order',
+        unitIds: units,
+        kind,
+        point: mid,
+        queue,
+        formation: { p0: line.p0, p1: line.p1, preset: this.preset },
+      },
+      mid.x,
+      mid.z,
+      kind === 'move',
+    );
+  }
+
+  /** P mode: each click adds a patrol point; Shift keeps collecting, a plain click sends. */
+  private patrolAt(x: number, y: number, more: boolean): void {
+    const m = this.mode;
+    const g = this.r.pickGround(x, y);
+    if (m.k !== 'patrol' || !g) return;
+    const points = [...m.points, { x: g.x, z: g.z }];
+    this.r.overlays.orderMarker(g.x, g.z, true, performance.now());
+    if (more) {
+      this.setMode({ k: 'patrol', points });
+      return;
+    }
+    const units = this.ownSelectedUnits();
+    this.cancelMode();
+    if (units.length === 0) return;
     void this.cmd({
       t: 'order',
       unitIds: units,
-      kind: 'move',
-      point: { x: g.x, z: g.z },
+      kind: 'patrol',
+      point: points[0]!,
+      points: points.slice(1),
       layer: g.layer,
     });
-    this.r.overlays.orderMarker(g.x, g.z, true, performance.now());
   }
 
-  private async attackMoveAt(x: number, y: number): Promise<void> {
-    const units = this.ownSelectedUnits();
-    const g = this.r.pickGround(x, y);
+  /** G mode: click an own unit to guard it. */
+  private async guardAt(x: number, y: number, queue: boolean): Promise<void> {
+    const id = this.pickAt(x, y);
+    const e = id !== null ? this.ent(id) : undefined;
+    const units = this.ownSelectedUnits().filter((u) => u !== id);
     this.cancelMode();
-    if (!g || units.length === 0) return;
-    this.r.overlays.orderMarker(g.x, g.z, false, performance.now());
-    await this.cmd({
-      t: 'order',
-      unitIds: units,
-      kind: 'attackMove',
-      point: { x: g.x, z: g.z },
-      layer: g.layer,
-    });
+    if (!e || e.side !== this.side || (e.kind !== 'Unit' && e.kind !== 'Hero')) {
+      this.toast('Guard: click a friendly unit');
+      return;
+    }
+    if (units.length === 0) return;
+    await this.send1(
+      { t: 'order', unitIds: units, kind: 'guard', targetId: e.id, queue },
+      e.x,
+      e.z,
+      true,
+    );
   }
 
   order(kind: 'stop' | 'hold'): void {
     const units = this.ownSelectedUnits();
     if (units.length > 0) void this.cmd({ t: 'order', unitIds: units, kind });
+  }
+
+  /** F5: next formation preset (V). */
+  cyclePreset(): void {
+    this.set(() => (this.preset = nextPreset(this.preset)));
+  }
+
+  /** S5: toggles whether a role in the selection receives orders. */
+  toggleRole(role: UnitRole): void {
+    this.set(() => {
+      if (this.roleOff.has(role)) this.roleOff.delete(role);
+      else this.roleOff.add(role);
+    });
+  }
+
+  /** S6: narrows the selection to one unit type, or drops that type from it. */
+  narrowToType(type: string, remove: boolean): void {
+    const next = [...this.selection].filter((id) => (this.ent(id)?.type === type) !== remove);
+    this.selection = new Set(next);
+    this.changed();
+  }
+
+  // ------------------------------------------------------------------ cursor
+
+  /** K7: the cursor for the current mode / hover; written to the canvas element. */
+  private refreshCursor(): void {
+    const m = this.mode;
+    let k: CursorKind = 'normal';
+    if (m.k === 'attackMove') k = 'attackMove';
+    else if (m.k === 'patrol') k = 'patrol';
+    else if (m.k === 'guard') k = 'guard';
+    else if (m.k === 'build' || m.k === 'ability') k = 'normal';
+    else if (this.rdown) k = this.ownSelectedUnits().length > 0 ? 'move' : 'normal';
+    else if (this.hoverEnemy) k = 'attack';
+    if (m.k !== 'none' && m.k !== 'build' && m.k !== 'ability' && this.mouse) {
+      if (!this.r.pickGround(this.mouse.x, this.mouse.y)) k = 'invalid';
+    }
+    if (k === this.cursor && this.el.style.cursor) return;
+    this.cursor = k;
+    this.el.style.cursor = cursorFor(k);
   }
 
   // ------------------------------------------------------------------ keys
@@ -405,27 +689,53 @@ export class Commander {
       if (!this.scoreboard) this.set(() => (this.scoreboard = true));
       return;
     }
+    // F5: cycle the preset of the line being dragged (works while the button is held).
+    if (ev.code === keyOf('formationPreset') && !ev.ctrlKey) {
+      this.cyclePreset();
+      return;
+    }
     if (ev.repeat) return;
+    const ctrl = ev.ctrlKey || ev.metaKey;
     const units = this.ownSelectedUnits().length > 0;
-    if (ev.code === keyOf('attackMove') && units) this.setMode({ k: 'attackMove' });
+    const army = keyOf('selectArmy');
+    if (ctrl && ev.code === army) {
+      ev.preventDefault();
+      this.selectArmy();
+    } else if (ctrl && /^Digit[0-9]$/.test(ev.code)) {
+      ev.preventDefault();
+      const n = Number(ev.code.slice(5));
+      this.groups.set(n, this.ownSelectedUnits());
+      this.toast(`Group ${n} set`);
+    } else if (ctrl) {
+      return;
+    } else if (ev.code === keyOf('attackMove') && units) this.setMode({ k: 'attackMove' });
+    else if (ev.code === keyOf('patrol') && units) this.setMode({ k: 'patrol', points: [] });
+    else if (ev.code === keyOf('guard') && units) this.setMode({ k: 'guard' });
     else if (ev.code === keyOf('stop') && units) this.order('stop');
     else if (ev.code === keyOf('hold') && units) this.order('hold');
     else if (ev.code === keyOf('selectSameType') && units) this.selectSameType();
+    else if (ev.code === keyOf('selectIdle')) this.selectIdle();
     else if (ev.code === keyOf('rotateBuild') && this.mode.k === 'build') {
       const m = this.mode;
       this.setMode({ ...m, rot: (m.rot + 1) % 4 });
-    } else if (/^Digit[1-9]$/.test(ev.code)) {
+    } else if (/^Digit[0-9]$/.test(ev.code)) {
       const n = Number(ev.code.slice(5));
-      if (ev.ctrlKey || ev.metaKey) {
-        ev.preventDefault();
-        this.groups.set(n, this.ownSelectedUnits());
-        this.toast(`Group ${n} set`);
-      } else this.selectGroup(n);
+      if (ev.shiftKey) this.addToGroup(n);
+      else this.selectGroup(n);
     }
+  }
+
+  /** S4: Shift+N adds the selected units to group N. */
+  private addToGroup(n: number): void {
+    const cur = (this.groups.get(n) ?? []).filter((id) => this.ent(id));
+    const merged = [...new Set([...cur, ...this.ownSelectedUnits()])];
+    this.groups.set(n, merged);
+    this.toast(`Group ${n}: ${merged.length} units`);
   }
 
   selectGroup(n: number): void {
     const ids = (this.groups.get(n) ?? []).filter((id) => this.ent(id));
+    this.groups.set(n, ids);
     if (ids.length === 0) return;
     this.selection = new Set(ids);
     const now = performance.now();
@@ -460,6 +770,9 @@ export class Commander {
     this.mode = m;
     this.box = null;
     this.down = null;
+    this.rdown = null;
+    this.lineDrag = null;
+    this.refreshCursor();
     this.changed();
   }
 
@@ -485,6 +798,49 @@ export class Commander {
   }
 
   // ------------------------------------------------------------------ build (DEF)
+
+  /**
+   * K3: translucent slots of the line being dragged, one per selected unit with its role. The
+   * layout is the server's (`formationLayout`), so the ghost shows where units will stand.
+   */
+  formationGhost(): FormationGhost | null {
+    const d = this.lineDrag;
+    if (!d) return null;
+    const roles: UnitRole[] = [];
+    for (const id of this.ownSelectedUnits()) {
+      const e = this.ent(id);
+      roles.push(e && e.kind === 'Unit' ? UNIT_ROLE[e.type as UnitType] : 'melee');
+    }
+    if (roles.length === 0) return null;
+    const rank = { melee: 0, ranged: 1, siege: 2, support: 2 } as const;
+    roles.sort((a, b) => rank[a] - rank[b]);
+    const dx = d.p1.x - d.p0.x;
+    const dz = d.p1.z - d.p0.z;
+    const len = Math.hypot(dx, dz);
+    const dl = len || 1;
+    const ux = dx / dl;
+    const uz = dz / dl;
+    const fx = uz;
+    const fz = -ux;
+    const mx = (d.p0.x + d.p1.x) / 2;
+    const mz = (d.p0.z + d.p1.z) / 2;
+    const slots = formationLayout(
+      this.preset,
+      roles.length,
+      len,
+      2 * GHOST_RADIUS * FORMATION.spacing,
+    );
+    return {
+      p0: d.p0,
+      p1: d.p1,
+      preset: this.preset,
+      slots: slots.map((sl, i) => ({
+        x: mx + ux * sl.lat - fx * sl.back,
+        z: mz + uz * sl.lat - fz * sl.back,
+        role: roles[i]!,
+      })),
+    };
+  }
 
   /** Ghost pieces for the current build mode at the cursor (validity per §5.2). */
   private ghostPieces(): GhostPiece[] | null {
@@ -664,6 +1020,10 @@ export class Commander {
       this.toasts = live;
       pruned = true;
     }
+    for (const [n, ids] of this.groups) {
+      const alive = ids.filter((id) => this.state.latest.has(id));
+      if (alive.length !== ids.length) this.groups.set(n, alive); // S4: the dead leave the group
+    }
     if (pruned) this.changed();
     this.state.prune(now);
     this.r.entities.selected = this.selection;
@@ -673,6 +1033,7 @@ export class Commander {
       hud && (hud.phase === 'PREP' || hud.phase === 'BATTLE' || hud.phase === 'OVERTIME');
     if (this.mode.k !== 'none' && !playing) this.cancelMode();
     o.setGhost(this.ghostPieces());
+    o.setFormationGhost(this.formationGhost());
     const m = this.mode;
     if (m.k === 'ability' && this.mouse) {
       const g = this.r.pickGround(this.mouse.x, this.mouse.y);

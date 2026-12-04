@@ -1,6 +1,6 @@
 /**
  * Commander camera input (TECH_PLAN §11.4): the screen edge pans, middle-mouse drag pans,
- * right-mouse drag rotates (optionally inverted in Settings), the wheel zooms. There is no
+ * Alt + middle-mouse drag rotates (optionally inverted in Settings; the right mouse button gives orders), the wheel zooms. There is no
  * keyboard camera movement. Space / C / X are reported as camera jumps (own hero, core, last
  * attacked area).
  */
@@ -65,7 +65,7 @@ export class CommanderInput {
     });
     on(el, 'mouseleave', () => (this.mouse = null));
     on(el, 'mousedown', (ev) => {
-      const role = mouseRole(ev.button);
+      const role = mouseRole(ev.button, ev.altKey);
       if (role !== 'pan' && role !== 'rotate') return;
       if (!this.enabled) return;
       this.drag = { role, x: ev.clientX, y: ev.clientY };
@@ -74,8 +74,7 @@ export class CommanderInput {
     // Middle-click autoscroll in some browsers.
     on(el, 'auxclick', (ev) => ev.preventDefault());
     on(window, 'mouseup', (ev) => {
-      const role = mouseRole(ev.button);
-      if (this.drag && this.drag.role === role) this.drag = null;
+      if (this.drag && ev.button === 1) this.drag = null;
     });
     on(
       el,

@@ -10,6 +10,8 @@ export interface ActionDef {
   label: string;
   mode: KeyMode;
   def: string;
+  /** Needs Ctrl (Cmd) held; the same letter without Ctrl is a different binding. */
+  ctrl?: boolean;
 }
 
 export const ACTIONS = [
@@ -19,9 +21,19 @@ export const ACTIONS = [
   { id: 'camLast', label: 'Camera to last attacked area', mode: 'commander', def: 'KeyX' },
   { id: 'scoreboard', label: 'Scoreboard', mode: 'both', def: 'Tab' },
   { id: 'attackMove', label: 'Attack-move', mode: 'commander', def: 'KeyA' },
+  { id: 'patrol', label: 'Patrol', mode: 'commander', def: 'KeyP' },
+  { id: 'guard', label: 'Guard', mode: 'commander', def: 'KeyG' },
   { id: 'stop', label: 'Stop', mode: 'commander', def: 'KeyS' },
   { id: 'hold', label: 'Hold position', mode: 'commander', def: 'KeyH' },
   { id: 'selectSameType', label: 'Select same type on screen', mode: 'commander', def: 'KeyQ' },
+  { id: 'selectIdle', label: 'Select all idle units', mode: 'commander', def: 'Period' },
+  { id: 'selectArmy', label: 'Select all army', mode: 'commander', def: 'KeyA', ctrl: true },
+  {
+    id: 'formationPreset',
+    label: 'Cycle formation (while dragging)',
+    mode: 'commander',
+    def: 'KeyV',
+  },
   { id: 'rotateBuild', label: 'Rotate build ghost', mode: 'commander', def: 'KeyR' },
   { id: 'heroForward', label: 'Move forward', mode: 'hero', def: 'KeyW' },
   { id: 'heroBack', label: 'Move back', mode: 'hero', def: 'KeyS' },
@@ -95,6 +107,7 @@ export function findConflict(a: ActionId, code: string): ActionDef | null {
   const me = DEFS.get(a)!;
   for (const o of ACTIONS) {
     if (o.id === a || !overlaps(me.mode, o.mode) || keyOf(o.id) !== code) continue;
+    if (!!(o as ActionDef).ctrl !== !!me.ctrl) continue;
     if (SHARED_OK.some(([x, y]) => (x === a && y === o.id) || (y === a && x === o.id))) continue;
     return o;
   }
@@ -120,8 +133,13 @@ export function reloadKeys(): void {
   overrides = null;
 }
 
+/** Button text of an action's key ("Ctrl+A" for ctrl bindings). */
+export const actionKeyLabel = (a: ActionId): string =>
+  (DEFS.get(a)!.ctrl ? 'Ctrl+' : '') + keyLabel(keyOf(a));
+
 export const keyLabel = (code: string): string =>
   code
+    .replace('Period', '.')
     .replace(/^Key/, '')
     .replace(/^Digit/, '')
     .replace('Left', ' L')

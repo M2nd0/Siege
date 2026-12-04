@@ -76,8 +76,9 @@ export function AttPanel() {
         <div className="ui-section hud-wavebox" data-testid="att-orders-hint">
           <div className="ui-label">Orders</div>
           <div className="hud-hint-text">
-            Select units and click the ground to move, an enemy to attack. Ladder bearers sent to an
-            outer wall build a ladder; sappers sent to the tunnel entrance dig.
+            Select units, then right-click the ground to move or an enemy to attack; right-drag
+            draws a line formation, Shift queues. Ladder bearers sent to an outer wall build a
+            ladder; sappers sent to the tunnel entrance dig.
           </div>
         </div>
       </div>

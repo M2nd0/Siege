@@ -7,6 +7,7 @@ import {
   AdditiveBlending,
   BoxGeometry,
   CatmullRomCurve3,
+  CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
@@ -24,8 +25,10 @@ import {
   ROUTE_IDS,
   sampleHeight,
   type BuiltMap,
+  type FormationPreset,
   type Rect,
   type RouteId,
+  type UnitRole,
   type Vec2,
 } from '@siege/shared';
 
@@ -34,6 +37,14 @@ export interface GhostPiece {
   layer: 0 | 1;
   ok: boolean;
   height: number;
+}
+
+/** K3: slots of the dragged formation line (world metres) with the role of the unit for each. */
+export interface FormationGhost {
+  p0: Vec2;
+  p1: Vec2;
+  preset: FormationPreset;
+  slots: { x: number; z: number; role: UnitRole }[];
 }
 
 export interface RingSpec {
@@ -80,6 +91,16 @@ export class Overlays {
   });
   private readonly box = new BoxGeometry(1, 1, 1);
   private ghosts: Mesh[] = [];
+  private fSlots: Mesh[] = [];
+  private readonly fLine: Mesh;
+  private readonly fFront: Mesh;
+  /** Role shapes: melee disc, ranged triangle, siege / support square. */
+  private readonly roleGeo: Record<UnitRole, CircleGeometry> = {
+    melee: new CircleGeometry(0.5, 20),
+    ranged: new CircleGeometry(0.6, 3),
+    siege: new CircleGeometry(0.62, 4),
+    support: new CircleGeometry(0.62, 4),
+  };
   private readonly routes = new Map<RouteId, Mesh>();
   private readonly routeMat = new MeshBasicMaterial({
     color: 0xffd36b,
@@ -146,6 +167,13 @@ export class Overlays {
     this.abilityRing.visible = false;
     this.abilityRing.renderOrder = 6;
     this.group.add(this.abilityRing);
+    this.fLine = new Mesh(this.box, this.okMat);
+    this.fLine.visible = false;
+    this.fLine.renderOrder = 7;
+    this.fFront = new Mesh(this.arrowGeo, this.okMat);
+    this.fFront.visible = false;
+    this.fFront.renderOrder = 7;
+    this.group.add(this.fLine, this.fFront);
     this.marker = new Mesh(this.ringGeo, this.okMat);
     this.marker.rotation.x = -Math.PI / 2;
     this.marker.visible = false;
@@ -176,6 +204,7 @@ export class Overlays {
       this.poleGeo,
       this.flagGeo,
       this.arrowGeo,
+      ...Object.values(this.roleGeo),
       red,
       headGeo,
       tgeo,
@@ -234,6 +263,43 @@ export class Overlays {
       m.scale.setScalar(s.r);
       m.position.set(s.x, s.y + 0.12, s.z);
     });
+  }
+
+  /** K3: the line, the facing arrow and one role-shaped slot per selected unit while dragging. */
+  setFormationGhost(f: FormationGhost | null): void {
+    const list = f?.slots ?? [];
+    while (this.fSlots.length < list.length) {
+      const m = new Mesh(this.roleGeo.melee, this.okMat);
+      m.rotation.x = -Math.PI / 2;
+      m.renderOrder = 7;
+      this.group.add(m);
+      this.fSlots.push(m);
+    }
+    this.fSlots.forEach((m, i) => {
+      const sl = list[i];
+      m.visible = !!sl;
+      if (!sl) return;
+      m.geometry = this.roleGeo[sl.role];
+      m.position.set(sl.x, sampleHeight(this.map, sl.x, sl.z) + 0.25, sl.z);
+    });
+    this.fLine.visible = !!f;
+    this.fFront.visible = !!f;
+    if (!f) return;
+    const dx = f.p1.x - f.p0.x;
+    const dz = f.p1.z - f.p0.z;
+    const len = Math.hypot(dx, dz);
+    const mx = (f.p0.x + f.p1.x) / 2;
+    const mz = (f.p0.z + f.p1.z) / 2;
+    const y = sampleHeight(this.map, mx, mz) + 0.3;
+    this.fLine.position.set(mx, y, mz);
+    this.fLine.scale.set(Math.max(len, 0.1), 0.05, 0.12);
+    this.fLine.rotation.y = Math.atan2(-dz, dx);
+    // Front = left of the drag direction seen from above (F1): (uz, -ux).
+    const fx = len > 1e-6 ? dz / len : 0;
+    const fz = len > 1e-6 ? -dx / len : -1;
+    this.fFront.position.set(mx + fx * 1.6, y + 0.2, mz + fz * 1.6);
+    this.fFront.rotation.set(0, Math.atan2(-fz, fx), -Math.PI / 2);
+    this.fFront.scale.setScalar(0.6);
   }
 
   /** Brief ground marker where an order was given. */

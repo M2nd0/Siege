@@ -9,7 +9,14 @@ import {
 import { useEffect, useState } from 'react';
 import { audio } from '../audio/AudioManager';
 import { getGfxLevel, getProbeResult, getUserGfx, setGfxLevel } from '../fx/gfx';
-import { ACTIONS, keyLabel, keyOf, resetKeys, setKey, type ActionDef } from '../settings/keys';
+import {
+  ACTIONS,
+  actionKeyLabel,
+  keyLabel,
+  resetKeys,
+  setKey,
+  type ActionDef,
+} from '../settings/keys';
 import {
   SENS_RANGE,
   getSensitivity,
@@ -78,7 +85,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
                   setListening(a.id);
                 }}
               >
-                {listening === a.id ? 'Press a key…' : keyLabel(keyOf(a.id))}
+                {listening === a.id ? 'Press a key…' : actionKeyLabel(a.id)}
               </Btn>
             </div>
           ))}

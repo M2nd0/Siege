@@ -10,3 +10,4 @@ export const PROTOCOL_VERSION = 6;
 export * from './commands';
 export * from './protocol/index';
 export * from './ranked';
+export * from './formationLayout';
