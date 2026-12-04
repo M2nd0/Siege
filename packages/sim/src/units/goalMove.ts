@@ -272,6 +272,7 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
       if (p.fails === MOVEMENT.stuckSidestepAt) {
         p.side = freerSide(world, u, sx - u.pos.x, sz - u.pos.z);
         p.sideUntil = now + MOVEMENT.sidestepTicks;
+        if (!queued) p.ghostUntil = now + MOVEMENT.ghostTicks;
       } else if (p.fails === MOVEMENT.stuckAvoidAt) {
         p.avoidUntil = now + MOVEMENT.avoidTicks;
       }

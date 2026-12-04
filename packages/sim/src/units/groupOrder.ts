@@ -294,6 +294,7 @@ export function startGoalMove(
   m.prog.fails = 0;
   m.prog.sideUntil = 0;
   m.prog.avoidUntil = 0;
+  m.prog.ghostUntil = 0;
   if (!u.combat.forced) u.combat.targetId = 0;
 }
 

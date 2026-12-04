@@ -147,6 +147,8 @@ export interface Progress {
   sideUntil: number;
   /** Temporary-obstacle avoidance end tick. */
   avoidUntil: number;
+  /** Until this tick the unit passes through friendly units (stuck in a crowd). */
+  ghostUntil: number;
   /**
    * Queue recognition (U4): tick of the real movement at the head of the queue this unit
    * waits in (its own progress, or inherited from the unit ahead). Stale = not queued.

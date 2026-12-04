@@ -82,6 +82,8 @@ export const MOVEMENT = {
   /** M8: sidestep duration and temporary-obstacle duration (ticks). */
   sidestepTicks: 10,
   avoidTicks: 40,
+  /** A unit that is stuck (at the sidestep step) passes through standing friendly units for this long (ticks) when it is not in a queue, so it never stays wedged between its own idle units. */
+  ghostTicks: 20,
   /**
    * U4 queue recognition: a unit closer than this (m) behind a unit that moves, attacks or
    * passes a link (or is itself queued behind one) is queued, never `blocked`.

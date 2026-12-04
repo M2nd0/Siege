@@ -136,6 +136,14 @@ export function separate(world: World): number {
       const overlap = minD - d;
       const pb = phys[j]!;
       const bMoves = mover[j] === 1;
+      // A stuck unit passes through standing units of its own side (ghosting), never through
+      // walking ones: those are a queue, not a wedge.
+      if (
+        a.side === b.side &&
+        ((!bMoves && world.tick < a.move.prog.ghostUntil) ||
+          (!aMoves && world.tick < b.move.prog.ghostUntil))
+      )
+        return;
       // Attacking units hold their ground against equals, but a unit 4x heavier (tower, ram)
       // still shoves them: its own attackers must not wall it in. Hold position never yields.
       const aFixed = aKind === 1 || (aKind === 2 && pb.mass < HEAVY_RATIO * pa.mass);
