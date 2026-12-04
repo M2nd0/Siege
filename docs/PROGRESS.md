@@ -607,3 +607,9 @@ Spec `docs/UNIT_CONTROL_v1_2.md` §10, §11 U6. Numbers and decisions: DECISIONS
 - Fit: uniform scale to the footprint (clamp raised 3 → 6 for 6×6 buildings), pivot = footprint centre / base on ground, team ring added since pack models have no team slots.
 - Construction sites: shared box geometry + one wood material for all frames (`buildFrame`, no per-site geometry/material); posts, beams, bracing and planks added from 25 % to 100 %; the real model is hidden until 80 % and fades in over the last 20 % (temporary cloned materials, restored/disposed on completion or removal). Progress bar kept.
 - Checks: gallery spec (screenshot reviewed: every building shows, distinct, within footprint), buildings e2e C4-1 green. Not visually inspected: the construction frame in-game (placement in PREP completes at once; no e2e hits a live site).
+
+### Playtest fixes (2026-12-04)
+
+Details and numbers: DECISIONS "Playtest fixes". Ghosting through friendly units when stuck, camp zone without route clearance, Lumber Camp anywhere in the forest (`Zone.FOREST`), build tabs by building (archer under Archery), 1 s production per unit (paid at production start), economy buildings 3x cost.
+
+- **Known issues:** Hard/Medium ATT bots build the Siege Workshop and Sappers Lodge late (tests relaxed); `sim:balance` and `pnpm test:slow` not re-run; e2e `buildings.spec.ts` and `menus.spec.ts` updated for the new tab ids but not re-run; the build-tab category change for DEF is not done (only ATT unit tabs follow buildings).

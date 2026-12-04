@@ -1,6 +1,8 @@
 import {
   BOT,
+  ECONOMY,
   HERO,
+  UNIT_STATS,
   createRng,
   type BotLevel,
   type BotLevelParams,
@@ -88,6 +90,16 @@ export class BotPlayer implements BotController {
     return old.round === view.round && old.side === view.side ? old : view;
   }
 
+  /**
+   * Units are paid when their production starts, so the gold of already queued units is not
+   * available for new purchases or buildings: the brains see `gold` minus the queue's cost.
+   */
+  private netOfQueue(view: PlayerView): PlayerView {
+    if (view.queue.length === 0) return view;
+    const owed = view.queue.reduce((n, q) => n + UNIT_STATS[q.unitType].cost, 0);
+    return { ...view, gold: view.gold - owed };
+  }
+
   update(view: PlayerView, nowTick: number): BotOutput {
     this.tick = nowTick;
     if (view.round !== this.lastRound || view.side !== this.lastSide) {
@@ -102,7 +114,7 @@ export class BotPlayer implements BotController {
       P: this.params,
       player: this.player,
       rng: this.rng,
-      cur: view,
+      cur: this.netOfQueue(view),
       seen,
       tick: nowTick,
       rally: null,
@@ -120,7 +132,14 @@ export class BotPlayer implements BotController {
     }
     if (nowTick < this.backoffUntil || this.budgetLeft(nowTick) <= 0) return out;
     const brain = view.side === 'ATT' ? this.att : this.def;
-    const cmd = this.hero.modeCommand(ctx) ?? brain.next(ctx) ?? this.heroOrder(ctx);
+    let cmd = this.hero.modeCommand(ctx) ?? brain.next(ctx) ?? this.heroOrder(ctx);
+    // Production is 1 s per unit: a bot that buys faster than that would only hit `queue_full`.
+    if (
+      cmd &&
+      (cmd.t === 'buyUnits' || cmd.t === 'buyGuard') &&
+      view.queue.length + cmd.count > ECONOMY.queueMaxPerBuilding
+    )
+      cmd = null;
     if (cmd) {
       this.sent.push(nowTick);
       out.commands.push(cmd);

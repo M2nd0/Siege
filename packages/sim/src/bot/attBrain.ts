@@ -401,12 +401,13 @@ export class AttBrain implements Brain {
     );
   }
 
-  /** Population left under the attacker cap (own live units, units in the tunnel included). */
+  /** Population left under the attacker cap (own live units, units in the tunnel and the queue included). */
   private popRoom(ctx: BotContext): number {
     let pop = 0;
     for (const e of ctx.cur.entities) {
       if (e.side === 'ATT' && e.kind === 'Unit') pop += UNIT_STATS[e.type as AttUnitType].pop;
     }
+    for (const q of ctx.cur.queue) pop += UNIT_STATS[q.unitType as AttUnitType].pop; // waiting units
     return GLOBAL.maxAttackerPop - pop;
   }
 

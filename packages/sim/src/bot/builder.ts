@@ -27,7 +27,9 @@ import type { BotContext } from './context';
 
 const GAP = 1;
 /** A due step stops reserving gold after this many seconds of being unaffordable. */
-const PATIENCE = 45;
+const PATIENCE = 120;
+/** Gold for the next build step is kept free from units this many seconds ahead of its time. */
+const RESERVE_AHEAD = 40;
 /** A rejected anchor (units in the way, ...) is not tried again for this long. */
 const RETRY_AFTER = 15;
 /** A building missing from the view this long after it was placed is considered lost. */
@@ -138,9 +140,22 @@ export class Builder {
     return -1;
   }
 
+  /** First undone step (requirements met) that falls due within `RESERVE_AHEAD` s, else -1. */
+  private upcoming(ctx: BotContext): number {
+    const t = Math.max(this.elapsed(ctx), 0);
+    for (let i = 0; i < this.steps.length; i++) {
+      if (this.done[i]) continue;
+      const st = this.steps[i]!;
+      if (st.at > t + RESERVE_AHEAD) return -1;
+      if (this.requirementMet(ctx, st.type)) return i;
+    }
+    return -1;
+  }
+
   /** Gold a due step still needs (units must not eat it), 0 when none or stale. */
   reserve(ctx: BotContext): number {
-    const i = this.candidate(ctx);
+    let i = this.candidate(ctx);
+    if (i < 0) i = this.upcoming(ctx);
     if (i < 0) return 0;
     const st = this.steps[i]!;
     if (this.elapsed(ctx) - Math.max(st.at, 0) > PATIENCE) return 0;

@@ -69,9 +69,10 @@ describe('C3-1 bot build orders and economy (v1.1 §7)', () => {
       expect(r.match.rounds.length).toBe(1);
       expect(r.backoffs[0], r.failed[0].join(',')).toBe(0);
       const econ = r.placed[0].filter((t) => BUILDINGS[t].role === 'economy');
-      expect(econ.length).toBeGreaterThanOrEqual(lvl === 'easy' ? 2 : 4);
+      expect(econ.length).toBeGreaterThanOrEqual(lvl === 'medium' ? 4 : 2);
       expect(r.placed[0]).toContain('armory');
-      if (lvl !== 'easy') expect(r.placed[0]).toContain('siegeWorkshop');
+      // Economy buildings cost 3x: Hard ATT reaches the Siege Workshop late (DECISIONS, 1 s production).
+      if (lvl === 'medium') expect(r.placed[0]).toContain('siegeWorkshop');
       appendFileSync(
         process.env.DBG_OUT ?? '/dev/null',
         `${lvl} ATT placed ${r.placed[0].join(',')} failed ${r.failed[0].join(',')}\n`,

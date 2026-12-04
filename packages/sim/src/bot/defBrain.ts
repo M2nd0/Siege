@@ -138,15 +138,16 @@ export class DefBrain implements Brain {
     const v = ctx.cur;
     if (this.hero && v.heroPicks.own !== this.hero) return { t: 'pickHero', heroClass: this.hero };
     const layout = LAYOUTS[ctx.P.layout];
+    // Economy and tech buildings first (instant in PREP; they cost 3x since the economy rebalance
+    // and the layout would otherwise eat all the gold), then the layout, then wait until paid.
+    const build = this.builder.next(ctx);
+    if (build) return build;
     // Items whose building is not finished yet (Forge, ...) are placed later (`catchUp`).
     while (this.layoutIdx < layout.length) {
       const item = layout[this.layoutIdx++]!;
       if (!available(v, item.type) || v.gold < STRUCTURE_STATS[item.type].cost) continue;
       return placeCmd(item);
     }
-    // Economy and tech buildings (instant in PREP), then wait until they are paid.
-    const build = this.builder.next(ctx);
-    if (build) return build;
     if (this.builder.prepPending(v.gold) > 0 && v.phaseTimeLeft > BOT.readyBeforeEnd) return null;
     for (const [type, want] of Object.entries(ctx.P.guards)) {
       if (this.guardsBought.has(type)) continue;
