@@ -464,7 +464,6 @@
 /* Command panel tooltip (UI_STYLE §5): above the hovered tile, never covers it. */
 .hud-tooltip.hud-tip {
   position: fixed;
-  transform: translateX(-50%);
   z-index: 60;
   width: max-content;
   pointer-events: none;

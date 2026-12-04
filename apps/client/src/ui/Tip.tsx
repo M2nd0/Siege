@@ -26,6 +26,7 @@ export function useTip(): {
   node: ReactNode;
 } {
   const [tip, setTip] = useState<TipState | null>(null);
+  const pos = useRef({ x: 0, y: 0 });
   const timer = useRef<number | undefined>(undefined);
   const hide = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -35,12 +36,16 @@ export function useTip(): {
   const bind = useCallback(
     (title: string, lines: readonly string[]): HTMLAttributes<HTMLElement> => ({
       onMouseEnter: (e) => {
-        const r = e.currentTarget.getBoundingClientRect();
+        pos.current = { x: e.clientX, y: e.clientY };
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(
-          () => setTip({ title, lines, x: r.left + r.width / 2, y: r.top }),
+          () => setTip({ title, lines, x: pos.current.x, y: pos.current.y }),
           DELAY_MS,
         );
+      },
+      onMouseMove: (e) => {
+        pos.current = { x: e.clientX, y: e.clientY };
+        setTip((t) => (t ? { ...t, x: e.clientX, y: e.clientY } : t));
       },
       onMouseLeave: hide,
       onMouseDown: hide,
@@ -51,7 +56,10 @@ export function useTip(): {
     <div
       className="hud-tooltip hud-tip"
       data-testid="hud-tip"
-      style={{ left: tip.x, bottom: window.innerHeight - tip.y + 8 }}
+      style={{
+        left: Math.min(tip.x + 14, window.innerWidth - 300),
+        bottom: window.innerHeight - tip.y + 14,
+      }}
     >
       <div className="hud-tip-title">{tip.title}</div>
       {tip.lines.map((l, i) => (
