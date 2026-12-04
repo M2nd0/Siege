@@ -1,4 +1,11 @@
-import { ABILITIES, ATT_UNIT_TYPES, UI, UNIT_STATS, type AttUnitType } from '@siege/shared';
+import {
+  ABILITIES,
+  ATT_UNIT_TYPES,
+  ECONOMY,
+  UI,
+  UNIT_STATS,
+  type AttUnitType,
+} from '@siege/shared';
 import { useState } from 'react';
 import { ATT_TABS, ATT_UNIT_TAB, CmdTabs, type AttTab } from './CmdTabs';
 import { Btn } from './Btn';
@@ -12,7 +19,7 @@ import { nameOf } from './names';
 /** Attacker panel (TECH_PLAN §11.4, P7-3). */
 export function AttPanel() {
   const g = useGame();
-  const [tab, setTab] = useState<AttTab>('Infantry');
+  const [tab, setTab] = useState<AttTab>('War Camp');
   const c = g.commander;
   const h = g.state.hud;
   if (!c || !h) return null;
@@ -31,7 +38,7 @@ export function AttPanel() {
             <BuildTab side="ATT" />
           ) : tab !== 'Abilities' ? (
             <>
-              <div className="ui-label">{tab} · staged in the deploy zone</div>
+              <div className="ui-label">{tab} · produced at the building</div>
               <div className="hud-grid">
                 {ATT_UNIT_TYPES.filter((u) => u !== 'troll' && ATT_UNIT_TAB[u] === tab).map((u) => {
                   const lock = lockReason(u, h.tech, nameOf);
@@ -43,7 +50,7 @@ export function AttPanel() {
                       disabled={!playing || !!lock}
                       title={
                         lock ??
-                        `${nameOf(u)} — ${UNIT_STATS[u].cost} g (Shift ×${UI.shiftBuyCount}); without gold it is queued`
+                        `${nameOf(u)} — ${UNIT_STATS[u].cost} g, ${ECONOMY.unitProduceSeconds} s (Shift ×${UI.shiftBuyCount}); queued at its building`
                       }
                       className={`${lock ? 'locked ' : ''}${h.gold < UNIT_STATS[u].cost ? 'poor' : ''}`}
                       onClick={(e) => c.buyUnits(u, e.shiftKey ? UI.shiftBuyCount : 1)}

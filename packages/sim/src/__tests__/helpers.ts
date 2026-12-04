@@ -10,6 +10,19 @@ import type { SimEvent } from '../world/events';
 import { stepWorld } from '../world/step';
 import type { Match } from '../match/match';
 import type { Phase } from '@siege/shared';
+import { processQueues } from '../economy/queue';
+
+/** Runs the production queues until they are empty (1 s per unit); returns the spawned ids. */
+export function finishQueues(w: World, maxTicks = 3000): EntityId[] {
+  const ids: EntityId[] = [];
+  for (let i = 0; i < maxTicks && w.queue.items.length > 0; i++) {
+    w.tick++;
+    const n = w.events.length;
+    processQueues(w);
+    for (const e of w.events.slice(n)) if (e.t === 'queue_spawn') ids.push(e.id);
+  }
+  return ids;
+}
 
 /** Test world; tech locks (v1.1 §4) are off unless asked for (legacy tests predate them). */
 export function newWorld(seed = 1, techLocks = false): World {

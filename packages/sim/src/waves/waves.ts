@@ -21,7 +21,7 @@ import {
   inRect,
 } from '@siege/shared';
 import { canAfford } from '../economy/economy';
-import { purchase } from '../economy/queue';
+import { buyInstant, purchase } from '../economy/queue';
 import { isStructureTargetable } from '../structures/structures';
 import { isKnownToAtt } from '../fog/reveal';
 import { enterTunnel } from '../tunnel/tunnel';
@@ -231,8 +231,8 @@ export function sendWave(world: World, args: SendWaveArgs): CommandResult {
     if (!canAfford(world, 'ATT', cost)) return reject('gold');
     if (livePop(world) + pop > GLOBAL.maxAttackerPop) return reject('pop_limit');
     for (const t of toBuy) {
-      const r = buyUnits(world, t, 1);
-      if (r.ok && r.ids) units.push(world.entities.get(r.ids[0]!) as UnitEntity);
+      const id = buyInstant(world, 'ATT', t);
+      if (id) units.push(world.entities.get(id) as UnitEntity);
     }
   }
   const wave: Wave = {

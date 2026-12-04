@@ -284,12 +284,14 @@ export function buildMap(def: MapDef): BuiltMap {
         occupancy[c] === -1 && (f & (CellFlag.STATIC_BLOCKED | CellFlag.MOAT)) === 0;
       if (!freeGround) continue;
       if (inRect(bz.foregate, x, z)) zones[c]! |= Zone.FOREGATE;
+      if ((f & CellFlag.FOREST) !== 0) zones[c]! |= Zone.FOREST;
       const p = { x: x + 0.5, z: z + 0.5 };
       const dHill = Math.hypot(p.x - def.hill.center.x, p.z - def.hill.center.z);
       if (
         inRect(def.attBase.rect, x, z) &&
         dHill > def.hill.radius &&
-        routes.every((r) => distPointPolyline(p, r) > def.attBase.routeClearance)
+        (def.attBase.routeClearance <= 0 ||
+          routes.every((r) => distPointPolyline(p, r) > def.attBase.routeClearance))
       ) {
         zones[c]! |= Zone.ATT_BASE;
         cellFlags[c]! &= ~CellFlag.FOREST; // the camp is cleared of trees

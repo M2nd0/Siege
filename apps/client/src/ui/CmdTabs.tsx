@@ -2,22 +2,30 @@
 import type { AttUnitType, BuiltStructureType } from '@siege/shared';
 import { Btn } from './Btn';
 
-export const ATT_TABS = ['Infantry', 'Siege', 'Special', 'Abilities', 'Build'] as const;
+export const ATT_TABS = [
+  'War Camp',
+  'Armory',
+  'Archery',
+  'Siege',
+  'Sappers',
+  'Abilities',
+  'Build',
+] as const;
 export type AttTab = (typeof ATT_TABS)[number];
 export const DEF_TABS = ['Towers', 'Traps', 'Walls & Gates', 'Guards', 'Build'] as const;
 export type DefTab = (typeof DEF_TABS)[number];
 
-/** Attacker unit categories (the troll is a boss, not buyable). */
+/** Attacker unit categories: one per producing building (the troll is a boss, not buyable). */
 export const ATT_UNIT_TAB: Record<Exclude<AttUnitType, 'troll'>, AttTab> = {
-  swordsman: 'Infantry',
-  shieldbearer: 'Infantry',
-  archer: 'Infantry',
-  ladderBearer: 'Siege',
+  swordsman: 'War Camp',
+  shieldbearer: 'Armory',
+  ladderBearer: 'Armory',
+  archer: 'Archery',
+  sniper: 'Archery',
   ram: 'Siege',
   catapult: 'Siege',
   siegeTower: 'Siege',
-  sapper: 'Special',
-  sniper: 'Special',
+  sapper: 'Sappers',
 };
 
 export const DEF_BUILD_TAB: Record<BuiltStructureType, DefTab> = {

@@ -91,19 +91,19 @@ const prod = (
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   // ---- economy (§3.2) ----
-  supplyCamp: econ('ATT', 120, 10, 900, 6, 6, ATT_BASE),
-  lumberCamp: econ('ATT', 160, 12, 700, 10, 4, Zone.ATT_FORWARD),
-  treasury: econ('DEF', 180, 12, 1200, 5, 4, Zone.COURTYARD),
-  market: econ('DEF', 140, 10, 700, 7, 3, Zone.FOREGATE),
+  supplyCamp: econ('ATT', 360, 10, 900, 6, 6, ATT_BASE),
+  lumberCamp: econ('ATT', 480, 12, 700, 10, 4, Zone.ATT_FORWARD | Zone.FOREST),
+  treasury: econ('DEF', 540, 12, 1200, 5, 4, Zone.COURTYARD),
+  market: econ('DEF', 420, 10, 700, 7, 3, Zone.FOREGATE),
   // ---- attacker production (§4.1) ----
   warCamp: {
-    ...prod('ATT', 0, 0, 5000, 6, null, ['swordsman', 'archer']),
+    ...prod('ATT', 0, 0, 5000, 6, null, ['swordsman']),
     start: true,
     startCell: { x: 237, z: 125 },
     destructible: false,
   },
   armory: prod('ATT', 150, 12, 1000, 4, null, ['shieldbearer', 'ladderBearer']),
-  archeryRange: prod('ATT', 160, 12, 900, 4, null, ['sniper']),
+  archeryRange: prod('ATT', 160, 12, 900, 4, null, ['archer', 'sniper']),
   siegeWorkshop: prod('ATT', 250, 18, 1400, 6, 'armory', ['ram', 'catapult']),
   greatWorkshop: prod('ATT', 300, 20, 1600, 6, 'siegeWorkshop', ['siegeTower']),
   sappersLodge: prod('ATT', 200, 15, 900, 4, 'armory', ['sapper']),

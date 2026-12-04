@@ -84,7 +84,13 @@ const CASES: Record<CommandType, Case> = {
     ok: 'BATTLE',
     wrong: 'COUNTDOWN',
     cmd: (m) => {
-      m.world.queue.items.push({ seq: 1, side: 'ATT', buildingId: 0, unitType: 'swordsman' });
+      m.world.queue.items.push({
+        seq: 1,
+        side: 'ATT',
+        buildingId: 0,
+        unitType: 'swordsman',
+        endTick: 0,
+      });
       return { t: 'cancelQueued', buildingId: 0 };
     },
   },
@@ -382,6 +388,7 @@ describe('command layer (TECH_PLAN §5.9)', () => {
       reason: 'option',
     });
     expect(m.applyCommand(DEF, { t: 'wheel', option: 'buyCrossbowmen' }).ok).toBe(true);
+    for (let i = 0; i < 400; i++) m.step(); // 1 s production per guard
     expect(m.applyCommand(DEF, { t: 'wheel', option: 'guardsToMainGate' }).ok).toBe(true);
     expect(m.applyCommand(DEF, { t: 'wheel', option: 'repairCore' })).toEqual({
       ok: false,

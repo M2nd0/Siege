@@ -35,7 +35,7 @@ export const BLACKFOREST: MapDef = {
     { x: 148, z: 136 },
   ],
   deployZone: { x0: 228, z0: 96, x1: 252, z1: 160 },
-  attBase: { rect: { x0: 204, z0: 84, x1: 252, z1: 172 }, routeClearance: 8 },
+  attBase: { rect: { x0: 204, z0: 84, x1: 252, z1: 172 }, routeClearance: 0 },
   attForward: { rect: { x0: 176, z0: 60, x1: 204, z1: 196 }, hillMaxHeight: 4 },
   attackerSpawn: { x: 240, z: 128 },
   defenderSpawn: { x: 112, z: 122 },

@@ -25,7 +25,7 @@ test('C4-1: ATT places a Supply Camp in PREP from the Build tab', async ({ page 
   await expect(page.getByTestId('att-panel')).toBeVisible({ timeout: 30_000 });
   expect((await hud(page)).phase).toBe('PREP');
   // Locked unit buttons name the building they need.
-  await page.getByTestId('tab-siege').click();
+  await page.getByTestId('tab-armory').click();
   await expect(page.getByTestId('buy-ladderBearer')).toBeDisabled();
   await expect(page.getByTestId('buy-ladderBearer')).toHaveAttribute('title', /Armory/);
   const gold0 = (await hud(page)).gold;

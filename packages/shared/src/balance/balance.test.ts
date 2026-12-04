@@ -67,10 +67,10 @@ describe('balance config (TECH_PLAN §6)', () => {
       const d = BUILDINGS[t];
       return [d.cost, d.buildSeconds, d.hp, d.footprint[0], d.income, d.limit];
     };
-    expect(row('supplyCamp')).toEqual([120, 10, 900, 4, 6, 6]);
-    expect(row('lumberCamp')).toEqual([160, 12, 700, 4, 10, 4]);
-    expect(row('treasury')).toEqual([180, 12, 1200, 4, 5, 4]);
-    expect(row('market')).toEqual([140, 10, 700, 4, 7, 3]);
+    expect(row('supplyCamp')).toEqual([360, 10, 900, 4, 6, 6]);
+    expect(row('lumberCamp')).toEqual([480, 12, 700, 4, 10, 4]);
+    expect(row('treasury')).toEqual([540, 12, 1200, 4, 5, 4]);
+    expect(row('market')).toEqual([420, 10, 700, 4, 7, 3]);
     expect(row('siegeWorkshop')).toEqual([250, 18, 1400, 6, 0, 0]);
     expect(row('greatWorkshop')).toEqual([300, 20, 1600, 6, 0, 0]);
     expect(BUILDINGS.shrine.requires).toBe('archeryRange');

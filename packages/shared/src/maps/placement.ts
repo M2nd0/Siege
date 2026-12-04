@@ -9,7 +9,8 @@ import { PLACEMENT_ZONES, STRUCTURE_STATS } from '../balance/structures';
 import { CellFlag, WALLWALK_NONE, Zone, type BuiltMap, type Rect } from './types';
 import type { Layer } from '../types';
 
-const GROUND_ZONES = Zone.FOREGATE | Zone.COURTYARD | Zone.CORE | Zone.ATT_BASE | Zone.ATT_FORWARD;
+const GROUND_ZONES =
+  Zone.FOREGATE | Zone.COURTYARD | Zone.CORE | Zone.ATT_BASE | Zone.ATT_FORWARD | Zone.FOREST;
 
 const isBuilding = (t: string): t is BuildingType => t in BUILDINGS;
 

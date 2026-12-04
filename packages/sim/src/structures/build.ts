@@ -28,7 +28,8 @@ import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { createStructure, distToRect, removeStructure } from './structures';
 
-const GROUND_ZONES = Zone.FOREGATE | Zone.COURTYARD | Zone.CORE | Zone.ATT_BASE | Zone.ATT_FORWARD;
+const GROUND_ZONES =
+  Zone.FOREGATE | Zone.COURTYARD | Zone.CORE | Zone.ATT_BASE | Zone.ATT_FORWARD | Zone.FOREST;
 const BUILT: readonly string[] = BUILT_STRUCTURE_TYPES;
 const TRAPS: readonly string[] = TRAP_TYPES;
 

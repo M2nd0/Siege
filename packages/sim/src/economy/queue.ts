@@ -12,25 +12,28 @@ import {
   type Side,
   type UnitType,
 } from '@siege/shared';
+import { secondsToTicks } from '../time';
 import { openSpotNear, spawnGroup } from '../units/guards';
 import { giveSpawnOrder } from '../units/orderQueue';
 import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
-import { isFinishedBuilding, spend } from './economy';
+import { isFinishedBuilding, refund, spend } from './economy';
 import { buildingUnlocks, canBuyUnit, nearestUnlocker, unitCost } from './tech';
 
 /**
- * Purchase queue (v1.1 §3.3). Units have no production time: with enough gold they spawn at
- * once, otherwise the order waits in its building's queue (max `queueMaxPerBuilding`). Each
- * tick the queues of a side are worked in global FIFO order: the first item is paid and spawned
- * as soon as its gold is there; gold is never reserved. `buildingId` 0 is the side's default
- * spawn (deploy zone / core).
+ * Purchase queue (v1.1 §3.3). Every unit is produced in `ECONOMY.unitProduceSeconds` (1 s). A
+ * building (or the default spawn, `buildingId` 0) is one production lane working its items in
+ * FIFO order: the head item is paid as soon as its gold and population room are there, is
+ * produced for 1 s and then spawns; gold is not reserved for waiting items. Max
+ * `queueMaxPerBuilding` items per lane (the one in production counts).
  */
 export interface QueueItem {
   seq: number;
   side: Side;
   buildingId: EntityId | 0;
   unitType: UnitType;
+  /** Tick the unit finishes; 0 while still waiting for its gold (nothing paid yet). */
+  endTick: number;
 }
 
 export interface QueueState {
@@ -138,9 +141,8 @@ function spawnOne(world: World, side: Side, type: UnitType, buildingId: EntityId
 }
 
 /**
- * Buys `count` units: each one spawns now if gold and the population limit allow, otherwise it
- * is queued at `buildingId` (if the queue has room). Ok if at least one unit was spawned or
- * queued; `ids` are the spawned units, `queued` the number queued.
+ * Buys `count` units: each is queued at `buildingId` (if the lane has room) and spawns after its
+ * production time. Ok if at least one unit was queued; `queued` is the number queued.
  */
 export function purchase(
   world: World,
@@ -152,32 +154,44 @@ export function purchase(
   if (!Number.isInteger(count) || count < 1) return reject('count');
   if (!canBuyUnit(world, side, type)) return reject('locked');
   if (buildingId !== 0 && !spawnBuildingFor(world, side, buildingId, type)) return reject('spawn');
-  const cost = unitCost(world, side, type);
-  const ids: EntityId[] = [];
   let queued = 0;
-  let fail = '';
   for (let i = 0; i < count; i++) {
-    if (world.economy[side].gold >= cost) {
-      if (!popRoom(world, side, type)) {
-        fail = side === 'ATT' ? 'pop_limit' : 'guard_limit';
-        break;
-      }
-      spend(world, side, cost);
-      ids.push(spawnOne(world, side, type, buildingId));
-      continue;
-    }
-    if (queuedAt(world, side, buildingId).length >= ECONOMY.queueMaxPerBuilding) {
-      fail = 'queue_full';
+    // Population counts the units already waiting in the queues too.
+    const waiting = world.queue.items.reduce(
+      (n, q) => n + (q.side === side ? (side === 'ATT' ? UNIT_STATS[q.unitType].pop : 1) : 0),
+      0,
+    );
+    const need = side === 'ATT' ? UNIT_STATS[type].pop : 1;
+    const cap = side === 'ATT' ? GLOBAL.maxAttackerPop : GLOBAL.maxDefenderGuards;
+    if (popOf(world, side) + waiting + need > cap) {
+      if (queued === 0) return reject(side === 'ATT' ? 'pop_limit' : 'guard_limit');
       break;
     }
-    world.queue.items.push({ seq: world.queue.nextSeq++, side, buildingId, unitType: type });
+    if (queuedAt(world, side, buildingId).length >= ECONOMY.queueMaxPerBuilding) break;
+    world.queue.items.push({
+      seq: world.queue.nextSeq++,
+      side,
+      buildingId,
+      unitType: type,
+      endTick: 0,
+    });
     queued++;
   }
-  if (ids.length === 0 && queued === 0) return reject(fail || 'gold');
-  return { ok: true, ids, queued };
+  if (queued === 0) return reject('queue_full');
+  return { ok: true, ids: [], queued };
 }
 
-/** `cancelQueued{buildingId, unitType?}`: removes the newest matching item (nothing was paid). */
+/**
+ * Spawns a unit at once, paying now (no production time). Only for wave templates, which top up
+ * missing units while sending (DECISIONS, 1 s production); null if gold or population is short.
+ */
+export function buyInstant(world: World, side: Side, type: UnitType): EntityId | null {
+  if (!canBuyUnit(world, side, type) || !popRoom(world, side, type)) return null;
+  if (!spend(world, side, unitCost(world, side, type))) return null;
+  return spawnOne(world, side, type, 0);
+}
+
+/** `cancelQueued{buildingId, unitType?}`: removes the newest matching item (refunds it if already paid). */
 export function cancelQueued(
   world: World,
   side: Side,
@@ -190,33 +204,41 @@ export function cancelQueued(
     if (q.side !== side || q.buildingId !== buildingId) continue;
     if (unitType !== undefined && q.unitType !== unitType) continue;
     items.splice(i, 1);
+    if (q.endTick > 0) refund(world, side, unitCost(world, side, q.unitType));
     return { ok: true };
   }
   return reject('not_found');
 }
 
-/** Pays and spawns queued units in FIFO order per side while gold allows (every tick). */
+/** Works every production lane: pays the head item, finishes it after its production time. */
 export function processQueues(world: World): void {
   const q = world.queue;
   if (q.items.length === 0) return;
-  // Items of buildings that are gone (or no longer finished production) are dropped.
-  // Items whose type got locked again (unlocking building destroyed) are dropped too (v1.1 §4).
-  q.items = q.items.filter(
-    (it) =>
+  // Items of buildings that are gone (or no longer finished production) are dropped, and items
+  // whose type got locked again (unlocking building destroyed) too (v1.1 §4); paid ones are refunded.
+  q.items = q.items.filter((it) => {
+    const keep =
       (it.buildingId === 0 || spawnBuilding(world, it.side, it.buildingId)) &&
-      canBuyUnit(world, it.side, it.unitType),
-  );
-  for (const side of ['ATT', 'DEF'] as const) {
-    for (;;) {
-      const idx = q.items.findIndex((it) => it.side === side);
-      if (idx < 0) break;
-      const it = q.items[idx]!;
-      const cost = unitCost(world, side, it.unitType);
-      if (world.economy[side].gold < cost || !popRoom(world, side, it.unitType)) break;
-      spend(world, side, cost);
-      q.items.splice(idx, 1);
-      const id = spawnOne(world, side, it.unitType, it.buildingId);
-      world.events.push({ t: 'queue_spawn', side, id, unitType: it.unitType });
+      canBuyUnit(world, it.side, it.unitType);
+    if (!keep && it.endTick > 0) refund(world, it.side, unitCost(world, it.side, it.unitType));
+    return keep;
+  });
+  const ticks = Math.max(1, secondsToTicks(ECONOMY.unitProduceSeconds));
+  const seen = new Set<string>();
+  for (const it of [...q.items]) {
+    const lane = `${it.side}:${it.buildingId}`;
+    if (seen.has(lane)) continue; // only the head of a lane is worked
+    seen.add(lane);
+    if (it.endTick === 0) {
+      const cost = unitCost(world, it.side, it.unitType);
+      if (world.economy[it.side].gold < cost || !popRoom(world, it.side, it.unitType)) continue;
+      spend(world, it.side, cost);
+      it.endTick = world.tick + ticks;
+    }
+    if (world.tick >= it.endTick) {
+      q.items.splice(q.items.indexOf(it), 1);
+      const id = spawnOne(world, it.side, it.unitType, it.buildingId);
+      world.events.push({ t: 'queue_spawn', side: it.side, id, unitType: it.unitType });
     }
   }
 }

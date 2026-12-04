@@ -7,7 +7,7 @@ import { buyUnits, sendWave } from '../waves/waves';
 import { stateHash } from '../world/hash';
 import type { World } from '../world/world';
 import { secondsToTicks } from '../time';
-import { newWorld, run } from './helpers';
+import { finishQueues, newWorld, run } from './helpers';
 
 /** A busy scripted round touching every P2 system. Returns the final hash and ms per tick. */
 function scriptedBattle(seed: number): { hash: number; msPerTick: number; w: World } {
@@ -32,12 +32,14 @@ function scriptedBattle(seed: number): { hash: number; msPerTick: number; w: Wor
     if (!r.ok) throw new Error(`${t}: ${r.reason}`);
   }
   buyGuards(w, 'footman', 6);
+  finishQueues(w);
   buyGuards(w, 'crossbowman', 4);
   buyGuards(w, 'priest', 1);
+  finishQueues(w);
   const ids = (type: string, n: number) => {
     const r = buyUnits(w, type, n);
     if (!r.ok) throw new Error(r.reason);
-    return r.ids!;
+    return finishQueues(w);
   };
   const r1 = [
     ...ids('swordsman', 10),

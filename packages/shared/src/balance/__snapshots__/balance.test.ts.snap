@@ -893,6 +893,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "ATT": "number",
       "DEF": "number",
     },
+    "unitProduceSeconds": "number",
     "wallRepairCostMult": "number",
   },
   "FOG": {
@@ -1178,6 +1179,7 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "fieldIdleTicks": "number",
     "followGap": "number",
     "freeSpotRadius": "number",
+    "ghostTicks": "number",
     "lanePush": "number",
     "lookaheadCells": "number",
     "losStep": "number",

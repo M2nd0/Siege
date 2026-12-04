@@ -13,7 +13,8 @@ import { spawnUnit } from '../units/spawn';
 import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { secondsToTicks, TICK_DT } from '../time';
-import { newWorld, run } from './helpers';
+import { finishQueues, newWorld, run } from './helpers';
+import type { EntityId } from '@siege/shared';
 
 function rich(): World {
   const w = newWorld(21);
@@ -22,9 +23,15 @@ function rich(): World {
 }
 
 const idsOf = (w: World, n: number, type: UnitEntity['type'] = 'swordsman') => {
-  const r = buyUnits(w, type, n);
-  if (!r.ok) throw new Error(r.reason);
-  return r.ids!;
+  const out: EntityId[] = [];
+  for (let left = n; left > 0;) {
+    const k = Math.min(10, left);
+    const r = buyUnits(w, type, k);
+    if (!r.ok) throw new Error(r.reason);
+    out.push(...finishQueues(w));
+    left -= k;
+  }
+  return out;
 };
 
 describe('waves (TECH_PLAN §5.7)', () => {

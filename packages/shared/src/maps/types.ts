@@ -43,7 +43,7 @@ export interface MapDef {
   cellarExit: Vec2;
   stairs: readonly Vec2[];
   deployZone: Rect;
-  /** Attacker camp (v1.1 §5.1): ground cells in `rect` farther than `routeClearance` m from
+  /** Attacker camp (v1.1 §5.1): ground cells in `rect` farther than `routeClearance` m (0 = no clearance) from
    *  every route polyline and outside the hill radius. Trees are removed there. */
   attBase: { rect: Rect; routeClearance: number };
   /** Attacker forward zone (v1.1 §5.2): forest cells in `rect`, plus hill cells whose height
@@ -102,6 +102,8 @@ export const Zone = {
   ATT_BASE: 16,
   /** Attacker forward zone (v1.1 §5.2): forest east of the castle and the low hill slopes. */
   ATT_FORWARD: 32,
+  /** Any free forest ground cell on the map (Lumber Camp may stand anywhere in the forest). */
+  FOREST: 64,
 } as const;
 
 export interface StairDef {

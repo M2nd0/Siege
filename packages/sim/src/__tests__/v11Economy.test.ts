@@ -17,12 +17,11 @@ import { incomeOf } from '../economy/economy';
 import { cancelQueued, processQueues, queuedAt, queuedCount } from '../economy/queue';
 import { createMatch } from '../match/match';
 import { checkPlacement, placeStructure, sellStructure } from '../structures/build';
-import { buyGuards } from '../units/guards';
 import { buyUnits } from '../waves/waves';
 import { secondsToTicks } from '../time';
 import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
-import { mapStructure, newWorld, run } from './helpers';
+import { finishQueues, mapStructure, newWorld, run } from './helpers';
 
 const ZONES = {
   ATT_BASE: Zone.ATT_BASE,
@@ -74,12 +73,12 @@ function place(w: World, type: BuildingType, side: Side): StructureEntity {
 }
 
 describe('C1-3 attacker zones and building placement (v1.1 §3.2, §4, §5)', () => {
-  it('base zone is cleared of trees, avoids routes and the hill; forward zone is forest/slopes', () => {
+  it('base zone is cleared of trees and avoids the hill; forward zone is forest/slopes', () => {
     const w = newWorld();
     const N = w.map.size;
     const at = (x: number, z: number) => w.map.zones[z * N + x]!;
     expect(at(244, 100) & Zone.ATT_BASE).not.toBe(0);
-    expect(at(220, 128) & Zone.ATT_BASE).toBe(0); // R1 corridor
+    expect(at(220, 128) & Zone.ATT_BASE).not.toBe(0); // route corridors are buildable (no clearance)
     expect(at(200, 128) & Zone.ATT_BASE).toBe(0); // west of the base zone
     expect(at(186, 180) & Zone.ATT_FORWARD).not.toBe(0); // forest east of the castle
     expect(at(200, 72) & Zone.ATT_FORWARD).toBe(0); // hill top (10 m)
@@ -286,16 +285,35 @@ describe('C1-5 economy buildings, limits, bounties, start values (v1.1 §3)', ()
 describe('C1-6 purchase queue (v1.1 §3.3)', () => {
   const sword = UNIT_STATS.swordsman.cost;
 
-  it('with enough gold the unit spawns at once', () => {
+  it('a unit is paid when production starts and spawns after 1 s', () => {
     const w = newWorld();
     w.economy.ATT.gold = sword;
     const r = buyUnits(w, 'swordsman', 1);
-    expect(r).toMatchObject({ ok: true, queued: 0 });
-    expect((r as { ids: EntityId[] }).ids.length).toBe(1);
+    expect(r).toMatchObject({ ok: true, queued: 1, ids: [] });
+    processQueues(w);
     expect(w.economy.ATT.gold).toBe(0);
+    expect(queuedCount(w, 'ATT')).toBe(1);
+    const ticks = secondsToTicks(ECONOMY.unitProduceSeconds);
+    const start = w.tick;
+    w.tick = start + ticks - 1;
+    processQueues(w);
+    expect(queuedCount(w, 'ATT')).toBe(1);
+    w.tick = start + ticks;
+    processQueues(w);
+    expect(queuedCount(w, 'ATT')).toBe(0);
+    expect(finishQueues(w)).toEqual([]);
   });
 
-  it('without gold the order is queued and spawns in FIFO order when gold arrives', () => {
+  it('units of one building are made one at a time, 1 s each', () => {
+    const w = newWorld();
+    w.economy.ATT.gold = 100000;
+    expect(buyUnits(w, 'swordsman', 3)).toMatchObject({ ok: true, queued: 3 });
+    const start = w.tick;
+    finishQueues(w);
+    expect(w.tick - start).toBe(3 * (secondsToTicks(ECONOMY.unitProduceSeconds) + 1));
+  });
+
+  it('without gold the order waits and is made in FIFO order when gold arrives', () => {
     const w = newWorld();
     w.economy.ATT.gold = 0;
     expect(buyUnits(w, 'swordsman', 2)).toMatchObject({ ok: true, ids: [], queued: 2 });
@@ -303,29 +321,25 @@ describe('C1-6 purchase queue (v1.1 §3.3)', () => {
     expect(queuedCount(w, 'ATT')).toBe(3);
     w.economy.ATT.gold = sword;
     processQueues(w);
-    expect(queuedAt(w, 'ATT', 0).map((q) => q.unitType)).toEqual(['swordsman', 'archer']);
+    expect(queuedAt(w, 'ATT', 0).map((q) => q.unitType)).toEqual([
+      'swordsman',
+      'swordsman',
+      'archer',
+    ]);
     expect(w.economy.ATT.gold).toBe(0);
-    // Gold is not reserved: spending it elsewhere just delays the queue.
-    w.economy.ATT.gold = UNIT_STATS.archer.cost;
-    expect(buyUnits(w, 'archer', 1)).toMatchObject({ ok: true, queued: 0 });
-    expect(queuedCount(w, 'ATT')).toBe(2);
+    expect(queuedAt(w, 'ATT', 0)[0]!.endTick).toBeGreaterThan(0);
+    w.economy.ATT.gold = 100000;
+    expect(finishQueues(w).length).toBe(3);
   });
 
-  it('the first item blocks the ones behind it (global FIFO per side)', () => {
+  it('cancelling a unit already in production refunds it', () => {
     const w = newWorld();
-    w.economy.DEF.gold = 0;
-    buyGuards(w, 'crossbowman', 1);
-    buyGuards(w, 'footman', 1);
-    w.economy.DEF.gold = UNIT_STATS.footman.cost;
-    expect(UNIT_STATS.footman.cost).toBeLessThan(UNIT_STATS.crossbowman.cost);
+    w.economy.ATT.gold = sword;
+    buyUnits(w, 'swordsman', 1);
     processQueues(w);
-    expect(queuedCount(w, 'DEF')).toBe(2);
-    w.economy.DEF.gold = UNIT_STATS.crossbowman.cost + UNIT_STATS.footman.cost;
-    const ev = run(w, 1);
-    expect(queuedCount(w, 'DEF')).toBe(0);
-    expect(
-      ev.filter((e) => e.t === 'queue_spawn').map((e) => (e as { unitType: string }).unitType),
-    ).toEqual(['crossbowman', 'footman']);
+    expect(w.economy.ATT.gold).toBe(0);
+    expect(cancelQueued(w, 'ATT', 0, 'swordsman')).toEqual({ ok: true });
+    expect(w.economy.ATT.gold).toBe(sword);
   });
 
   it('max 10 per building; cancel is free', () => {
@@ -360,8 +374,8 @@ describe('C1-6 purchase queue (v1.1 §3.3)', () => {
     w.phase = 'PREP';
     w.economy.ATT.gold = 1000;
     const armory = place(w, 'armory', 'ATT');
-    const r = buyUnits(w, 'swordsman', 1, armory.id);
-    const u = w.entities.get((r as { ids: EntityId[] }).ids[0]!)!;
+    buyUnits(w, 'swordsman', 1, armory.id);
+    const u = w.entities.get(finishQueues(w)[0]!)!;
     expect(Math.hypot(u.pos.x - armory.pos.x, u.pos.z - armory.pos.z)).toBeLessThan(8);
   });
 

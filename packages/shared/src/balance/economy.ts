@@ -25,6 +25,8 @@ export const ECONOMY = {
   econDiminish: 0.85,
   /** Purchase queue: max queued units per production building / spawn point (v1.1 §3.3). */
   queueMaxPerBuilding: 10,
+  /** Production time of every unit (s), one at a time per building. */
+  unitProduceSeconds: 1,
   /** A building placed in BATTLE starts at this HP fraction and grows to 100 % (v1.1 §3.4). */
   constructionStartHpFrac: 0.25,
   /** Selling a building in BATTLE / OVERTIME refunds this fraction (v1.1 §3.4)… */
