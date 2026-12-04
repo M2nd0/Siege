@@ -15,13 +15,16 @@ import { iconOf } from './Icon';
 import { BuildTab } from './BuildTab';
 import { QueueStrip } from './QueueStrip';
 import { lockReason } from '../game/tech';
-import { nameOf } from './names';
+import { nameOf, structureTooltip, unitTooltip } from './names';
+import { QueueRing, newestOf, queueOf } from './QueueRing';
+import { useTip } from './Tip';
 
 const TRAPS: readonly string[] = TRAP_TYPES;
 
 /** Defender build panel (TECH_PLAN §11.4, P7-2): structures, guards, reinforcements. */
 export function DefPanel() {
   const g = useGame();
+  const tip = useTip();
   const [tab, setTab] = useState<DefTab>('Towers');
   const c = g.commander;
   const h = g.state.hud;
@@ -51,7 +54,7 @@ export function DefPanel() {
                   data-testid={`build-${t}`}
                   active={mode.k === 'build' && mode.type === t && mode.moveId === null}
                   disabled={blocked}
-                  title={lock ?? `${nameOf(t)} — ${cost} g`}
+                  {...tip.bind(nameOf(t), lock ? [lock] : structureTooltip(t))}
                   onClick={() => c.startBuild(t)}
                   className={`${lock ? 'locked ' : ''}${h.gold < cost ? 'poor' : ''}`}
                 >
@@ -93,9 +96,23 @@ export function DefPanel() {
                   data-testid={`guard-${t}`}
                   disabled={!playing || !!lock}
                   className={lock ? 'locked' : undefined}
-                  title={lock ?? `Shift: ×${UI.shiftBuyCount}; without gold it is queued`}
+                  {...tip.bind(
+                    nameOf(t),
+                    lock
+                      ? [lock]
+                      : [
+                          ...unitTooltip(t),
+                          `LMB queue (Shift ×${UI.shiftBuyCount}) · RMB remove one`,
+                        ],
+                  )}
                   onClick={(e) => c.buyGuard(t, e.shiftKey ? UI.shiftBuyCount : 1)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    const q = newestOf(h.queue, t);
+                    if (q) c.cancelQueued(q.buildingId as EntityId | 0, t);
+                  }}
                 >
+                  <QueueRing {...queueOf(h.queue, t)} />
                   {nameOf(t)}
                   <small>{UNIT_STATS[t].cost} g</small>
                 </Btn>
@@ -112,6 +129,7 @@ export function DefPanel() {
           <QueueStrip />
         </div>
       )}
+      {tip.node}
       {mode.k === 'build' && (
         <div className="hud-hint" data-testid="build-hint">
           {mode.moveId !== null ? 'Moving' : 'Placing'} {nameOf(mode.type)} — R rotate, Shift+LMB

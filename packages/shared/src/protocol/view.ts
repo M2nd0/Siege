@@ -97,6 +97,8 @@ export interface QueueItemView {
   /** Production building / reinforcement gate, 0 = default spawn. */
   buildingId: EntityId | 0;
   unitType: UnitType;
+  /** Production progress 0..1 (0 until the head item is paid). */
+  progress: number;
 }
 
 export interface BannerView {

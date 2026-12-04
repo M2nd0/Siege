@@ -22,7 +22,7 @@ import {
 } from '@siege/shared';
 import { loadoutOf } from '../abilities/abilities';
 import { incomeOf, spend, spentFraction, spentQuarter } from '../economy/economy';
-import { processQueues } from '../economy/queue';
+import { processQueues, produceProgress } from '../economy/queue';
 import { updateVisibility } from '../fog/visibility';
 import { visibleEntitiesFor } from '../fog/view';
 import { secondsToTicks, TICK_DT } from '../time';
@@ -335,7 +335,11 @@ export class Match {
         : 0,
       queue: w.queue.items
         .filter((q) => q.side === side)
-        .map((q) => ({ buildingId: q.buildingId, unitType: q.unitType })),
+        .map((q) => ({
+          buildingId: q.buildingId,
+          unitType: q.unitType,
+          progress: produceProgress(w, q),
+        })),
       tech: finishedBuildingTypes(w, side),
     };
   }

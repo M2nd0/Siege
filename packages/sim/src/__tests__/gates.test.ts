@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { useLegacyBuildTimes } from './legacyBuild';
 import { ECONOMY, type EntityId } from '@siege/shared';
 import { applyDamage } from '../combat/damage';
 import { placeStructure } from '../structures/build';
@@ -23,6 +24,8 @@ function world(): World {
   w.economy.DEF.gold = 10_000;
   return w;
 }
+
+useLegacyBuildTimes();
 
 describe('C2-4 gate and wall rules (v1.1 §6)', () => {
   it('gate HP: main 8000, inner 5000, built gate 2500', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { useLegacyBuildTimes } from './legacyBuild';
 import {
   BUILDINGS,
   ECONOMY,
@@ -45,6 +46,8 @@ const ofType = (w: World, type: string): StructureEntity[] =>
   [...w.entities.values()].filter(
     (e): e is StructureEntity => e.kind === 'Structure' && e.alive && e.type === type,
   );
+
+useLegacyBuildTimes();
 
 describe('C2-1 start buildings and tech requirements (v1.1 §4)', () => {
   it('War Camp and Guardhouse are placed each round at their cells', () => {
@@ -217,9 +220,9 @@ describe('C2-5 player view and snapshot carry queue, tech and construction', () 
     run(w, 20);
     const v = m.viewFor(0);
     expect(v.tech).toEqual(['warCamp']);
-    expect(v.queue).toEqual([
-      { buildingId: 0, unitType: 'swordsman' },
-      { buildingId: 0, unitType: 'swordsman' },
+    expect(v.queue.map((q) => [q.buildingId, q.unitType])).toEqual([
+      [0, 'swordsman'],
+      [0, 'swordsman'],
     ]);
     const sv = v.entities.find((e) => e.id === site.id)!;
     expect(sv.build).toBeGreaterThan(0);

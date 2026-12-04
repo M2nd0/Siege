@@ -46,7 +46,7 @@ export interface HudInfo {
   gold: number;
   income: number;
   /** Own purchase queue, FIFO (v1.1 §3.3). */
-  queue: { buildingId: number; unitType: UnitType }[];
+  queue: { buildingId: number; unitType: UnitType; progress: number }[];
   /** Own finished building types (tech state, v1.1 §4). */
   tech: BuildingType[];
   /** Own spent fraction 0..1. */

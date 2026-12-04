@@ -91,10 +91,10 @@ const prod = (
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   // ---- economy (§3.2) ----
-  supplyCamp: econ('ATT', 360, 10, 900, 6, 6, ATT_BASE),
-  lumberCamp: econ('ATT', 480, 12, 700, 10, 4, Zone.ATT_FORWARD | Zone.FOREST),
-  treasury: econ('DEF', 540, 12, 1200, 5, 4, Zone.COURTYARD),
-  market: econ('DEF', 420, 10, 700, 7, 3, Zone.FOREGATE),
+  supplyCamp: econ('ATT', 360, 0, 900, 6, 6, ATT_BASE),
+  lumberCamp: econ('ATT', 480, 0, 700, 10, 4, Zone.ATT_FORWARD | Zone.FOREST),
+  treasury: econ('DEF', 540, 0, 1200, 5, 4, Zone.COURTYARD),
+  market: econ('DEF', 420, 0, 700, 7, 3, Zone.FOREGATE),
   // ---- attacker production (§4.1) ----
   warCamp: {
     ...prod('ATT', 0, 0, 5000, 6, null, ['swordsman']),
@@ -102,29 +102,29 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     startCell: { x: 237, z: 125 },
     destructible: false,
   },
-  armory: prod('ATT', 150, 12, 1000, 4, null, ['shieldbearer', 'ladderBearer']),
-  archeryRange: prod('ATT', 160, 12, 900, 4, null, ['archer', 'sniper']),
-  siegeWorkshop: prod('ATT', 250, 18, 1400, 6, 'armory', ['ram', 'catapult']),
-  greatWorkshop: prod('ATT', 300, 20, 1600, 6, 'siegeWorkshop', ['siegeTower']),
-  sappersLodge: prod('ATT', 200, 15, 900, 4, 'armory', ['sapper']),
-  shrine: prod('ATT', 250, 15, 1000, 4, 'archeryRange', ['fireRain', 'freezeWall', 'summonTroll']),
+  armory: prod('ATT', 150, 0, 1000, 4, null, ['shieldbearer', 'ladderBearer']),
+  archeryRange: prod('ATT', 160, 0, 900, 4, null, ['archer', 'sniper']),
+  siegeWorkshop: prod('ATT', 250, 0, 1400, 6, 'armory', ['ram', 'catapult']),
+  greatWorkshop: prod('ATT', 300, 0, 1600, 6, 'siegeWorkshop', ['siegeTower']),
+  sappersLodge: prod('ATT', 200, 0, 900, 4, 'armory', ['sapper']),
+  shrine: prod('ATT', 250, 0, 1000, 4, 'archeryRange', ['fireRain', 'freezeWall', 'summonTroll']),
   // ---- defender production (§4.2) ----
   guardhouse: {
     ...prod('DEF', 0, 0, 2000, 4, null, ['footman', 'arrowTower', 'spikes', 'woodWall']),
     start: true,
     startCell: { x: 103, z: 119 },
   },
-  barracks: prod('DEF', 160, 12, 1200, 4, null, ['crossbowman', 'reinforcementGate']),
-  chapel: prod('DEF', 150, 12, 900, 4, 'barracks', ['priest']),
-  forge: prod('DEF', 200, 15, 1400, 4, null, [
+  barracks: prod('DEF', 160, 0, 1200, 4, null, ['crossbowman', 'reinforcementGate']),
+  chapel: prod('DEF', 150, 0, 900, 4, 'barracks', ['priest']),
+  forge: prod('DEF', 200, 0, 1400, 4, null, [
     'stoneWall',
     'ballista',
     'gate',
     'reinforce',
     'burningOil',
   ]),
-  mageTower: prod('DEF', 220, 15, 1000, 4, 'forge', ['magicTower', 'iceRune']),
-  listeningStation: prod('DEF', 120, 10, 800, 4, null, ['listeningPost', 'trapdoor']),
+  mageTower: prod('DEF', 220, 0, 1000, 4, 'forge', ['magicTower', 'iceRune']),
+  listeningStation: prod('DEF', 120, 0, 800, 4, null, ['listeningPost', 'trapdoor']),
 };
 
 /** Attacker camp protection (v1.1 §5.3). */

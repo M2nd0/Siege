@@ -1,6 +1,5 @@
 import {
   BOT,
-  ECONOMY,
   HERO,
   UNIT_STATS,
   createRng,
@@ -34,6 +33,9 @@ function fmix(h: number): number {
 function mixSeed(seed: number, player: PlayerIdx): number {
   return fmix(fmix(seed >>> 0) ^ Math.imul(player + 1, 0x9e3779b9)) | 0;
 }
+
+/** The queue is unbounded for players; bots stop buying when this many units wait. */
+const BOT_MAX_QUEUE = 10;
 
 export interface BotOutput {
   commands: Command[];
@@ -133,11 +135,11 @@ export class BotPlayer implements BotController {
     if (nowTick < this.backoffUntil || this.budgetLeft(nowTick) <= 0) return out;
     const brain = view.side === 'ATT' ? this.att : this.def;
     let cmd = this.hero.modeCommand(ctx) ?? brain.next(ctx) ?? this.heroOrder(ctx);
-    // Production is 1 s per unit: a bot that buys faster than that would only hit `queue_full`.
+    // Production is 1 s per unit: a bot that buys faster than that only piles up a long queue.
     if (
       cmd &&
       (cmd.t === 'buyUnits' || cmd.t === 'buyGuard') &&
-      view.queue.length + cmd.count > ECONOMY.queueMaxPerBuilding
+      view.queue.length + cmd.count > BOT_MAX_QUEUE
     )
       cmd = null;
     if (cmd) {

@@ -600,3 +600,10 @@ Presentation only, no gameplay or balance change.
 - Camera: wheel zoom eases toward a goal height (rate 14/s); keyboard and edge pan accelerate and decelerate (rate 12/s). Drag pan and drag rotation stay 1:1.
 - Fog of war: texels fade towards the new grid (about 0.35 s); the first grid of a round is shown at once.
 - `prefers-reduced-motion` disables animations and transitions.
+
+## Instant buildings, unbounded queues, queue ring, tooltips (2026-12-04)
+
+- **Buildings are instant:** every `buildSeconds` is 0 (no construction sites in play; the site code stays). Tests of it use `legacyBuild.ts` to restore the old times per file.
+- **Queues are unbounded:** `ECONOMY.queueMaxPerBuilding` removed; only the population cap limits buying. The bot keeps its own cap (`BOT_MAX_QUEUE` = 10 waiting units) so it does not flood a lane.
+- **Queue ring:** `QueueItemView.progress` (0..1, 0 until paid) in the view; protocol v7, snapshot v7. Unit and guard tiles show a round badge with the queued count; its ember ring drains while the head unit is produced. Several buildings producing the same type are summed (ring shows the furthest). RMB on a tile removes the newest queued unit of that type (the QueueStrip right-click stays).
+- **Tooltips:** `useTip` (300 ms, above the tile, UI_STYLE oak) on every structure, building, unit, guard and ability tile: cost, what it does, stats.

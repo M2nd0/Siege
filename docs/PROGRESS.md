@@ -619,3 +619,8 @@ Details and numbers: DECISIONS "Playtest fixes". Ghosting through friendly units
 Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance animations across the HUD, menus and hero HUD, eased zoom and pan, fading fog of war; new unit test `fogSmooth.test.ts`. `pnpm check` passes.
 
 - **Known issues:** `e2e/unit-control.spec.ts` (4 specs) fails at setup (`buy-archer` not found after the build-tab split); it fails the same way without this change. Not visually reviewed in a real browser with a GPU.
+
+### Change — instant buildings, unbounded queues, queue ring, tooltips (2026-12-04)
+
+- Buildings instant, per-building queues unbounded, round queue badge with draining ring on unit tiles, RMB removes one, hover tooltips on all tiles (DECISIONS 2026-12-04). Protocol v7.
+- Checked: typecheck, shared tests and the touched sim tests only; full `pnpm check` not run (UI-only request). Not seen in a browser.

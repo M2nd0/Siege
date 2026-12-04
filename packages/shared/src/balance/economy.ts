@@ -23,8 +23,6 @@ export const ECONOMY = {
   attBuildingBounty: 40,
   /** The k-th economy building of a type yields `income × econDiminish^(k−1)` (v1.1 §3.2). */
   econDiminish: 0.85,
-  /** Purchase queue: max queued units per production building / spawn point (v1.1 §3.3). */
-  queueMaxPerBuilding: 10,
   /** Production time of every unit (s), one at a time per building. */
   unitProduceSeconds: 1,
   /** A building placed in BATTLE starts at this HP fraction and grows to 100 % (v1.1 §3.4). */

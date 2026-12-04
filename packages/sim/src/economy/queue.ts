@@ -24,8 +24,7 @@ import { buildingUnlocks, canBuyUnit, nearestUnlocker, unitCost } from './tech';
  * Purchase queue (v1.1 §3.3). Every unit is produced in `ECONOMY.unitProduceSeconds` (1 s). A
  * building (or the default spawn, `buildingId` 0) is one production lane working its items in
  * FIFO order: the head item is paid as soon as its gold and population room are there, is
- * produced for 1 s and then spawns; gold is not reserved for waiting items. Max
- * `queueMaxPerBuilding` items per lane (the one in production counts).
+ * produced for 1 s and then spawns; gold is not reserved for waiting items. Lanes are unbounded.
  */
 export interface QueueItem {
   seq: number;
@@ -49,6 +48,13 @@ export const queuedAt = (world: World, side: Side, buildingId: EntityId | 0): Qu
 
 export const queuedCount = (world: World, side: Side): number =>
   world.queue.items.reduce((n, q) => n + (q.side === side ? 1 : 0), 0);
+
+/** Production progress 0..1 of a queue item (0 until it is paid). */
+export const produceProgress = (world: World, q: QueueItem): number => {
+  if (q.endTick === 0) return 0;
+  const total = Math.max(1, secondsToTicks(ECONOMY.unitProduceSeconds));
+  return Math.min(1, Math.max(0, 1 - (q.endTick - world.tick) / total));
+};
 
 /** Clears the queue of a destroyed or sold building. */
 export function clearQueueOf(world: World, buildingId: EntityId): void {
@@ -167,7 +173,6 @@ export function purchase(
       if (queued === 0) return reject(side === 'ATT' ? 'pop_limit' : 'guard_limit');
       break;
     }
-    if (queuedAt(world, side, buildingId).length >= ECONOMY.queueMaxPerBuilding) break;
     world.queue.items.push({
       seq: world.queue.nextSeq++,
       side,
@@ -177,7 +182,6 @@ export function purchase(
     });
     queued++;
   }
-  if (queued === 0) return reject('queue_full');
   return { ok: true, ids: [], queued };
 }
 

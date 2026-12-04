@@ -1,5 +1,17 @@
 /** Display names and tooltips (presentation only; numbers come from the balance config). */
-import { HERO, HERO_ABILITIES, HERO_CLASS_STATS, type HeroClass } from '@siege/shared';
+import {
+  BUILDINGS,
+  ECONOMY,
+  HERO,
+  HERO_ABILITIES,
+  HERO_CLASS_STATS,
+  STRUCTURE_STATS,
+  UNIT_STATS,
+  type BuildingType,
+  type BuiltStructureType,
+  type HeroClass,
+  type UnitType,
+} from '@siege/shared';
 
 const OVERRIDES: Record<string, string> = {
   map_wall: 'Wall segment',
@@ -62,4 +74,85 @@ export function heroTooltip(c: HeroClass): string[] {
       ];
     }
   }
+}
+
+/** What a defender structure does (presentation only; numbers come from the balance config). */
+const STRUCTURE_INFO: Record<BuiltStructureType, string> = {
+  arrowTower: 'Fires arrows at attackers in range. Cheap and fast, best against infantry.',
+  ballista: 'Heavy bolts with long range. Strong against siege machines and towers.',
+  magicTower: 'Magic bolts that hit several attackers at once and slow them.',
+  listeningPost: 'Detects enemy sappers digging a tunnel nearby.',
+  spikes: 'Hidden trap. Damages attackers that walk over it.',
+  burningOil: 'Trap that sets the ground ablaze under attackers, then reloads.',
+  iceRune: 'Trap that freezes and slows attackers around it.',
+  trapdoor: 'Hidden trap. Drops attackers that step on it; has limited charges.',
+  woodWall: 'Cheap wall that blocks the way. Can be upgraded to stone.',
+  stoneWall: 'Sturdy stone wall. Hard for rams and catapults to break.',
+  gate: 'Gate your own units pass through. Attackers must break it.',
+  reinforcementGate: 'Spawn point for guards and reinforcements inside the castle.',
+};
+
+const UNIT_INFO: Record<UnitType, string> = {
+  swordsman: 'Basic melee infantry.',
+  shieldbearer: 'Armoured front-liner that soaks up arrows.',
+  archer: 'Ranged infantry.',
+  ladderBearer: 'Carries a ladder to an outer wall so units can climb it.',
+  ram: 'Siege machine that smashes gates and walls.',
+  catapult: 'Siege machine that lobs stones at structures from afar.',
+  siegeTower: 'Moves a squad over the wall.',
+  sapper: 'Digs a tunnel under the wall.',
+  sniper: 'Long-range marksman.',
+  troll: 'Boss unit.',
+  footman: 'Defender melee guard.',
+  crossbowman: 'Defender ranged guard. Shoots further from the wall.',
+  priest: 'Heals nearby defenders.',
+};
+
+const secs = (n: number): string => `${Math.round(n * 10) / 10} s`;
+
+/** Tooltip lines of a defender structure: cost first, then what it does. */
+export function structureTooltip(t: BuiltStructureType): string[] {
+  const st = STRUCTURE_STATS[t];
+  const lines = [`${st.cost} gold · HP ${st.hp}`, STRUCTURE_INFO[t]];
+  if (st.damage > 0 && st.interval > 0) {
+    lines.push(`Damage ${st.damage} every ${secs(st.interval)} · range ${st.range} m`);
+  }
+  if (st.trap) {
+    const tr = st.trap;
+    const bits = [
+      tr.damage > 0 ? `damage ${tr.damage}` : '',
+      tr.areaDps > 0 ? `burn ${tr.areaDps}/s for ${secs(tr.areaSeconds)}` : '',
+    ];
+    lines.push(
+      [...bits.filter(Boolean), tr.charges > 0 ? `${tr.charges} charges` : 'unlimited uses'].join(
+        ' · ',
+      ),
+    );
+  }
+  return lines;
+}
+
+/** Tooltip lines of a unit tile: cost, training time, stats. */
+export function unitTooltip(t: UnitType): string[] {
+  const st = UNIT_STATS[t];
+  const lines = [`${st.cost} gold · produced in ${secs(ECONOMY.unitProduceSeconds)}`, UNIT_INFO[t]];
+  const dmg = st.damage > 0 ? ` · damage ${st.damage} every ${secs(st.interval)}` : '';
+  lines.push(`HP ${st.hp}${dmg} · range ${st.range} m · speed ${st.speed}`);
+  return lines;
+}
+
+/** Tooltip lines of an economy / production building (Build tab). */
+export function buildingTooltip(t: BuildingType): string[] {
+  const d = BUILDINGS[t];
+  const lines = [`${d.cost} gold · HP ${d.hp}`];
+  if (d.role === 'economy') {
+    lines.push(`Earns ${d.income} gold per second (each further one earns less).`);
+  } else {
+    lines.push(`Unlocks: ${d.unlocks.map((u) => nameOf(u)).join(', ')}.`);
+    lines.push('Units bought from it are produced here, each in its own queue.');
+  }
+  if (d.requires) lines.push(`Requires ${nameOf(d.requires)}.`);
+  if (d.limit > 0) lines.push(`Limit ${d.limit}.`);
+  lines.push('Built instantly.');
+  return lines;
 }

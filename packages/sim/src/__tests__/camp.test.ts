@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { useLegacyBuildTimes } from './legacyBuild';
 import { CAMP, UNIT_STATS } from '@siege/shared';
 import { finalDamage } from '../combat/damage';
 import { filterEventsFor } from '../match/eventFilter';
@@ -31,6 +32,8 @@ const src = (side: 'ATT' | 'DEF') => ({
   x: 0,
   z: 0,
 });
+
+useLegacyBuildTimes();
 
 describe('C2-3 camp protection (v1.1 §5.3)', () => {
   it('base-zone ATT buildings take ×0.4 damage from DEF; forward-zone buildings full damage', () => {

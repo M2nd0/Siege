@@ -1,10 +1,10 @@
 import {
   ABILITIES,
   ATT_UNIT_TYPES,
-  ECONOMY,
   UI,
   UNIT_STATS,
   type AttUnitType,
+  type EntityId,
 } from '@siege/shared';
 import { useState } from 'react';
 import { ATT_TABS, ATT_UNIT_TAB, CmdTabs, type AttTab } from './CmdTabs';
@@ -14,11 +14,14 @@ import { iconOf } from './Icon';
 import { BuildTab } from './BuildTab';
 import { QueueStrip } from './QueueStrip';
 import { isLocked, lockReason } from '../game/tech';
-import { nameOf } from './names';
+import { nameOf, unitTooltip } from './names';
+import { QueueRing, newestOf, queueOf } from './QueueRing';
+import { useTip } from './Tip';
 
 /** Attacker panel (TECH_PLAN §11.4, P7-3). */
 export function AttPanel() {
   const g = useGame();
+  const tip = useTip();
   const [tab, setTab] = useState<AttTab>('War Camp');
   const c = g.commander;
   const h = g.state.hud;
@@ -48,13 +51,24 @@ export function AttPanel() {
                       icon={lock ? 'lock' : iconOf(u)}
                       data-testid={`buy-${u}`}
                       disabled={!playing || !!lock}
-                      title={
-                        lock ??
-                        `${nameOf(u)} — ${UNIT_STATS[u].cost} g, ${ECONOMY.unitProduceSeconds} s (Shift ×${UI.shiftBuyCount}); queued at its building`
-                      }
+                      {...tip.bind(
+                        nameOf(u),
+                        lock
+                          ? [lock]
+                          : [
+                              ...unitTooltip(u),
+                              `LMB queue (Shift ×${UI.shiftBuyCount}) · RMB remove one`,
+                            ],
+                      )}
                       className={`${lock ? 'locked ' : ''}${h.gold < UNIT_STATS[u].cost ? 'poor' : ''}`}
                       onClick={(e) => c.buyUnits(u, e.shiftKey ? UI.shiftBuyCount : 1)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        const q = newestOf(h.queue, u);
+                        if (q) c.cancelQueued(q.buildingId as EntityId | 0, u);
+                      }}
                     >
+                      <QueueRing {...queueOf(h.queue, u)} />
                       {nameOf(u)}
                       <small>
                         {UNIT_STATS[u].cost} g{staged.get(u) ? ` · ${staged.get(u)}` : ''}
@@ -78,9 +92,10 @@ export function AttPanel() {
                       disabled={!live || ready > 0 || isLocked(a, h.tech)}
                       active={c.mode.k === 'ability' && c.mode.ability === a}
                       onClick={() => c.startAbility(a)}
-                      title={
-                        lockReason(a, h.tech, nameOf) ?? `${nameOf(a)} — ${ABILITIES[a].cost} g`
-                      }
+                      {...tip.bind(nameOf(a), [
+                        lockReason(a, h.tech, nameOf) ??
+                          `${ABILITIES[a].cost} g · cooldown ${ABILITIES[a].cooldown} s`,
+                      ])}
                     >
                       {nameOf(a)}
                       <small>
@@ -103,6 +118,7 @@ export function AttPanel() {
           </div>
         </div>
       </div>
+      {tip.node}
       {c.mode.k === 'build' && (
         <div className="hud-hint" data-testid="build-hint">
           Placing {nameOf(c.mode.type)} — R rotate, Shift+LMB repeat, RMB cancel (green = allowed

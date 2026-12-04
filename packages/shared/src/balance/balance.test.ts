@@ -67,12 +67,12 @@ describe('balance config (TECH_PLAN §6)', () => {
       const d = BUILDINGS[t];
       return [d.cost, d.buildSeconds, d.hp, d.footprint[0], d.income, d.limit];
     };
-    expect(row('supplyCamp')).toEqual([360, 10, 900, 4, 6, 6]);
-    expect(row('lumberCamp')).toEqual([480, 12, 700, 4, 10, 4]);
-    expect(row('treasury')).toEqual([540, 12, 1200, 4, 5, 4]);
-    expect(row('market')).toEqual([420, 10, 700, 4, 7, 3]);
-    expect(row('siegeWorkshop')).toEqual([250, 18, 1400, 6, 0, 0]);
-    expect(row('greatWorkshop')).toEqual([300, 20, 1600, 6, 0, 0]);
+    expect(row('supplyCamp')).toEqual([360, 0, 900, 4, 6, 6]);
+    expect(row('lumberCamp')).toEqual([480, 0, 700, 4, 10, 4]);
+    expect(row('treasury')).toEqual([540, 0, 1200, 4, 5, 4]);
+    expect(row('market')).toEqual([420, 0, 700, 4, 7, 3]);
+    expect(row('siegeWorkshop')).toEqual([250, 0, 1400, 6, 0, 0]);
+    expect(row('greatWorkshop')).toEqual([300, 0, 1600, 6, 0, 0]);
     expect(BUILDINGS.shrine.requires).toBe('archeryRange');
     expect(BUILDINGS.mageTower.requires).toBe('forge');
     expect(BUILDINGS.warCamp).toMatchObject({ start: true, destructible: false });
@@ -81,7 +81,7 @@ describe('balance config (TECH_PLAN §6)', () => {
       expect(STRUCTURE_STATS[t].hp).toBe(BUILDINGS[t].hp);
       expect(BUILDINGS[t].zones).toBeGreaterThan(0);
     }
-    expect([ECONOMY.econDiminish, ECONOMY.queueMaxPerBuilding]).toEqual([0.85, 10]);
+    expect([ECONOMY.econDiminish, ECONOMY.unitProduceSeconds]).toEqual([0.85, 1]);
     expect([ECONOMY.economyBuildingBounty, ECONOMY.attBuildingBounty]).toEqual([60, 40]);
     expect([ECONOMY.battleSellRefund, ECONOMY.sellBlockedAfterHit]).toEqual([0.5, 5]);
     expect(CAMP).toMatchObject({ baseDamageMult: 0.4, watchRange: 18, alarmCooldown: 10 });

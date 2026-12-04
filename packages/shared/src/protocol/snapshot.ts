@@ -20,7 +20,7 @@ import type { OwnHeroView, PlayerView, ViewEntity, ViewEntityType, ViewKind } fr
 
 // ---------------------------------------------------------------- codes
 
-export const SNAP_VERSION = 6;
+export const SNAP_VERSION = 7;
 
 const KINDS: readonly ViewKind[] = ['Unit', 'Hero', 'Structure', 'Projectile', 'AreaEffect'];
 /** Type code tables per kind (hero class `archer` and unit `archer` share a name). */
@@ -144,7 +144,7 @@ export interface Snapshot {
   /** ATT only: own active waves (wave list, redirect / cancel; TECH_PLAN §11.4). */
   waves: { id: number; route: RouteId; paused: boolean; unitIds: number[] }[];
   /** Own purchase queue, FIFO (v1.1 §3.3). */
-  queue: { buildingId: number; unitType: UnitType }[];
+  queue: { buildingId: number; unitType: UnitType; progress: number }[];
   /** Own finished building types (v1.1 §4). */
   tech: BuildingType[];
 }
@@ -364,7 +364,11 @@ export class SnapshotBuilder {
         paused: w.paused,
         unitIds: w.unitIds.slice(),
       })),
-      queue: view.queue.map((q) => ({ buildingId: q.buildingId, unitType: q.unitType })),
+      queue: view.queue.map((q) => ({
+        buildingId: q.buildingId,
+        unitType: q.unitType,
+        progress: Math.round(q.progress * 255) / 255,
+      })),
       tech: view.tech.slice(),
     };
   }
@@ -610,6 +614,7 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
   for (const q of s.queue) {
     w.u32(q.buildingId);
     w.u8(UNIT_TYPES.indexOf(q.unitType));
+    w.u8(Math.round(q.progress * 255));
   }
   let tech = 0;
   for (const t of s.tech) tech |= 1 << BUILDING_TYPES.indexOf(t);
@@ -730,7 +735,7 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
     const buildingId = r.u32();
     const unitType = UNIT_TYPES[r.u8()];
     if (!unitType) throw new RangeError('bad unit type');
-    queue.push({ buildingId, unitType });
+    queue.push({ buildingId, unitType, progress: r.u8() / 255 });
   }
   const techBits = r.u32();
   const tech = BUILDING_TYPES.filter((_t, i) => (techBits & (1 << i)) !== 0);

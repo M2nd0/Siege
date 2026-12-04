@@ -867,7 +867,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "ATT": "number",
       "DEF": "number",
     },
-    "queueMaxPerBuilding": "number",
     "rebuildBlockRadius": "number",
     "rebuildWall": {
       "cost": "number",

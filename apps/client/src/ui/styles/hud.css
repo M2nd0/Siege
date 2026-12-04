@@ -461,3 +461,59 @@
 .ui-btn.locked {
   filter: grayscale(1);
 }
+/* Command panel tooltip (UI_STYLE §5): above the hovered tile, never covers it. */
+.hud-tooltip.hud-tip {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: max-content;
+  pointer-events: none;
+  color: var(--c-text);
+  box-shadow: var(--frame);
+}
+.hud-tip-title {
+  font-family: var(--f-head);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-brass-100);
+  margin-bottom: var(--sp-1);
+}
+.hud-tip div:not(.hud-tip-title):first-of-type {
+  font-family: var(--f-head);
+  color: var(--c-brass-300);
+}
+
+/* Training queue badge on a unit tile: ring drains while the head unit trains. */
+.hud-qring {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--c-ember) calc(var(--rem, 1) * 360deg), var(--c-well) 0);
+  border: 1px solid var(--c-oak-900);
+  pointer-events: none;
+}
+.hud-qring::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--c-oak-800);
+}
+.hud-qring b {
+  position: relative;
+  font-family: var(--f-head);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--c-brass-100);
+}
+.hud-grid .ui-btn {
+  position: relative;
+}

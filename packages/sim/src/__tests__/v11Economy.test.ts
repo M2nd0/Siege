@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { useLegacyBuildTimes } from './legacyBuild';
 import {
   BUILDING_TYPES,
   BUILDINGS,
@@ -71,6 +72,8 @@ function place(w: World, type: BuildingType, side: Side): StructureEntity {
   }
   throw new Error(`no anchor for ${type}`);
 }
+
+useLegacyBuildTimes();
 
 describe('C1-3 attacker zones and building placement (v1.1 §3.2, §4, §5)', () => {
   it('base zone is cleared of trees and avoids the hill; forward zone is forest/slopes', () => {
@@ -342,14 +345,14 @@ describe('C1-6 purchase queue (v1.1 §3.3)', () => {
     expect(w.economy.ATT.gold).toBe(sword);
   });
 
-  it('max 10 per building; cancel is free', () => {
+  it('the queue has no length limit (only the population cap); cancel is free', () => {
     const w = newWorld();
     w.economy.ATT.gold = 0;
     const r = buyUnits(w, 'swordsman', 12);
-    expect(r).toMatchObject({ ok: true, queued: ECONOMY.queueMaxPerBuilding });
-    expect(buyUnits(w, 'swordsman', 1)).toEqual({ ok: false, reason: 'queue_full' });
+    expect(r).toMatchObject({ ok: true, queued: 12 });
+    expect(buyUnits(w, 'swordsman', 1)).toMatchObject({ ok: true, queued: 1 });
     expect(cancelQueued(w, 'ATT', 0, 'swordsman')).toEqual({ ok: true });
-    expect(queuedCount(w, 'ATT')).toBe(9);
+    expect(queuedCount(w, 'ATT')).toBe(12);
     expect(w.economy.ATT.gold).toBe(0);
     expect(cancelQueued(w, 'ATT', 0, 'archer')).toEqual({ ok: false, reason: 'not_found' });
     expect(cancelQueued(w, 'DEF', 0)).toEqual({ ok: false, reason: 'not_found' });

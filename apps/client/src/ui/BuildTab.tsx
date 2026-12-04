@@ -3,7 +3,8 @@ import { buildingLockReason } from '../game/tech';
 import { Btn } from './Btn';
 import { useGame } from './context';
 import { iconOf } from './Icon';
-import { nameOf } from './names';
+import { buildingTooltip, nameOf } from './names';
+import { useTip } from './Tip';
 
 /** Economy and production buildings a side can place (start buildings are never placed). */
 export const buildingsOf = (side: Side): BuildingType[] =>
@@ -12,6 +13,7 @@ export const buildingsOf = (side: Side): BuildingType[] =>
 /** Build tab (v1.1 §8): economy and production buildings with cost, limit and lock state. */
 export function BuildTab({ side }: { side: Side }) {
   const g = useGame();
+  const tip = useTip();
   const c = g.commander;
   const h = g.state.hud;
   if (!c || !h) return null;
@@ -34,7 +36,6 @@ export function BuildTab({ side }: { side: Side }) {
             d.role === 'economy'
               ? ` · +${(d.income * ECONOMY.econDiminish ** n).toFixed(1)}/s`
               : '';
-          const tip = lock ?? `${nameOf(t)} — ${d.cost} g, ${d.buildSeconds} s${income}`;
           return (
             <Btn
               key={t}
@@ -42,7 +43,16 @@ export function BuildTab({ side }: { side: Side }) {
               data-testid={`build-${t}`}
               active={c.mode.k === 'build' && c.mode.type === t && c.mode.moveId === null}
               disabled={!playing || h.phase === 'OVERTIME' || !!lock || full}
-              title={full ? `${nameOf(t)} — limit ${d.limit} reached` : tip}
+              {...tip.bind(
+                nameOf(t),
+                lock
+                  ? [lock]
+                  : [
+                      ...buildingTooltip(t),
+                      ...(full ? ['Limit reached.'] : []),
+                      ...(income ? [income.slice(3)] : []),
+                    ],
+              )}
               className={`${lock ? 'locked ' : ''}${h.gold < d.cost ? 'poor' : ''}`}
               onClick={() => c.startBuild(t)}
             >
@@ -54,6 +64,7 @@ export function BuildTab({ side }: { side: Side }) {
           );
         })}
       </div>
+      {tip.node}
     </div>
   );
 }
