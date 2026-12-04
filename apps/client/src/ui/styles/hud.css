@@ -410,3 +410,27 @@
 .hud-roles .ui-btn {
   text-transform: capitalize;
 }
+
+/* v1.1: queue strip, tech row, locked buttons (C4) */
+.hud-queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.hud-queueitem {
+  cursor: context-menu;
+}
+.hud-tech {
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.hud-techicon .ui-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--c-brass-300);
+}
+.ui-btn.locked {
+  filter: grayscale(1);
+}

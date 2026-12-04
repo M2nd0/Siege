@@ -165,6 +165,7 @@ const cyl = (rt: number, rb: number, h: number, seg = 10): CylinderGeometry =>
   geo(`cyl${rt}|${rb}|${h}|${seg}`, () => new CylinderGeometry(rt, rb, h, seg));
 const cone = (r: number, h: number, seg = 8): ConeGeometry =>
   geo(`cone${r}|${h}|${seg}`, () => new ConeGeometry(r, h, seg));
+const octa = (r: number): OctahedronGeometry => geo(`octa${r}`, () => new OctahedronGeometry(r));
 const sphere = (r: number, seg = 10): SphereGeometry =>
   geo(`sph${r}|${seg}`, () => new SphereGeometry(r, seg, Math.max(6, seg - 2)));
 const torus = (r: number, t: number, arc = Math.PI): TorusGeometry =>
@@ -598,7 +599,7 @@ function structurePlaceholder(type: string, ctx: AssetCtx): Object3D {
     }
     default: {
       const look = BUILDING_LOOK[type];
-      return look ? buildingBox(ctx, look) : wallBox(ctx, C.stone);
+      return look ? buildingBox(ctx, look, type) : wallBox(ctx, C.stone);
     }
   }
 }
@@ -624,9 +625,124 @@ const BUILDING_LOOK: Record<string, [number, number, number]> = {
   listeningStation: [0x6a7a62, 0x3a4a32, 0x9ad0b0],
 };
 
-function buildingBox(ctx: AssetCtx, [wall, roof, accent]: [number, number, number]): Group {
+/** Distinct silhouette pieces per building type (C4-4): every building reads differently. */
+const BUILDING_FEATURE: Record<string, (g: Group, w: number, d: number, h: number) => void> = {
+  supplyCamp: (g, w, d, h) => {
+    g.add(mesh(cone(w * 0.32, 2.6, 6), mat(0xc9b88a), -w * 0.18, h + 1.7, 0));
+    for (let i = 0; i < 3; i++)
+      g.add(mesh(box(0.9, 0.9, 0.9), mat(0x8b6a3e), w * 0.3, 0.45 + i * 0.9, (i - 1) * 1.1));
+  },
+  lumberCamp: (g, w, d, h) => {
+    for (let i = 0; i < 4; i++)
+      g.add(
+        mesh(
+          cyl(0.35, 0.35, w * 0.8, 8),
+          mat(0x7a5a38),
+          0,
+          0.4 + (i % 2) * 0.7,
+          -d * 0.55 + i * 0.01,
+          0,
+          0,
+          Math.PI / 2,
+        ),
+      );
+    g.add(mesh(box(0.2, 2.4, 0.2), mat(0xb8c0c8), w * 0.4, h + 1.4, 0));
+  },
+  treasury: (g, w, d, h) => {
+    g.add(mesh(cyl(w * 0.3, w * 0.38, 1.6, 12), mat(0xd4a53a), 0, h + 1.2, 0));
+    g.add(mesh(sphere(0.6), mat(0xe8c860), 0, h + 2.4, 0));
+  },
+  market: (g, w, d, h) => {
+    for (const x of [-1, 1])
+      g.add(
+        mesh(
+          box(w * 0.4, 0.15, d * 0.8),
+          mat(x > 0 ? 0xe8e4da : 0xa23a32),
+          x * w * 0.25,
+          h + 0.9,
+          0,
+          0,
+          0,
+          x * 0.25,
+        ),
+      );
+    g.add(mesh(box(w * 0.7, 0.8, 0.8), mat(0x7a5a38), 0, 0.4, d * 0.6));
+  },
+  warCamp: (g, w, d, h) => {
+    g.add(mesh(box(0.2, 5, 0.2), mat(0x4b3a2a), w * 0.35, h + 2.5, w * 0.35));
+    g.add(mesh(box(2.2, 1.4, 0.1), mat(0xa23a32), w * 0.35 + 1.1, h + 4.3, w * 0.35));
+  },
+  armory: (g, w, d, h) => {
+    for (const x of [-1, 0, 1])
+      g.add(mesh(box(0.12, 2.2, 0.12), mat(0xb9c1c9), x * 0.9, h + 1.3, 0.5));
+    g.add(mesh(cyl(0.9, 0.9, 0.2, 10), mat(0x3b3f46), 0, h + 1.2, -0.8, Math.PI / 2));
+  },
+  archeryRange: (g, _w, d) => {
+    g.add(mesh(cyl(0.9, 0.9, 0.2, 14), mat(0xe8e4da), 0, 1.6, d * 0.62, Math.PI / 2));
+    g.add(mesh(cyl(0.45, 0.45, 0.22, 14), mat(0xa23a32), 0, 1.6, d * 0.62 + 0.02, Math.PI / 2));
+    g.add(mesh(box(0.15, 1.6, 0.15), mat(0x5a3f22), 0, 0.8, d * 0.6));
+  },
+  siegeWorkshop: (g, w, d, h) => {
+    g.add(mesh(box(0.3, 4, 0.3), mat(0x6c727a), w * 0.3, h + 2.4, 0));
+    g.add(mesh(box(3.6, 0.3, 0.3), mat(0x6c727a), w * 0.3 - 1.4, h + 4.3, 0, 0, 0, 0.35));
+  },
+  greatWorkshop: (g, w, d, h) => {
+    for (const x of [-1, 1])
+      g.add(mesh(cyl(0.7, 0.9, 3.2, 8), mat(0x3a3a46), x * w * 0.3, h + 2, x * d * 0.3));
+    g.add(mesh(box(1.2, 4.4, 1.2), mat(0xd4a53a), 0, h + 2.6, 0));
+  },
+  sappersLodge: (g, w, d, h) => {
+    g.add(mesh(box(w * 0.5, 1.2, 1.2), mat(0x3a3026), 0, 0.6, d * 0.6));
+    g.add(mesh(cyl(0.12, 0.12, 2, 6), mat(0xb85a22), 0.9, h + 1.4, 0, 0, 0, 0.5));
+  },
+  shrine: (g, w, d, h) => {
+    g.add(mesh(cone(w * 0.3, 4.2, 4), mat(0xcfc8e0), 0, h + 3, 0));
+    g.add(mesh(octa(0.8), mat(0x8a6fe0), 0, h + 5.6, 0));
+  },
+  guardhouse: (g, w, d, h) => {
+    for (const [x, z] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ] as const)
+      g.add(
+        mesh(box(0.7, 0.9, 0.7), mat(0x8d8a83), (x * (w - 0.8)) / 2, h + 1, (z * (d - 0.8)) / 2),
+      );
+  },
+  barracks: (g, w, d, h) => {
+    g.add(mesh(box(w * 0.7, 0.2, 0.2), mat(0x6a3a2a), 0, h + 1, d * 0.55));
+    for (const x of [-1, 1])
+      g.add(mesh(box(0.12, 1.8, 0.12), mat(0xb9c1c9), x * 1.2, 0.9, d * 0.62, 0, 0, x * 0.4));
+  },
+  chapel: (g, w, d, h) => {
+    g.add(mesh(box(1.4, 2.4, 1.4), mat(0xdad4c6), 0, h + 1.6, 0));
+    g.add(mesh(cone(1.1, 1.8, 4), mat(0x4a5a7a), 0, h + 3.7, 0));
+    g.add(mesh(box(0.15, 1, 0.15), mat(0xd4a53a), 0, h + 5, 0));
+  },
+  forge: (g, w, d, h) => {
+    g.add(mesh(cyl(0.7, 0.9, 3.4, 8), mat(0x2a2826), w * 0.28, h + 2, 0));
+    g.add(mesh(sphere(0.55), mat(0xe06a1c), w * 0.28, h + 3.9, 0));
+    g.add(mesh(box(1.4, 0.8, 0.8), mat(0x4a4e55), -w * 0.3, 0.4, d * 0.62));
+  },
+  mageTower: (g, w, d, h) => {
+    g.add(mesh(cyl(0.9, 1.2, 4.2, 8), mat(0x5e5a78), 0, h + 2.4, 0));
+    g.add(mesh(octa(1.0), mat(0x66ccff), 0, h + 5.6, 0));
+  },
+  listeningStation: (g, w, d, h) => {
+    g.add(mesh(cyl(0.1, 0.1, 3, 6), mat(0x6a7a62), 0, h + 1.9, 0));
+    g.add(mesh(cyl(1.3, 0.2, 0.7, 12), mat(0x9ad0b0), 0, h + 3.6, 0));
+  },
+};
+
+function buildingBox(
+  ctx: AssetCtx,
+  [wall, roof, accent]: [number, number, number],
+  type: string,
+): Group {
   const g = new Group();
   const h = ctx.h;
+  BUILDING_FEATURE[type]?.(g, ctx.w, ctx.d, h);
   g.add(mesh(box(ctx.w - 0.4, h, ctx.d - 0.4), mat(wall), 0, h / 2, 0));
   g.add(mesh(box(ctx.w, 0.4, ctx.d), mat(roof), 0, h + 0.2, 0));
   g.add(mesh(box(ctx.w * 0.3, 0.8, ctx.d * 0.3), mat(accent), 0, h + 0.8, 0));

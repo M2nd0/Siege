@@ -10,8 +10,10 @@
 import { keyOf } from '../settings/keys';
 import {
   ABILITIES,
+  BUILDING_TYPES,
   BUILT_STRUCTURE_TYPES,
   STRUCTURE_STATS,
+  placementZones,
   UI,
   FORMATION,
   UNIT_ROLE,
@@ -25,6 +27,7 @@ import {
   type BuiltMap,
   type BuiltStructureType,
   type Command,
+  type PlaceableType,
   type CommandResult,
   type DefGuardType,
   type EntityId,
@@ -57,7 +60,7 @@ export type Mode =
   | { k: 'attackMove' }
   | { k: 'patrol'; points: Vec2[] }
   | { k: 'guard' }
-  | { k: 'build'; type: BuiltStructureType; rot: number; moveId: EntityId | null }
+  | { k: 'build'; type: PlaceableType; rot: number; moveId: EntityId | null }
   | { k: 'ability'; ability: AbilityId };
 
 export interface Toast {
@@ -76,8 +79,10 @@ const ORDER_NAME: Partial<Record<string, OrderName>> = {
   patrol: 'patrol',
   guard: 'guard',
 };
-const WALL_TYPES: readonly BuiltStructureType[] = ['woodWall', 'stoneWall'];
+const WALL_TYPES: readonly string[] = ['woodWall', 'stoneWall'];
 const BUILT_TYPES = new Set<string>(BUILT_STRUCTURE_TYPES);
+/** Everything with a placement footprint (walls, towers, traps and v1.1 buildings). */
+const PLACED_TYPES = new Set<string>([...BUILT_STRUCTURE_TYPES, ...BUILDING_TYPES]);
 
 /** Human-readable command rejection reasons (sim `reject(...)` codes). */
 const REASONS: Record<string, string> = {
@@ -836,7 +841,7 @@ export class Commander {
     this.r.overlays.setAbilityRing(null);
   }
 
-  startBuild(type: BuiltStructureType): void {
+  startBuild(type: PlaceableType): void {
     this.setMode({ k: 'build', type, rot: 0, moveId: null });
   }
 
@@ -924,7 +929,7 @@ export class Commander {
     cur: GroundPick,
   ): { cells: { x: number; z: number }[]; rot: number } {
     if (WALL_TYPES.includes(m.type) && m.moveId === null && from) {
-      return wallLine(m.type, from, cur, UI.maxWallPieces);
+      return wallLine(m.type as BuiltStructureType, from, cur, UI.maxWallPieces);
     }
     return { cells: [anchorForPoint(m.type, cur.x, cur.z, m.rot)], rot: m.rot };
   }
@@ -934,8 +939,8 @@ export class Commander {
     for (const e of this.state.latest.values()) {
       if (e.id === ignore || e.layer !== layer) continue;
       if (e.kind === 'Structure') {
-        if (!BUILT_TYPES.has(e.type)) continue;
-        const r = rectOfBuilt(e.type as BuiltStructureType, e.x, e.z, e.yaw);
+        if (!PLACED_TYPES.has(e.type)) continue;
+        const r = rectOfBuilt(e.type as PlaceableType, e.x, e.z, e.yaw);
         if (r.x0 < rect.x1 && r.x1 > rect.x0 && r.z0 < rect.z1 && r.z1 > rect.z0) return true;
       } else if (e.kind === 'Unit' || e.kind === 'Hero') {
         const dx = Math.max(rect.x0 - e.x, 0, e.x - rect.x1);
@@ -995,10 +1000,15 @@ export class Commander {
     void this.cmd({ t: 'rebuild', id });
   }
 
-  buyGuard(type: DefGuardType, count: number): void {
-    const spawn = this.guardSpawn;
+  buyGuard(type: DefGuardType, count: number, spawnAt?: EntityId): void {
+    const spawn = spawnAt ?? this.guardSpawn;
     if (spawn !== 'core' && !this.ent(spawn)) this.guardSpawn = 'core';
-    void this.cmd({ t: 'buyGuard', guardType: type, count, spawn: this.guardSpawn });
+    void this.cmd({
+      t: 'buyGuard',
+      guardType: type,
+      count,
+      spawn: spawnAt ?? this.guardSpawn,
+    });
   }
 
   setGuardSpawn(s: 'core' | EntityId): void {
@@ -1023,8 +1033,13 @@ export class Commander {
 
   // ------------------------------------------------------------------ ATT
 
-  buyUnits(type: AttUnitType, count: number): void {
-    void this.cmd({ t: 'buyUnits', unitType: type, count });
+  buyUnits(type: AttUnitType, count: number, buildingId?: EntityId): void {
+    void this.cmd({ t: 'buyUnits', unitType: type, count, buildingId });
+  }
+
+  /** C4-2: right-click on a queue icon removes the newest queued item of that type. */
+  cancelQueued(buildingId: EntityId | 0, unitType: UnitType): void {
+    void this.cmd({ t: 'cancelQueued', buildingId, unitType });
   }
 
   private async castAt(a: AbilityId, x: number, y: number): Promise<void> {
@@ -1087,6 +1102,7 @@ export class Commander {
       hud && (hud.phase === 'PREP' || hud.phase === 'BATTLE' || hud.phase === 'OVERTIME');
     if (this.mode.k !== 'none' && !playing) this.cancelMode();
     o.setGhost(this.ghostPieces());
+    o.setZones(this.mode.k === 'build' ? placementZones(this.mode.type) : 0);
     o.setFormationGhost(this.formationGhost());
     const m = this.mode;
     if (m.k === 'ability' && this.mouse) {

@@ -13,6 +13,9 @@ import {
   LineSegments,
   CatmullRomCurve3,
   CircleGeometry,
+  DataTexture,
+  PlaneGeometry,
+  RGBAFormat,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
@@ -228,6 +231,49 @@ export class Overlays {
       headGeo,
       tgeo,
     );
+  }
+
+  private zoneMesh: Mesh | null = null;
+  private zoneMask = 0;
+
+  /** C4-1: highlights the ground cells where the placed type is allowed (`Zone` bitmask, 0 = off). */
+  setZones(mask: number): void {
+    if (mask === this.zoneMask) return;
+    this.zoneMask = mask;
+    if (!mask) {
+      if (this.zoneMesh) this.zoneMesh.visible = false;
+      return;
+    }
+    const N = this.map.size;
+    const data = new Uint8Array(N * N * 4);
+    for (let i = 0; i < N * N; i++) {
+      if (this.map.zones[i]! & mask) {
+        data[i * 4] = 0x6f;
+        data[i * 4 + 1] = 0xd0;
+        data[i * 4 + 2] = 0x6a;
+        data[i * 4 + 3] = 70;
+      }
+    }
+    const tex = new DataTexture(data, N, N, RGBAFormat);
+    tex.needsUpdate = true;
+    if (!this.zoneMesh) {
+      const m = new Mesh(
+        new PlaneGeometry(N, N),
+        new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(N / 2, 0.2, N / 2);
+      m.renderOrder = 6;
+      m.name = 'zoneHighlight';
+      this.group.add(m);
+      this.zoneMesh = m;
+    } else {
+      const mat = this.zoneMesh.material as MeshBasicMaterial;
+      mat.map?.dispose();
+      mat.map = tex;
+      mat.needsUpdate = true;
+    }
+    this.zoneMesh.visible = true;
   }
 
   setGhost(pieces: readonly GhostPiece[] | null): void {

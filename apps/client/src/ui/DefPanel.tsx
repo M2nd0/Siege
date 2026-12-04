@@ -12,6 +12,9 @@ import { Btn } from './Btn';
 import { CmdTabs, DEF_BUILD_TAB, DEF_TABS, type DefTab } from './CmdTabs';
 import { useGame } from './context';
 import { iconOf } from './Icon';
+import { BuildTab } from './BuildTab';
+import { QueueStrip } from './QueueStrip';
+import { lockReason } from '../game/tech';
 import { nameOf } from './names';
 
 const TRAPS: readonly string[] = TRAP_TYPES;
@@ -31,23 +34,26 @@ export function DefPanel() {
   return (
     <div className="ui-panel hud-cmdpanel" data-testid="def-panel">
       <CmdTabs tabs={DEF_TABS} value={tab} onChange={setTab} />
-      {tab !== 'Guards' ? (
+      {tab === 'Build' ? (
+        <BuildTab side="DEF" />
+      ) : tab !== 'Guards' ? (
         <div className="ui-section hud-tabbody" data-testid={`tabbody-${tab}`}>
           <div className="ui-label">{tab}</div>
           <div className="hud-grid">
             {BUILT_STRUCTURE_TYPES.filter((t) => DEF_BUILD_TAB[t] === tab).map((t) => {
               const cost = STRUCTURE_STATS[t].cost;
-              const blocked = !playing || (h.phase === 'OVERTIME' && !TRAPS.includes(t));
+              const lock = lockReason(t, h.tech, nameOf);
+              const blocked = !playing || !!lock || (h.phase === 'OVERTIME' && !TRAPS.includes(t));
               return (
                 <Btn
                   key={t}
-                  icon={iconOf(t)}
+                  icon={lock ? 'lock' : iconOf(t)}
                   data-testid={`build-${t}`}
                   active={mode.k === 'build' && mode.type === t && mode.moveId === null}
                   disabled={blocked}
-                  title={`${nameOf(t)} — ${cost} g`}
+                  title={lock ?? `${nameOf(t)} — ${cost} g`}
                   onClick={() => c.startBuild(t)}
-                  className={h.gold < cost ? 'poor' : undefined}
+                  className={`${lock ? 'locked ' : ''}${h.gold < cost ? 'poor' : ''}`}
                 >
                   {nameOf(t)}
                   <small>{cost} g</small>
@@ -78,19 +84,23 @@ export function DefPanel() {
             </select>
           </div>
           <div className="hud-grid">
-            {DEF_GUARD_TYPES.map((t) => (
-              <Btn
-                key={t}
-                icon={iconOf(t)}
-                data-testid={`guard-${t}`}
-                disabled={!playing}
-                title={`Shift: ×${UI.shiftBuyCount}`}
-                onClick={(e) => c.buyGuard(t, e.shiftKey ? UI.shiftBuyCount : 1)}
-              >
-                {nameOf(t)}
-                <small>{UNIT_STATS[t].cost} g</small>
-              </Btn>
-            ))}
+            {DEF_GUARD_TYPES.map((t) => {
+              const lock = t === 'footman' ? null : lockReason(t, h.tech, nameOf);
+              return (
+                <Btn
+                  key={t}
+                  icon={lock ? 'lock' : iconOf(t)}
+                  data-testid={`guard-${t}`}
+                  disabled={!playing || !!lock}
+                  className={lock ? 'locked' : undefined}
+                  title={lock ?? `Shift: ×${UI.shiftBuyCount}; without gold it is queued`}
+                  onClick={(e) => c.buyGuard(t, e.shiftKey ? UI.shiftBuyCount : 1)}
+                >
+                  {nameOf(t)}
+                  <small>{UNIT_STATS[t].cost} g</small>
+                </Btn>
+              );
+            })}
             <Btn
               data-testid="call-reinforcements"
               disabled={!live}
@@ -99,6 +109,7 @@ export function DefPanel() {
               Call reinforcements
             </Btn>
           </div>
+          <QueueStrip />
         </div>
       )}
       {mode.k === 'build' && (

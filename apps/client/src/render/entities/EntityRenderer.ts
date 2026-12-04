@@ -6,8 +6,12 @@
  */
 import { SIDE_YAW, wallSide } from '../world/wallFit';
 import {
+  BoxGeometry,
+  EdgesGeometry,
   Frustum,
   Group,
+  LineBasicMaterial,
+  LineSegments,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -46,6 +50,7 @@ import type { BattleFx, FxEntities } from '../../fx/effects';
 const STAGE_SCALE = [1, 0.86, 0.68];
 const RUBBLE_SCALE = 0.14;
 
+const scaffoldMat = new LineBasicMaterial({ color: 0xc9a26a });
 const barGeo = new PlaneGeometry(1, 1);
 barGeo.translate(0.5, 0, 0);
 const barBgMat = new MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.75 });
@@ -85,6 +90,9 @@ interface Rec {
   key: string;
   barColor: number;
   bar: HpBar | null;
+  /** v1.1 construction: progress bar and scaffolding (only while `build` is set). */
+  pbar: HpBar | null;
+  scaffold: Object3D | null;
   barWidth: number;
   /** Bar height above the entity origin. */
   top: number;
@@ -253,6 +261,8 @@ export class EntityRenderer implements FxEntities {
       key: this.keyOf(e, team),
       barColor,
       bar: null,
+      pbar: null,
+      scaffold: null,
       barWidth,
       top,
       kind: e.kind,
@@ -397,7 +407,14 @@ export class EntityRenderer implements FxEntities {
         if (e.kind !== 'Structure' || e.type === 'ladder') o.rotation.y = yaw;
       } else if (e.kind === 'Structure') {
         const rubble = (e.flags & ViewFlag.RUBBLE) !== 0;
-        o.scale.y = rubble ? RUBBLE_SCALE : (STAGE_SCALE[e.state] ?? 1);
+        const site = e.build !== undefined && !rubble;
+        // Construction site: the building rises with its progress inside a scaffold frame.
+        o.scale.y = rubble
+          ? RUBBLE_SCALE
+          : site
+            ? 0.2 + 0.8 * e.build!
+            : (STAGE_SCALE[e.state] ?? 1);
+        this.updateSite(rec, e, o, site, px, y, pz, camera);
         if (e.type === 'ladder') o.rotation.y = s.yaw;
       } else if (e.kind === 'Projectile') {
         // Pitch along the flight path (yaw alone made arrows fly flat).
@@ -474,10 +491,53 @@ export class EntityRenderer implements FxEntities {
     return `${assetIdFor(e)}|${team}|${skin ?? ''}|${wall ?? ''}`;
   }
 
+  /** Scaffold frame + progress bar of a construction site (C4-4); removed once it is finished. */
+  private updateSite(
+    rec: Rec,
+    e: ViewEntity,
+    o: Object3D,
+    site: boolean,
+    px: number,
+    y: number,
+    pz: number,
+    camera: Camera,
+  ): void {
+    if (!site) {
+      if (rec.scaffold) {
+        o.remove(rec.scaffold);
+        rec.scaffold = null;
+      }
+      if (rec.pbar) rec.pbar.group.visible = false;
+      return;
+    }
+    if (!rec.scaffold) {
+      const sz = this.structureSize(e);
+      const g = new LineSegments(
+        new EdgesGeometry(new BoxGeometry(sz.w, sz.h + 0.8, sz.d)),
+        scaffoldMat,
+      );
+      g.position.y = (sz.h + 0.8) / 2;
+      g.name = 'scaffold';
+      rec.scaffold = g;
+      o.add(g);
+    }
+    // Keep the frame at full height while the model grows inside it.
+    rec.scaffold.scale.y = 1 / Math.max(0.05, o.scale.y);
+    if (!rec.pbar) {
+      rec.pbar = makeBar(Math.max(2, rec.barWidth), 0xe0802a);
+      this.root.add(rec.pbar.group);
+    }
+    rec.pbar.fill.scale.x = Math.max(2, rec.barWidth) * Math.max(0, Math.min(1, e.build ?? 0));
+    rec.pbar.group.position.set(px, y + rec.top + 0.9, pz);
+    rec.pbar.group.quaternion.copy(camera.quaternion);
+    rec.pbar.group.visible = true;
+  }
+
   private drop(id: number, rec: Rec, keepObject = false): void {
     if (rec.flash) clearFlash(rec.flash);
     if (!keepObject && !this.ghosts.some((g) => g.obj === rec.obj)) this.root.remove(rec.obj);
     if (rec.bar) this.root.remove(rec.bar.group);
+    if (rec.pbar) this.root.remove(rec.pbar.group);
     if (rec.kind === 'Structure') {
       const info = this.structureInfo(id);
       if (info) {

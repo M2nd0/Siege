@@ -13,6 +13,7 @@ export type AnnounceKey =
   | 'core_low'
   | 'overtime'
   | 'tunnel_detected'
+  | 'camp_alarm'
   | 'hero_slain'
   | 'victory'
   | 'defeat';
@@ -96,6 +97,10 @@ export function announceEvent(s: AnnouncerState, ev: SimEvent, ctx: AnnouncerCtx
     case 'tunnel_detected':
       if (ctx.side !== 'DEF') return [];
       return [{ key: 'tunnel_detected', text: 'Tunnel detected!', tone: 'bad', cue: 'alarm' }];
+    case 'camp_alarm':
+      // Sent to the attacker only and rate-limited by the sim (once per 10 s).
+      if (ctx.side !== 'ATT') return [];
+      return [{ key: 'camp_alarm', text: 'Camp under attack', tone: 'bad', cue: 'alarm' }];
     case 'death': {
       if (ctx.kindOf(ev.id) !== 'Hero' || !once(s, `hero:${ev.id}:${s.round}`)) return [];
       return [{ key: 'hero_slain', text: 'Hero slain', tone: 'info', cue: 'horn' }];

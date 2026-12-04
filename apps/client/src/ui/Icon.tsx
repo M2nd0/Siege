@@ -30,6 +30,10 @@ const G = {
   heart:
     '<path d="M12 21C4 15 2 11 2 7.5A4.5 4.5 0 0112 6A4.5 4.5 0 0122 7.5C22 11 20 15 12 21Z"/>',
   send: '<path d="M3 10H15V5L22 12L15 19V14H3Z"/>',
+  lock: '<path d="M6 10V7a6 6 0 0112 0v3h2v12H4V10zM8.5 10h7V7a3.5 3.5 0 00-7 0z"/>',
+  tent: '<path d="M12 3L22 20H2Z"/><path d="M12 11L15.5 20H8.5Z"/>',
+  stall: '<path d="M2 8L5 3H19L22 8Z"/><path d="M4 10H20V20H4Z"/>',
+  hall: '<path d="M2 11L12 3L22 11H19V21H5V11Z"/><path d="M10 21V15H14V21Z"/>',
   x: '<path d="M5 7L7 5L12 10L17 5L19 7L14 12L19 17L17 19L12 14L7 19L5 17L10 12Z"/>',
 } as const;
 
@@ -60,6 +64,26 @@ const BY_TYPE: Record<string, IconName> = {
   footman: 'guard',
   crossbowman: 'bow',
   priest: 'priest',
+  supplyCamp: 'tent',
+  lumberCamp: 'wood',
+  treasury: 'coin',
+  market: 'stall',
+  warCamp: 'flag',
+  armory: 'guard',
+  archeryRange: 'bow',
+  siegeWorkshop: 'ram',
+  greatWorkshop: 'sietower',
+  sappersLodge: 'tunnel',
+  shrine: 'crystal',
+  guardhouse: 'tower',
+  barracks: 'sword',
+  chapel: 'priest',
+  forge: 'oil',
+  mageTower: 'crystal',
+  listeningStation: 'flag',
+  fireRain: 'oil',
+  freezeWall: 'rune',
+  summonTroll: 'crystal',
 };
 export const iconOf = (type: string): IconName | undefined => BY_TYPE[type];
 

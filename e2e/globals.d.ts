@@ -10,6 +10,7 @@ interface Window {
         me: 0 | 1;
         score: [number, number];
         gold: number;
+        income: number;
         waves: { id: number; unitIds: number[] }[];
         ownHero: {
           id: number;

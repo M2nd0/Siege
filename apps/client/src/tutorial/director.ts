@@ -40,10 +40,24 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     done: (e) => e.k === 'cam',
   },
   {
+    id: 'supply',
+    round: 1,
+    title: 'Build an economy',
+    text: 'Open the Build tab, pick a Supply Camp and click the green zone to place it. It earns gold every second.',
+    done: cmd('place', (c) => c.t === 'place' && c.structureType === 'supplyCamp'),
+  },
+  {
+    id: 'armory',
+    round: 1,
+    title: 'Unlock units',
+    text: 'More unit types need their building. Place an Armory: it unlocks shield bearers and ladder bearers (locked buttons name the building they need).',
+    done: cmd('place', (c) => c.t === 'place' && c.structureType === 'armory'),
+  },
+  {
     id: 'buy',
     round: 1,
-    title: 'Buy units',
-    text: 'Attackers buy units with gold. Click a unit button in the bottom panel to buy it.',
+    title: 'Buy and queue units',
+    text: 'Click a unit button to buy it. Without enough gold the order waits in a queue (see Queued in the top bar) and spawns when the gold arrives; right-click a queue icon to cancel it.',
     done: cmd('buyUnits'),
   },
   {

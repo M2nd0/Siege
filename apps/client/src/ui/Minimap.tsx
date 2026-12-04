@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CLIENT, ROUTE_IDS, UI } from '@siege/shared';
+import { BUILDINGS, CLIENT, ROUTE_IDS, UI } from '@siege/shared';
 import type { GameClient } from '../game/GameClient';
 import { useGame } from './context';
 
@@ -49,15 +49,41 @@ function draw(
   for (const e of st.latest.values()) {
     const own = e.side === st.side;
     if (e.kind === 'Structure') {
+      const bld = e.type in BUILDINGS;
       ctx.fillStyle = own ? 'rgba(140,170,230,0.9)' : 'rgba(230,120,110,0.9)';
       if (e.flags & 2) ctx.fillStyle = 'rgba(120,110,100,0.7)';
-      const s = e.type === 'core' ? 5 : 2.5;
+      // v1.1 buildings: larger squares, hollow while under construction.
+      const s = e.type === 'core' ? 5 : bld ? 4 : 2.5;
+      if (bld && e.build !== undefined) {
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(e.x * k - s / 2, e.z * k - s / 2, s, s);
+        continue;
+      }
       ctx.fillRect(e.x * k - s / 2, e.z * k - s / 2, s, s);
     } else if (e.kind === 'Unit' || e.kind === 'Hero') {
       ctx.fillStyle = hex(own ? CLIENT.ownColor : CLIENT.enemyColor);
       const s = e.kind === 'Hero' ? 4 : 2;
       ctx.fillRect(e.x * k - s / 2, e.z * k - s / 2, s, s);
     }
+  }
+  // Enemy buildings seen earlier (last-known state, hollow).
+  ctx.strokeStyle = 'rgba(230,120,110,0.7)';
+  ctx.lineWidth = 1;
+  for (const [id, b] of st.knownBuildings) {
+    if (st.latest.has(id)) continue;
+    ctx.strokeRect(b.x * k - 2, b.z * k - 2, 4, 4);
+  }
+  // Camp alarm pings (ATT).
+  const nowMs = performance.now();
+  for (const p of st.pings) {
+    const age = (nowMs - p.at) / 4000;
+    if (age >= 1) continue;
+    ctx.strokeStyle = `rgba(255,90,70,${1 - age})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(p.x * k, p.z * k, 4 + age * 12, 0, Math.PI * 2);
+    ctx.stroke();
   }
   // Wave banners (DEF).
   ctx.fillStyle = '#ff5040';

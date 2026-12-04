@@ -1,5 +1,10 @@
 import {
+  BUILDINGS,
   BUILT_STRUCTURE_TYPES,
+  UI,
+  UNIT_STATS,
+  type AttUnitType,
+  type DefGuardType,
   ECONOMY,
   STRUCTURE_STATS,
   UNIT_ROLE,
@@ -15,6 +20,8 @@ import { actionKeyLabel } from '../settings/keys';
 import { summarizeStates, isProductionType } from '../game/orders';
 import { Icon, iconOf, type IconName } from './Icon';
 import { Btn } from './Btn';
+import { QueueStrip } from './QueueStrip';
+import { unitsOf } from '../game/tech';
 import { useGame } from './context';
 import { nameOf } from './names';
 
@@ -58,6 +65,48 @@ export function SelectionPanel() {
           <div className="hud-hint" data-testid="sel-rally">
             Right-click the ground: rally point ({actionKeyLabel('attackMove')} + click: fight
             there)
+          </div>
+        )}
+        {own && isProductionType(s.type) && !rubble && s.build === undefined && (
+          <>
+            <div className="hud-grid" data-testid="sel-units">
+              {unitsOf(s.type).map((u) => (
+                <Btn
+                  key={u}
+                  icon={iconOf(u)}
+                  data-testid={`selbuy-${u}`}
+                  disabled={!(prep || live)}
+                  className={h.gold < UNIT_STATS[u].cost ? 'poor' : undefined}
+                  title={`${nameOf(u)} — ${UNIT_STATS[u].cost} g (Shift ×${UI.shiftBuyCount}); without gold it is queued here`}
+                  onClick={(e) => {
+                    const n = e.shiftKey ? UI.shiftBuyCount : 1;
+                    if (h.side === 'ATT') c.buyUnits(u as AttUnitType, n, id);
+                    else c.buyGuard(u as DefGuardType, n, id);
+                  }}
+                >
+                  {nameOf(u)}
+                  <small>{UNIT_STATS[u].cost} g</small>
+                </Btn>
+              ))}
+            </div>
+            <QueueStrip buildingId={id} />
+          </>
+        )}
+        {own && s.build !== undefined && (
+          <div className="ui-muted" data-testid="sel-construction">
+            Under construction {Math.round(s.build * 100)} %
+          </div>
+        )}
+        {own && s.type in BUILDINGS && !BUILDINGS[s.type as keyof typeof BUILDINGS].start && (
+          <div className="ui-row">
+            <Btn
+              data-testid="sel-sell"
+              disabled={!(prep || h.phase === 'BATTLE')}
+              title={prep ? 'Refund 100 %' : 'Refund 50 % (not while under attack)'}
+              onClick={() => c.sell(id)}
+            >
+              Sell
+            </Btn>
           </div>
         )}
         {def && (

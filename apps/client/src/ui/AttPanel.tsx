@@ -4,6 +4,9 @@ import { ATT_TABS, ATT_UNIT_TAB, CmdTabs, type AttTab } from './CmdTabs';
 import { Btn } from './Btn';
 import { useGame } from './context';
 import { iconOf } from './Icon';
+import { BuildTab } from './BuildTab';
+import { QueueStrip } from './QueueStrip';
+import { isLocked, lockReason } from '../game/tech';
 import { nameOf } from './names';
 
 /** Attacker panel (TECH_PLAN §11.4, P7-3). */
@@ -24,26 +27,34 @@ export function AttPanel() {
       <CmdTabs tabs={ATT_TABS} value={tab} onChange={setTab} />
       <div className="hud-cmdbody">
         <div className="ui-section hud-tabbody" data-testid={`tabbody-${tab}`}>
-          {tab !== 'Abilities' ? (
+          {tab === 'Build' ? (
+            <BuildTab side="ATT" />
+          ) : tab !== 'Abilities' ? (
             <>
               <div className="ui-label">{tab} · staged in the deploy zone</div>
               <div className="hud-grid">
-                {ATT_UNIT_TYPES.filter((u) => u !== 'troll' && ATT_UNIT_TAB[u] === tab).map((u) => (
-                  <Btn
-                    key={u}
-                    icon={iconOf(u)}
-                    data-testid={`buy-${u}`}
-                    disabled={!playing}
-                    title={`${nameOf(u)} — ${UNIT_STATS[u].cost} g (Shift ×${UI.shiftBuyCount})`}
-                    className={h.gold < UNIT_STATS[u].cost ? 'poor' : undefined}
-                    onClick={(e) => c.buyUnits(u, e.shiftKey ? UI.shiftBuyCount : 1)}
-                  >
-                    {nameOf(u)}
-                    <small>
-                      {UNIT_STATS[u].cost} g{staged.get(u) ? ` · ${staged.get(u)}` : ''}
-                    </small>
-                  </Btn>
-                ))}
+                {ATT_UNIT_TYPES.filter((u) => u !== 'troll' && ATT_UNIT_TAB[u] === tab).map((u) => {
+                  const lock = lockReason(u, h.tech, nameOf);
+                  return (
+                    <Btn
+                      key={u}
+                      icon={lock ? 'lock' : iconOf(u)}
+                      data-testid={`buy-${u}`}
+                      disabled={!playing || !!lock}
+                      title={
+                        lock ??
+                        `${nameOf(u)} — ${UNIT_STATS[u].cost} g (Shift ×${UI.shiftBuyCount}); without gold it is queued`
+                      }
+                      className={`${lock ? 'locked ' : ''}${h.gold < UNIT_STATS[u].cost ? 'poor' : ''}`}
+                      onClick={(e) => c.buyUnits(u, e.shiftKey ? UI.shiftBuyCount : 1)}
+                    >
+                      {nameOf(u)}
+                      <small>
+                        {UNIT_STATS[u].cost} g{staged.get(u) ? ` · ${staged.get(u)}` : ''}
+                      </small>
+                    </Btn>
+                  );
+                })}
               </div>
             </>
           ) : (
@@ -57,10 +68,12 @@ export function AttPanel() {
                       key={a}
                       icon={iconOf(a)}
                       data-testid={`ability-${a}`}
-                      disabled={!live || ready > 0}
+                      disabled={!live || ready > 0 || isLocked(a, h.tech)}
                       active={c.mode.k === 'ability' && c.mode.ability === a}
                       onClick={() => c.startAbility(a)}
-                      title={`${nameOf(a)} — ${ABILITIES[a].cost} g`}
+                      title={
+                        lockReason(a, h.tech, nameOf) ?? `${nameOf(a)} — ${ABILITIES[a].cost} g`
+                      }
                     >
                       {nameOf(a)}
                       <small>
@@ -74,6 +87,7 @@ export function AttPanel() {
           )}
         </div>
         <div className="ui-section hud-wavebox" data-testid="att-orders-hint">
+          <QueueStrip />
           <div className="ui-label">Orders</div>
           <div className="hud-hint-text">
             Select units, then right-click the ground to move or an enemy to attack; right-drag
@@ -82,6 +96,12 @@ export function AttPanel() {
           </div>
         </div>
       </div>
+      {c.mode.k === 'build' && (
+        <div className="hud-hint" data-testid="build-hint">
+          Placing {nameOf(c.mode.type)} — R rotate, Shift+LMB repeat, RMB cancel (green = allowed
+          zone)
+        </div>
+      )}
       {c.mode.k === 'ability' && (
         <div className="hud-hint">
           {nameOf(c.mode.ability)}: click the target{' '}

@@ -2,9 +2,9 @@
 import type { AttUnitType, BuiltStructureType } from '@siege/shared';
 import { Btn } from './Btn';
 
-export const ATT_TABS = ['Infantry', 'Siege', 'Special', 'Abilities'] as const;
+export const ATT_TABS = ['Infantry', 'Siege', 'Special', 'Abilities', 'Build'] as const;
 export type AttTab = (typeof ATT_TABS)[number];
-export const DEF_TABS = ['Towers', 'Traps', 'Walls & Gates', 'Guards'] as const;
+export const DEF_TABS = ['Towers', 'Traps', 'Walls & Gates', 'Guards', 'Build'] as const;
 export type DefTab = (typeof DEF_TABS)[number];
 
 /** Attacker unit categories (the troll is a boss, not buyable). */

@@ -6,6 +6,9 @@
  */
 import {
   ABILITIES,
+  BUILDINGS,
+  type BuildingType,
+  type UnitType,
   HERO_VIEW,
   UI,
   applyFogDelta,
@@ -42,6 +45,10 @@ export interface HudInfo {
   sides: Record<PlayerIdx, Side>;
   gold: number;
   income: number;
+  /** Own purchase queue, FIFO (v1.1 §3.3). */
+  queue: { buildingId: number; unitType: UnitType }[];
+  /** Own finished building types (tech state, v1.1 §4). */
+  tech: BuildingType[];
   /** Own spent fraction 0..1. */
   spentFraction: number;
   enemySpentQuarter: 0 | 1 | 2 | 3;
@@ -106,6 +113,12 @@ export class MatchState {
   /** Camera hotkey X (§11.4): position of the most recent damage to own assets. */
   lastAttacked: { x: number; z: number } | null = null;
   announcements: Announcement[] = [];
+  /** Last-known enemy buildings (minimap), dropped when the spot is seen empty. */
+  readonly knownBuildings = new Map<number, { x: number; z: number; type: string }>();
+  /** World size (m) for fog-cell lookups; set by the client once the map is loaded. */
+  mapSize = 256;
+  /** Minimap pings (camp alarm): world position and local time (ms). */
+  pings: { x: number; z: number; at: number }[] = [];
   /** Kill feed of the hero HUD (TECH_PLAN §11.5). */
   killFeed: Announcement[] = [];
   /** Type and side of entities seen this round (death events arrive after removal). */
@@ -148,6 +161,7 @@ export class MatchState {
       this.interp.clear();
       this.lastAttacked = null;
       this.seenTypes.clear();
+      this.knownBuildings.clear();
       this.killFeed = [];
       this.announcer.round = s.round;
     }
@@ -174,6 +188,16 @@ export class MatchState {
       if (e.kind === 'Unit' || e.kind === 'Hero')
         this.seenTypes.set(e.id, { type: e.type, side: e.side, kind: e.kind, x: e.x, z: e.z });
       if (e.type === 'core') core = e;
+      if (e.kind === 'Structure' && e.side !== this.side && e.type in BUILDINGS)
+        this.knownBuildings.set(e.id, { x: e.x, z: e.z, type: e.type });
+    }
+    // C4-3: an enemy building out of the view whose cell is visible again is gone.
+    for (const [id, b] of this.knownBuildings) {
+      if (next.has(id)) continue;
+      const cell =
+        Math.floor(b.z / (this.mapSize / s.fogDim)) * s.fogDim +
+        Math.floor(b.x / (this.mapSize / s.fogDim));
+      if (this.fog[cell]) this.knownBuildings.delete(id);
     }
     for (const id of this.lastDamaged.keys()) if (!next.has(id)) this.lastDamaged.delete(id);
     this.latest = next;
@@ -189,6 +213,8 @@ export class MatchState {
       sides: s.sides,
       gold: s.gold,
       income: s.income,
+      queue: s.queue,
+      tech: s.tech,
       spentFraction: s.spentFraction / 255,
       enemySpentQuarter: s.enemySpentQuarter,
       ready: s.ready,
@@ -269,6 +295,13 @@ export class MatchState {
     for (const ev of events) {
       this.post(announceEvent(this.announcer, ev, actx), now);
       switch (ev.t) {
+        case 'camp_alarm':
+          if (side === 'ATT')
+            this.pings = [
+              ...this.pings.filter((p) => now - p.at < 4000),
+              { x: ev.x, z: ev.z, at: now },
+            ];
+          break;
         case 'damage': {
           const e = this.latest.get(ev.id);
           if (!e || e.side !== side) break;

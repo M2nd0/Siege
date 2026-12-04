@@ -254,6 +254,7 @@ export class GameClient {
     if (this.closed) return;
     this.welcome = welcome;
     this.map = getBuiltMap(welcome.mapId);
+    this.state.mapSize = this.map.size;
     // Real models (P12); `?placeholders=1` or a load failure keeps the P6 placeholders.
     if (new URLSearchParams(location.search).has('placeholders')) setModelsEnabled(false);
     else await loadModels();

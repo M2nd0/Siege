@@ -11,8 +11,8 @@ const mk = () => {
 };
 
 describe('TutorialDirector (§12.4)', () => {
-  it('has 9 attack and 6 defence steps', () => {
-    expect(TUTORIAL_STEPS.filter((s) => s.round === 1)).toHaveLength(9);
+  it('has 11 attack and 6 defence steps', () => {
+    expect(TUTORIAL_STEPS.filter((s) => s.round === 1)).toHaveLength(11);
     expect(TUTORIAL_STEPS.filter((s) => s.round === 2)).toHaveLength(6);
   });
 
@@ -21,6 +21,12 @@ describe('TutorialDirector (§12.4)', () => {
     cmd({ t: 'order', unitIds: [E(2)], kind: 'move', point: { x: 1, z: 1 } });
     expect(d.step?.id).toBe('camera');
     d.feed({ k: 'cam' });
+    expect(d.step?.id).toBe('supply');
+    cmd({ t: 'place', structureType: 'supplyCamp', cell: { x: 220, z: 100 }, rot: 0 });
+    expect(d.step?.id).toBe('armory');
+    cmd({ t: 'place', structureType: 'arrowTower', cell: { x: 220, z: 100 }, rot: 0 });
+    expect(d.step?.id).toBe('armory');
+    cmd({ t: 'place', structureType: 'armory', cell: { x: 220, z: 110 }, rot: 0 });
     expect(d.step?.id).toBe('buy');
     cmd({ t: 'buyUnits', unitType: 'swordsman', count: 1 }, false);
     expect(d.step?.id).toBe('buy');
@@ -33,6 +39,8 @@ describe('TutorialDirector (§12.4)', () => {
   it('pauses the sim on paused steps until Continue', () => {
     const { d, ctl, cmd } = mk();
     d.feed({ k: 'cam' });
+    d.advance();
+    d.advance();
     cmd({ t: 'buyUnits', unitType: 'swordsman', count: 1 });
     cmd({ t: 'order', unitIds: [E(2)], kind: 'move', point: { x: 1, z: 1 } });
     cmd({ t: 'order', unitIds: [E(2)], kind: 'attackTarget', targetId: E(9) });

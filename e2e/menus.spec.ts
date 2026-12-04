@@ -117,7 +117,15 @@ test('P15-3: the tutorial is played to the completion screen with test hooks', a
     const c = window.__siege!;
     c.setCam({ x: 150, z: 100 });
   });
+  await waitStep(page, 'supply');
+  await page.getByTestId('tab-build').click();
+  await page.getByTestId('build-supplyCamp').click();
+  await expect(page.getByTestId('build-hint')).toBeVisible();
+  await t.send({ t: 'place', structureType: 'supplyCamp', cell: { x: 240, z: 88 }, rot: 0 });
+  await waitStep(page, 'armory');
+  await t.send({ t: 'place', structureType: 'armory', cell: { x: 232, z: 88 }, rot: 0 });
   await waitStep(page, 'buy');
+  await page.getByTestId('tab-infantry').click();
   await page.getByTestId('buy-swordsman').click();
   await waitStep(page, 'move');
   await page.getByTestId('ready-btn').click({ timeout: 30_000 });

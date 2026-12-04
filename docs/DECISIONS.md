@@ -543,3 +543,16 @@ Spec `docs/UNIT_CONTROL_v1_2.md` §8 (K1, K2, K4–K8, K10), §9 D1, §10 Playwr
 - **K6**: the sim's `attack` event (attackStart) starts one attack clip stretched over wind-up + backswing (`COMBAT`), delayed by the interpolation delay so it meets the rendered unit; once a unit gets such events its attack clip no longer loops on the `ATTACKING` state. Projectile meshes were already drawn from sim projectile entities. Hit flash = white-emissive material clone for 80 ms (`hitFlash.ts`). Death animation: the fallback clip is sped up to 400 ms; units with a ragdoll keep the ragdoll (physics, longer).
 - **D1**: the F3 overlay (built in U1) reads the local worker only; the network source has no debug feed, so it does not exist in ranked / online rooms.
 - **K10**: `/?bench=1` selects all 150 units, gives each two queued orders, draws the worst case of one line per unit and a 150-slot ghost, and reports `K10(select+lines+ghost,150)=… ms`.
+
+## C4 client: buildings, queue, tech UI (2026-12-04)
+
+Spec `docs/CHANGES_v1_1.md` §8, C4-1…C4-5.
+
+- **Input**: unchanged U5 model. Placing a building uses the existing build mode: LMB places, `R` rotates, Shift+LMB repeats, RMB cancels. Production buildings are selected with LMB; RMB on the ground sets the rally point; RMB on a queue icon cancels one item (the HUD is not the canvas, so no collision).
+- **Build tab** is the last tab for both sides (`Build`). It lists the side's non-start buildings; a building whose `requires` is not finished is locked (lock icon, tooltip "Locked - needs X"). Buttons are disabled in OVERTIME and at the limit.
+- **Lock rule in the client** (`game/tech.ts`) mirrors `economy/tech.ts`: an item is locked when some building unlocks it and none of those is in `hud.tech`. Footmen are never shown locked (Guardhouse fallback). Disabled buttons use the native `title` as tooltip.
+- **Zone highlight**: one map-sized RGBA texture plane at y 0.2 (depth test off) built from `placementZones(type)`; rebuilt only when the placed type changes.
+- **Queue UI**: grouped by (building, type) in FIFO order of first appearance; shown in the command panel (all items, ATT wave box / DEF guards tab) and in the selection panel (that building). Cancel removes the newest item of that group (`cancelQueued`).
+- **Minimap**: enemy buildings are remembered in `MatchState.knownBuildings` and dropped when their fog cell is visible and the entity is not in the view. Camp alarm = red ring ping for 4 s; the sim already limits the event to once per 10 s, so the announcement is not de-duplicated again.
+- **Construction look**: the model is scaled to `0.2 + 0.8 * build` in height inside a brass wireframe scaffold (full height) plus an ember progress bar above it.
+- **Tutorial**: round 1 gains `supply` and `armory` steps before `buy` (the Armory unlocks the ladder bearer used later).

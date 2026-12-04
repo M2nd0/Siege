@@ -192,11 +192,15 @@ Tick a requirement only when every DoD bullet for it (and the global DoD, TECH_P
 
 ### C4 — Client: UI and rendering
 
-- [ ] **C4-1** ATT Build tab, placement UI for ATT, zones highlighted during placement
-- [ ] **C4-2** Production building selection with unit buttons and queue display, cancel by right-click, locked buttons with …
-- [ ] **C4-3** Top bar income, queued count, tech row; minimap buildings
-- [ ] **C4-4** Construction site visuals (scaffolding look, progress bar), building models for all new buildings (CC0 pack pi…
-- [ ] **C4-5** Tutorial updated: build a Supply Camp, an Armory, queue a unit
+- [x] **C4-1** ATT Build tab, placement UI for ATT, zones highlighted during placement
+- [x] **C4-2** Production building selection with unit buttons and queue display, cancel by right-click, locked buttons with …
+- [x] **C4-3** Top bar income, queued count, tech row; minimap buildings
+- [x] **C4-4** Construction site visuals (scaffolding look, progress bar), building models for all new buildings (CC0 pack pi…
+- [x] **C4-5** Tutorial updated: build a Supply Camp, an Armory, queue a unit
+
+- **C4 notes (2026-12-04):** Build tab for both sides (`ui/BuildTab.tsx`, cost, limit n/max, lock reason); build ghost generalised to buildings with a green allowed-zone overlay (`Overlays.setZones`); locked unit / structure / ability buttons greyed with a lock icon and the needed building in the tooltip (`game/tech.ts`); production building selection shows its unit buttons (`selbuy-*`), construction %, Sell, and its queue (`ui/QueueStrip.tsx`, right-click cancels one); top bar "Queued: N" and a tech row; minimap draws buildings (hollow while under construction), last-known enemy buildings and camp-alarm pings; "Camp under attack" announcement + alarm cue; construction sites rise inside a scaffold frame with a progress bar; every building has its own silhouette in the placeholder registry (the generated GLBs already existed). Tutorial: supply, armory, buy/queue steps (11 attack steps). Details in DECISIONS "C4 client".
+- **Tests:** `tutorial.test.ts`; e2e `buildings.spec.ts` (C4-1, C4-2), `menus.spec.ts` tutorial updated.
+- **Known issues:** the gallery screenshot was not regenerated in this session (no model changes); camp-watch arrows reuse the generic projectile rendering.
 
 ### C5 — Balance and release check
 
