@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import {
   useCallback,
   useEffect,
@@ -52,20 +53,23 @@ export function useTip(): {
     }),
     [hide],
   );
-  const node = tip && (
-    <div
-      className="hud-tooltip hud-tip"
-      data-testid="hud-tip"
-      style={{
-        left: Math.min(tip.x + 14, window.innerWidth - 300),
-        bottom: window.innerHeight - tip.y + 14,
-      }}
-    >
-      <div className="hud-tip-title">{tip.title}</div>
-      {tip.lines.map((l, i) => (
-        <div key={i}>{l}</div>
-      ))}
-    </div>
-  );
+  const node =
+    tip &&
+    createPortal(
+      <div
+        className="hud-tooltip hud-tip"
+        data-testid="hud-tip"
+        style={{
+          left: Math.min(tip.x + 14, window.innerWidth - 300),
+          bottom: window.innerHeight - tip.y + 14,
+        }}
+      >
+        <div className="hud-tip-title">{tip.title}</div>
+        {tip.lines.map((l, i) => (
+          <div key={i}>{l}</div>
+        ))}
+      </div>,
+      document.body,
+    );
   return { bind, node };
 }
