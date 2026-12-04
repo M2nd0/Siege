@@ -66,8 +66,9 @@ test('P7-3: ATT buys units and commands them directly (no human waves)', async (
     timeout: 30_000,
   });
   await readyIfPrep(page);
+  // The easy bot may only be ready when PREP runs out (90 s), so allow the whole PREP.
   await page.waitForFunction(() => window.__siege?.state.hud?.phase === 'BATTLE', null, {
-    timeout: 60_000,
+    timeout: 100_000,
   });
   const ids = await page.evaluate(() => window.__siege!.state.stagingUnits().map((u) => u.id));
   const x0 = await page.evaluate((id) => window.__siege!.state.latest.get(id)!.x, ids[0]!);
@@ -94,8 +95,9 @@ test('P7-6: surrender round → ROUND_END with the opponent point', async ({ pag
   const errors = trackErrors(page);
   await page.goto('/?dev=local&bot=easy&side=att&seed=23');
   await readyIfPrep(page);
+  // The easy bot may only be ready when PREP runs out (90 s), so allow the whole PREP.
   await page.waitForFunction(() => window.__siege?.state.hud?.phase === 'BATTLE', null, {
-    timeout: 60_000,
+    timeout: 100_000,
   });
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('esc-menu')).toBeVisible();

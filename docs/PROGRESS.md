@@ -589,3 +589,14 @@ K1–K10 coverage:
 | K10 | bench number above                                                                                                                                                                                                  |
 
 - **Known issues:** the Attack-order panel text and a grey marker after a _server_ reject are unit-tested but not in e2e; a `blocked` end does not recolour a marker; bench ran 4 frames only under software GL, so the K10 number is a CPU-side sample, not a GPU measurement.
+
+### U6 — Tuning and release check (2026-12-04)
+
+Spec `docs/UNIT_CONTROL_v1_2.md` §10, §11 U6. Numbers and decisions: DECISIONS "U6 tuning and release check".
+
+- **test:slow:** `bot.slow` ok; both difficulty files timed out since U4 (50 rounds > 600 s) and now play 20 rounds / ≥ 16 wins (pass); all 11 Playwright files run, fixed `menus` P15-2 (`V` is the formation key) and `commander` P7-6 (PREP wait 100 s). Flakes logged: `hero` P8-5 under load, `bench` medium/high (3 frames in software GL).
+- **U6-1:** S1–S14 green on seeds 1–5 except S14's wall-clock budget (p95 5–9 ms vs 4 ms in this container; one tuning attempt, no gain, reverted).
+- **U6-2:** `sim:balance` 100 rounds before 26.0 % ATT, after 3 screened attempts (best 27.0 %) → nothing shipped, `balance/combat.ts` unchanged. Round length 11.3–11.5 min ok.
+- **U6-3:** K10 0.57 (medium) / 1.50 (high) ms avg; frame times are meaningless in software GL, the user measures on the school PC.
+- **U6-4:** release checklist §U added; F3 overlay is local-only.
+- **Known issues:** (1) ATT win rate 26–27 % (target 40–60 %), the movement/combat knobs do not move it; needs a dedicated balance phase (R1 0 %, DEF mage 0 %). (2) S14 p95/p99 over the spec in this container. (3) ~17 DEF guard `fight` orders per round end `blocked` in the keep strip (not an approx case; guard crowd). (4) Ranged units ignore walls for line of sight by decision.

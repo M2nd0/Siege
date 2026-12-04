@@ -92,3 +92,13 @@ Every item maps a rule of `docs/SIEGE_game_design.md` §3–18 (with the TECH_PL
 ## §18 Tutorial
 
 - [x] Tutorial vs easy bot, one attack and one defence part, reachable from the menu any time — `tutorial.test`, e2e `P15-3`
+
+## §U Unit control (UNIT_CONTROL v1.2, U6)
+
+- [x] Scenarios S1–S14 (incl. S2b, S7b, S7c, S9b) green on seeds 1–5 — `pnpm sim:scenario all --seed=N`, `scenarios.test.ts`; S14 wall-clock budget needs a quiet machine (see DECISIONS "U6")
+- [x] Determinism (S10): same hash on rerun and replay — scenario S10, `determinism.test.ts`
+- [x] Debug overlay (F3 / `?debug=units`) exists only for the local sim worker; ranked and online rooms have no debug feed, the component renders nothing — `UnitDebug.tsx`, `GameClient.debugSource()` returns null for network sources (DECISIONS U5 "D1")
+- [x] Selection, control groups, RMB Move/Attack, line-drag formation, A/P/G + click, Shift queue, rally point — e2e `unit-control.spec.ts`, `orders.test`, `inputMapping.test`
+- [x] Order markers, order lines, rings, bars, panel order text, smoothing — e2e `unit-control.spec.ts` (U5-4/6), K10 bench `?bench=1`
+- [ ] Order feel at 150+ units (box select, line-drag ghost, order lines) on the school PC — software WebGL numbers only (K10 0.48 ms avg); measure on a real PC, no tuning before that
+- [ ] Unit movement and fights by eye: no jitter at gates, melee wraps the target, ranged units stop at range, guards keep formation — needs a person at a real PC

@@ -52,15 +52,15 @@ test('P15-2: remapping with conflict detection, sensitivity, reset; all persiste
   await expect(core).toHaveText('C');
   // Free key.
   await core.click();
-  await page.keyboard.press('KeyV');
-  await expect(core).toHaveText('V');
+  await page.keyboard.press('KeyJ');
+  await expect(core).toHaveText('J');
   await page.getByTestId('sensitivity').fill('2');
   await page.getByTestId('gfx-select').selectOption('low');
   await page.getByTestId('fps-toggle').check();
   await expect(page.getByTestId('fps-counter')).toBeVisible();
   await page.reload();
   await page.getByTestId('menu-settings').click();
-  await expect(page.getByTestId('key-camCore')).toHaveText('V');
+  await expect(page.getByTestId('key-camCore')).toHaveText('J');
   await expect(page.getByTestId('sensitivity')).toHaveValue('2');
   await expect(page.getByTestId('gfx-select')).toHaveValue('low');
   await expect(page.getByTestId('fps-counter')).toBeVisible();
