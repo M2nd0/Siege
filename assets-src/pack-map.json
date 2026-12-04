@@ -621,5 +621,25 @@
         }
       }
     ]
-  }
+  },
+  "struct.supplyCamp": "kaykit-medieval-hexagon/building_home_A_blue.gltf",
+  "struct.lumberCamp": "kaykit-medieval-hexagon/building_lumbermill_blue.gltf",
+  "struct.treasury": "kaykit-medieval-hexagon/building_home_B_blue.gltf",
+  "struct.market": "kaykit-medieval-hexagon/building_market_blue.gltf",
+  "struct.warCamp": {
+    "file": "kaykit-medieval-hexagon/building_castle_blue.gltf",
+    "simplify": 0.8
+  },
+  "struct.armory": "kaykit-medieval-hexagon/building_blacksmith_blue.gltf",
+  "struct.archeryRange": "kaykit-medieval-hexagon/building_archeryrange_blue.gltf",
+  "struct.siegeWorkshop": "kaykit-medieval-hexagon/building_tower_catapult_blue.gltf",
+  "struct.greatWorkshop": "kaykit-medieval-hexagon/building_windmill_blue.gltf",
+  "struct.sappersLodge": "kaykit-medieval-hexagon/building_mine_blue.gltf",
+  "struct.shrine": "kaykit-medieval-hexagon/building_well_blue.gltf",
+  "struct.guardhouse": "kaykit-medieval-hexagon/building_tower_A_blue.gltf",
+  "struct.barracks": "kaykit-medieval-hexagon/building_barracks_blue.gltf",
+  "struct.chapel": "kaykit-medieval-hexagon/building_church_blue.gltf",
+  "struct.forge": "kaykit-medieval-hexagon/building_watermill_blue.gltf",
+  "struct.mageTower": "kaykit-medieval-hexagon/building_tower_B_blue.gltf",
+  "struct.listeningStation": "kaykit-medieval-hexagon/building_tower_base_blue.gltf"
 }

@@ -600,3 +600,10 @@ Spec `docs/UNIT_CONTROL_v1_2.md` §10, §11 U6. Numbers and decisions: DECISIONS
 - **U6-3:** K10 0.57 (medium) / 1.50 (high) ms avg; frame times are meaningless in software GL, the user measures on the school PC.
 - **U6-4:** release checklist §U added; F3 overlay is local-only.
 - **Known issues:** (1) ATT win rate 26–27 % (target 40–60 %), the movement/combat knobs do not move it; needs a dedicated balance phase (R1 0 %, DEF mage 0 %). (2) S14 p95/p99 over the spec in this container. (3) ~17 DEF guard `fight` orders per round end `blocked` in the keep strip (not an approx case; guard crowd). (4) Ranged units ignore walls for line of sight by decision.
+
+### C4-4 follow-up — real building models and wooden construction frame (2026-12-04)
+
+- Buildings without a real model (all 17 v1.1 buildings were generated): now KayKit Medieval Hexagon Pack (CC0) via `pack-map.json`, generated models stay as fallback. Files 60–135 KiB each, under the 1 MB limit; `warCamp` simplified (0.8) for the 5000-tri budget. Credits in `docs/CREDITS.md`; Meshy not used.
+- Fit: uniform scale to the footprint (clamp raised 3 → 6 for 6×6 buildings), pivot = footprint centre / base on ground, team ring added since pack models have no team slots.
+- Construction sites: shared box geometry + one wood material for all frames (`buildFrame`, no per-site geometry/material); posts, beams, bracing and planks added from 25 % to 100 %; the real model is hidden until 80 % and fades in over the last 20 % (temporary cloned materials, restored/disposed on completion or removal). Progress bar kept.
+- Checks: gallery spec (screenshot reviewed: every building shows, distinct, within footprint), buildings e2e C4-1 green. Not visually inspected: the construction frame in-game (placement in PREP completes at once; no e2e hits a live site).

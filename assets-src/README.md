@@ -17,6 +17,7 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 - **Kenney Castle Kit** (CC0, `License.txt` checked) from OpenGameArt (kenney.nl itself answers 403): `kenney-castle-kit/` holds the three siege machines used. Mapped: `unit.ram`, `unit.catapult`, `unit.siegeTower` (scaled ×2 / ×2.2 / ×3.4, yaw +90° so the front is +Z, wheel and log nodes renamed by `renameSeq`; no team material slots, so the client draws a team-coloured ring). **Not used:** wall, gate, tower, bridge and stairs pieces: they are 1 m modules without damage stages or rubble and would need non-uniform stretching, so the generated 4 m segments with 3 stages + rubble stay (aligned with the sim grid).
 - **Kenney Nature Kit 2.1** (CC0, checked), OpenGameArt: `kenney-nature-kit/`. Mapped: `env.tree_pine` ← tree_pineTallA, `env.tree_oak` ← tree_oak, `env.tree_birch` ← tree_default, `env.rock_a/b/c` ← stone_largeA / stone_tallB / stone_largeC (the kit's rock_* models have grass tops). `env.torch` stays generated (no torch model in the kit).
 - **KayKit Adventurers 2.0 FREE** (CC0, `License.txt` checked) from itch.io: `kaykit-adventurers/` (untracked except the licence). **Not used:** its rig (`Rig_Medium`: hips, upperarm.l, handslot.l, …) is not `humanoid_v1`, and the free animation files only have idle, walk, run, hit, death and jump clips: there are no attack, cast, block, climb or carry clips that the game needs. The 4 heroes and the soldiers keep the generated `humanoid_v1` models.
+- **KayKit Medieval Hexagon Pack 1.0** (CC0, `License.txt` checked), GitHub mirror of the official repo: `kaykit-medieval-hexagon/` (blue variants, shared texture atlas). Mapped to all 17 v1.1 buildings (see table); scaled uniformly to the footprint, base-centre pivot (`modelObject.ts`), a flat team ring marks the side.
 - **Quaternius:** the downloadable packs (itch.io) are under the "Quaternius Asset License v1.0", which is **not CC0** (no redistribution as assets), so they were deleted and not used; the free Bestiary kit has only an imp and a puglin (no troll). The troll stays generated.
 - **Meshy:** retried 2026-12-02: login OK (185 credits) but task creation returns 402 `plan_upgrade_required` (free plan). No task IDs, 0 credits spent. See `docs/DECISIONS.md`.
 - **Generated (§14.3):** every other ID below.
@@ -64,23 +65,23 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `castle.keep_tower` | generated | Inner keep tower 5×5×14 m: square stone tower, crenels, pointed team-colour roof |
 | `castle.keep_wall` | generated | Inner keep wall 6×2×6 m: thick stone wall with crenels and a walkway |
 | `castle.stairs` | generated | Stairs 3×4×4 m: stone steps up to the wall-walk with a side parapet |
-| `struct.supplyCamp` | generated | Building supplyCamp 4×4 m: crates accent, team banner and trim |
-| `struct.lumberCamp` | generated | Building lumberCamp 4×4 m: logs accent, team banner and trim |
-| `struct.treasury` | generated | Building treasury 4×4 m: coins accent, team banner and trim |
-| `struct.market` | generated | Building market 4×4 m: crates accent, team banner and trim |
-| `struct.warCamp` | generated | Building warCamp 6×6 m: tower accent, team banner and trim |
-| `struct.armory` | generated | Building armory 4×4 m: chimney accent, team banner and trim |
-| `struct.archeryRange` | generated | Building archeryRange 4×4 m: targets accent, team banner and trim |
-| `struct.siegeWorkshop` | generated | Building siegeWorkshop 6×6 m: chimney accent, team banner and trim |
-| `struct.greatWorkshop` | generated | Building greatWorkshop 6×6 m: tower accent, team banner and trim |
-| `struct.sappersLodge` | generated | Building sappersLodge 4×4 m: chimney accent, team banner and trim |
-| `struct.shrine` | generated | Building shrine 4×4 m: orb accent, team banner and trim |
-| `struct.guardhouse` | generated | Building guardhouse 4×4 m: tower accent, team banner and trim |
-| `struct.barracks` | generated | Building barracks 4×4 m: targets accent, team banner and trim |
-| `struct.chapel` | generated | Building chapel 4×4 m: bell accent, team banner and trim |
-| `struct.forge` | generated | Building forge 4×4 m: chimney accent, team banner and trim |
-| `struct.mageTower` | generated | Building mageTower 4×4 m: orb accent, team banner and trim |
-| `struct.listeningStation` | generated | Building listeningStation 4×4 m: bell accent, team banner and trim |
+| `struct.supplyCamp` | pack: `kaykit-medieval-hexagon/building_home_A_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building supplyCamp 4×4 m: crates accent, team banner and trim |
+| `struct.lumberCamp` | pack: `kaykit-medieval-hexagon/building_lumbermill_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building lumberCamp 4×4 m: logs accent, team banner and trim |
+| `struct.treasury` | pack: `kaykit-medieval-hexagon/building_home_B_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building treasury 4×4 m: coins accent, team banner and trim |
+| `struct.market` | pack: `kaykit-medieval-hexagon/building_market_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building market 4×4 m: crates accent, team banner and trim |
+| `struct.warCamp` | pack: `kaykit-medieval-hexagon/building_castle_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building warCamp 6×6 m: tower accent, team banner and trim |
+| `struct.armory` | pack: `kaykit-medieval-hexagon/building_blacksmith_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building armory 4×4 m: chimney accent, team banner and trim |
+| `struct.archeryRange` | pack: `kaykit-medieval-hexagon/building_archeryrange_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building archeryRange 4×4 m: targets accent, team banner and trim |
+| `struct.siegeWorkshop` | pack: `kaykit-medieval-hexagon/building_tower_catapult_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building siegeWorkshop 6×6 m: chimney accent, team banner and trim |
+| `struct.greatWorkshop` | pack: `kaykit-medieval-hexagon/building_windmill_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building greatWorkshop 6×6 m: tower accent, team banner and trim |
+| `struct.sappersLodge` | pack: `kaykit-medieval-hexagon/building_mine_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building sappersLodge 4×4 m: chimney accent, team banner and trim |
+| `struct.shrine` | pack: `kaykit-medieval-hexagon/building_well_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building shrine 4×4 m: orb accent, team banner and trim |
+| `struct.guardhouse` | pack: `kaykit-medieval-hexagon/building_tower_A_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building guardhouse 4×4 m: tower accent, team banner and trim |
+| `struct.barracks` | pack: `kaykit-medieval-hexagon/building_barracks_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building barracks 4×4 m: targets accent, team banner and trim |
+| `struct.chapel` | pack: `kaykit-medieval-hexagon/building_church_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building chapel 4×4 m: bell accent, team banner and trim |
+| `struct.forge` | pack: `kaykit-medieval-hexagon/building_watermill_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building forge 4×4 m: chimney accent, team banner and trim |
+| `struct.mageTower` | pack: `kaykit-medieval-hexagon/building_tower_B_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building mageTower 4×4 m: orb accent, team banner and trim |
+| `struct.listeningStation` | pack: `kaykit-medieval-hexagon/building_tower_base_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building listeningStation 4×4 m: bell accent, team banner and trim |
 | `struct.barricade` | generated | Barricade 4 m wide, 3 m high: plank wall with crossed stakes and a team trim |
 | `env.tree_pine` | pack: `kenney-nature-kit/tree_pineTallA.glb` | Used instead of the generated model (kept in `generated/` as fallback): Pine: tapered trunk and 4 stacked cones |
 | `env.tree_oak` | pack: `kenney-nature-kit/tree_oak.glb` | Used instead of the generated model (kept in `generated/` as fallback): Oak: thick trunk with forked limbs and a lumpy canopy |

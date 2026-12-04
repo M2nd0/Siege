@@ -1,5 +1,5 @@
 {
- "totalBytes": 7280124,
+ "totalBytes": 8604864,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -412,29 +412,23 @@
   },
   "struct.archeryRange": {
    "file": "models/struct.archeryRange.glb",
-   "source": "generated",
-   "tris": 204,
-   "bytes": 8764,
+   "source": "pack",
+   "tris": 3819,
+   "bytes": 107100,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_archeryrange_blue"
    ],
    "skinned": false
   },
   "struct.armory": {
    "file": "models/struct.armory.glb",
-   "source": "generated",
-   "tris": 124,
-   "bytes": 7808,
+   "source": "pack",
+   "tris": 2410,
+   "bytes": 86756,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_blacksmith_blue"
    ],
    "skinned": false
   },
@@ -472,15 +466,12 @@
   },
   "struct.barracks": {
    "file": "models/struct.barracks.glb",
-   "source": "generated",
-   "tris": 204,
-   "bytes": 8764,
+   "source": "pack",
+   "tris": 4007,
+   "bytes": 112196,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_barracks_blue"
    ],
    "skinned": false
   },
@@ -513,15 +504,12 @@
   },
   "struct.chapel": {
    "file": "models/struct.chapel.glb",
-   "source": "generated",
-   "tris": 156,
-   "bytes": 8336,
+   "source": "pack",
+   "tris": 1601,
+   "bytes": 73204,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_church_blue"
    ],
    "skinned": false
   },
@@ -543,15 +531,13 @@
   },
   "struct.forge": {
    "file": "models/struct.forge.glb",
-   "source": "generated",
-   "tris": 124,
-   "bytes": 7800,
+   "source": "pack",
+   "tris": 1921,
+   "bytes": 81200,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_watermill_wheel_blue",
+    "building_watermill_blue"
    ],
    "skinned": false
   },
@@ -576,29 +562,26 @@
   },
   "struct.greatWorkshop": {
    "file": "models/struct.greatWorkshop.glb",
-   "source": "generated",
-   "tris": 124,
-   "bytes": 7940,
+   "source": "pack",
+   "tris": 2653,
+   "bytes": 96560,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_windmill_top_fan_blue",
+    "building_windmill_top_blue",
+    "building_windmill_blue"
    ],
    "skinned": false
   },
   "struct.guardhouse": {
    "file": "models/struct.guardhouse.glb",
-   "source": "generated",
-   "tris": 124,
-   "bytes": 7848,
+   "source": "pack",
+   "tris": 2138,
+   "bytes": 81268,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_tower_A_top_blue",
+    "building_tower_A_blue"
    ],
    "skinned": false
   },
@@ -646,44 +629,37 @@
   },
   "struct.listeningStation": {
    "file": "models/struct.listeningStation.glb",
-   "source": "generated",
-   "tris": 156,
-   "bytes": 8232,
+   "source": "pack",
+   "tris": 1538,
+   "bytes": 69960,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_tower_base_blue"
    ],
    "skinned": false
   },
   "struct.lumberCamp": {
    "file": "models/struct.lumberCamp.glb",
-   "source": "generated",
-   "tris": 196,
-   "bytes": 8596,
+   "source": "pack",
+   "tris": 3170,
+   "bytes": 104884,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_lumbermill_saw_blue",
+    "building_lumbermill_top_blue",
+    "building_lumbermill_blue"
    ],
    "skinned": false
   },
   "struct.mageTower": {
    "file": "models/struct.mageTower.glb",
-   "source": "generated",
-   "tris": 188,
-   "bytes": 10044,
+   "source": "pack",
+   "tris": 2418,
+   "bytes": 86508,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_glow_magic",
-    "root_team_trim",
-    "root_team_primary"
+    "building_tower_B_top_blue",
+    "building_tower_B_blue"
    ],
    "skinned": false
   },
@@ -829,15 +805,12 @@
   },
   "struct.market": {
    "file": "models/struct.market.glb",
-   "source": "generated",
-   "tris": 136,
-   "bytes": 8124,
+   "source": "pack",
+   "tris": 3125,
+   "bytes": 94412,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_market_blue"
    ],
    "skinned": false
   },
@@ -866,44 +839,36 @@
   },
   "struct.sappersLodge": {
    "file": "models/struct.sappersLodge.glb",
-   "source": "generated",
-   "tris": 124,
-   "bytes": 7852,
+   "source": "pack",
+   "tris": 1126,
+   "bytes": 68008,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_mine_blue"
    ],
    "skinned": false
   },
   "struct.shrine": {
    "file": "models/struct.shrine.glb",
-   "source": "generated",
-   "tris": 188,
-   "bytes": 10008,
+   "source": "pack",
+   "tris": 726,
+   "bytes": 60356,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_glow_magic",
-    "root_team_trim",
-    "root_team_primary"
+    "building_well_blue"
    ],
    "skinned": false
   },
   "struct.siegeWorkshop": {
    "file": "models/struct.siegeWorkshop.glb",
-   "source": "generated",
-   "tris": 124,
-   "bytes": 7884,
+   "source": "pack",
+   "tris": 2864,
+   "bytes": 93360,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "catapult_arm_blue",
+    "catapult_turret_blue",
+    "building_tower_catapult_blue"
    ],
    "skinned": false
   },
@@ -945,15 +910,12 @@
   },
   "struct.supplyCamp": {
    "file": "models/struct.supplyCamp.glb",
-   "source": "generated",
-   "tris": 136,
-   "bytes": 8124,
+   "source": "pack",
+   "tris": 1011,
+   "bytes": 64428,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_home_A_blue"
    ],
    "skinned": false
   },
@@ -974,29 +936,23 @@
   },
   "struct.treasury": {
    "file": "models/struct.treasury.glb",
-   "source": "generated",
-   "tris": 220,
-   "bytes": 8748,
+   "source": "pack",
+   "tris": 1393,
+   "bytes": 71320,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_home_B_blue"
    ],
    "skinned": false
   },
   "struct.warCamp": {
    "file": "models/struct.warCamp.glb",
-   "source": "generated",
-   "tris": 124,
-   "bytes": 7952,
+   "source": "pack",
+   "tris": 4048,
+   "bytes": 116044,
    "clips": [],
    "nodes": [
-    "root",
-    "root_body",
-    "root_team_trim",
-    "root_team_primary"
+    "building_castle_blue"
    ],
    "skinned": false
   },

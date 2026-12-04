@@ -15,6 +15,7 @@ assets-src/*
 !assets-src/kenney-castle-kit/
 !assets-src/kenney-nature-kit/
 !assets-src/kaykit/
+!assets-src/kaykit-medieval-hexagon/
 .env
 .env.*
 e2e/artifacts/*

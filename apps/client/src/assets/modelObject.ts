@@ -590,8 +590,17 @@ export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
       const d = turn ? ctx.w : ctx.d;
       fit = wrapFit(model, body, w / nw, ctx.h / nh, d / nd, turn ? Math.PI / 2 : 0);
     } else {
-      const s = Math.min(3, Math.max(0.4, Math.min(ctx.w / nw, ctx.d / nd)));
+      // Buildings (4×4 / 6×6 m): uniform scale so the model's footprint fills the sim footprint.
+      const s = Math.min(6, Math.max(0.4, Math.min(ctx.w / nw, ctx.d / nd)));
       fit = wrapFit(model, body, s, s, s);
+      // Pack buildings have no team-coloured slots: a flat plinth ring marks the team.
+      if (!src.teamTinted) {
+        const r = Math.min(ctx.w, ctx.d) / 2;
+        const ring = new Mesh(new RingGeometry(r * 0.93, r, 32), teamRingMaterial(ctx.team));
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.04;
+        out.add(ring);
+      }
     }
     out.add(fit);
     out.userData.rig = new StructureRig(model, fit);

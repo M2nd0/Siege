@@ -7,14 +7,12 @@
 import { SIDE_YAW, wallSide } from '../world/wallFit';
 import {
   BoxGeometry,
-  EdgesGeometry,
   Frustum,
   Group,
-  LineBasicMaterial,
-  LineSegments,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   type Camera,
   type Material,
@@ -50,7 +48,67 @@ import type { BattleFx, FxEntities } from '../../fx/effects';
 const STAGE_SCALE = [1, 0.86, 0.68];
 const RUBBLE_SCALE = 0.14;
 
-const scaffoldMat = new LineBasicMaterial({ color: 0xc9a26a });
+// Construction frame (C4-4): one shared unit box + one wood material for every site.
+const frameGeo = new BoxGeometry(1, 1, 1);
+const frameMat = new MeshStandardMaterial({ color: 0x9a6b3c, roughness: 0.9 });
+const PLANK_FROM = 0.25; // progress at which the first plank appears
+const FADE_FROM = 0.8; // the real model fades in over the last 20 %
+
+/** Wooden frame of a w×d×h footprint: posts, beams, bracing and a stack of planks (userData.planks). */
+function buildFrame(w: number, d: number, h: number): Group {
+  const g = new Group();
+  g.name = 'scaffold';
+  const box = (sx: number, sy: number, sz: number, x: number, y: number, z: number): Mesh => {
+    const m = new Mesh(frameGeo, frameMat);
+    m.scale.set(sx, sy, sz);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  };
+  const t = 0.18;
+  const fh = h * 0.92;
+  const hx = w / 2 - t;
+  const hz = d / 2 - t;
+  const px = [-hx, hx];
+  const pz = [-hz, hz];
+  for (const x of px) for (const z of pz) box(t, fh, t, x, fh / 2, z);
+  for (const y of [0.15, fh * 0.5, fh]) {
+    for (const z of pz) box(hx * 2 + t, t * 0.8, t * 0.8, 0, y, z);
+    for (const x of px) box(t * 0.8, t * 0.8, hz * 2 + t, x, y, 0);
+  }
+  // Diagonal braces on the two long faces.
+  const len = Math.hypot(hx * 2, fh * 0.5);
+  const ang = Math.atan2(fh * 0.5, hx * 2);
+  for (const z of pz) {
+    const b = box(len, t * 0.6, t * 0.6, 0, fh * 0.25, z);
+    b.rotation.z = ang;
+  }
+  // Planks, lowest first, on the four faces.
+  const rows = Math.max(3, Math.round(fh / 0.45));
+  const planks: Mesh[] = [];
+  for (let r = 0; r < rows; r++) {
+    const y = 0.3 + (r / rows) * (fh - 0.4);
+    planks.push(box(hx * 2, 0.3, 0.06, 0, y, -hz - 0.02));
+    planks.push(box(hx * 2, 0.3, 0.06, 0, y + 0.02, hz + 0.02));
+    planks.push(box(0.06, 0.3, hz * 2, -hx - 0.02, y, 0));
+    planks.push(box(0.06, 0.3, hz * 2, hx + 0.02, y + 0.02, 0));
+  }
+  for (const p of planks) p.visible = false;
+  g.userData.planks = planks;
+  return g;
+}
+
+/** Shows planks in order as progress goes from 25 % to 100 %. */
+function setFramePlanks(g: Object3D, progress: number): void {
+  const planks = g.userData.planks as Mesh[];
+  const n = Math.round(
+    Math.max(0, Math.min(1, (progress - PLANK_FROM) / (1 - PLANK_FROM))) * planks.length,
+  );
+  if (g.userData.n === n) return;
+  g.userData.n = n;
+  for (let i = 0; i < planks.length; i++) planks[i]!.visible = i < n;
+}
 const barGeo = new PlaneGeometry(1, 1);
 barGeo.translate(0.5, 0, 0);
 const barBgMat = new MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.75 });
@@ -93,6 +151,8 @@ interface Rec {
   /** v1.1 construction: progress bar and scaffolding (only while `build` is set). */
   pbar: HpBar | null;
   scaffold: Object3D | null;
+  /** Fade state of the real model while it is being built (quantised alpha, cloned materials). */
+  fade: { alpha: number; orig: Map<Mesh, Material | Material[]> } | null;
   barWidth: number;
   /** Bar height above the entity origin. */
   top: number;
@@ -263,6 +323,7 @@ export class EntityRenderer implements FxEntities {
       bar: null,
       pbar: null,
       scaffold: null,
+      fade: null,
       barWidth,
       top,
       kind: e.kind,
@@ -409,11 +470,7 @@ export class EntityRenderer implements FxEntities {
         const rubble = (e.flags & ViewFlag.RUBBLE) !== 0;
         const site = e.build !== undefined && !rubble;
         // Construction site: the building rises with its progress inside a scaffold frame.
-        o.scale.y = rubble
-          ? RUBBLE_SCALE
-          : site
-            ? 0.2 + 0.8 * e.build!
-            : (STAGE_SCALE[e.state] ?? 1);
+        o.scale.y = rubble ? RUBBLE_SCALE : site ? 1 : (STAGE_SCALE[e.state] ?? 1);
         this.updateSite(rec, e, o, site, px, y, pz, camera);
         if (e.type === 'ladder') o.rotation.y = s.yaw;
       } else if (e.kind === 'Projectile') {
@@ -504,36 +561,68 @@ export class EntityRenderer implements FxEntities {
   ): void {
     if (!site) {
       if (rec.scaffold) {
-        o.remove(rec.scaffold);
+        o.remove(rec.scaffold); // geometry and material are shared: nothing to dispose
         rec.scaffold = null;
       }
+      this.fadeModel(rec, o, 1);
       if (rec.pbar) rec.pbar.group.visible = false;
       return;
     }
+    const progress = Math.max(0, Math.min(1, e.build ?? 0));
     if (!rec.scaffold) {
       const sz = this.structureSize(e);
-      const g = new LineSegments(
-        new EdgesGeometry(new BoxGeometry(sz.w, sz.h + 0.8, sz.d)),
-        scaffoldMat,
-      );
-      g.position.y = (sz.h + 0.8) / 2;
-      g.name = 'scaffold';
-      rec.scaffold = g;
-      o.add(g);
+      rec.scaffold = buildFrame(sz.w, sz.d, sz.h);
+      o.add(rec.scaffold);
     }
-    // Keep the frame at full height while the model grows inside it.
-    rec.scaffold.scale.y = 1 / Math.max(0.05, o.scale.y);
+    setFramePlanks(rec.scaffold, progress);
+    this.fadeModel(rec, o, Math.max(0, (progress - FADE_FROM) / (1 - FADE_FROM)));
     if (!rec.pbar) {
       rec.pbar = makeBar(Math.max(2, rec.barWidth), 0xe0802a);
       this.root.add(rec.pbar.group);
     }
-    rec.pbar.fill.scale.x = Math.max(2, rec.barWidth) * Math.max(0, Math.min(1, e.build ?? 0));
+    rec.pbar.fill.scale.x = Math.max(2, rec.barWidth) * progress;
     rec.pbar.group.position.set(px, y + rec.top + 0.9, pz);
     rec.pbar.group.quaternion.copy(camera.quaternion);
     rec.pbar.group.visible = true;
   }
 
+  /** Fades the real model (everything but the frame) in: hidden at 0, opaque at 1 (materials restored). */
+  private fadeModel(rec: Rec, o: Object3D, alphaIn: number): void {
+    const alpha = Math.round(alphaIn * 10) / 10;
+    if ((rec.fade?.alpha ?? 1) === alpha) return;
+    const fade = (rec.fade ??= { alpha: 1, orig: new Map() });
+    fade.alpha = alpha;
+    o.traverse((c) => {
+      if (!(c instanceof Mesh) || c.parent === rec.scaffold) return;
+      if (alpha >= 1) {
+        const orig = fade.orig.get(c);
+        if (orig) {
+          for (const m of Array.isArray(c.material) ? c.material : [c.material]) m.dispose();
+          c.material = orig;
+        }
+        c.visible = true;
+      } else if (alpha <= 0) {
+        c.visible = false;
+      } else {
+        if (!fade.orig.has(c)) {
+          fade.orig.set(c, c.material);
+          c.material = Array.isArray(c.material)
+            ? c.material.map((m) => m.clone())
+            : c.material.clone();
+        }
+        c.visible = true;
+        for (const m of Array.isArray(c.material) ? c.material : [c.material]) {
+          m.transparent = true;
+          m.opacity = alpha;
+          m.depthWrite = alpha > 0.9;
+        }
+      }
+    });
+    if (alpha >= 1) rec.fade = null;
+  }
+
   private drop(id: number, rec: Rec, keepObject = false): void {
+    if (rec.fade) this.fadeModel(rec, rec.obj, 1); // frees the cloned fade materials
     if (rec.flash) clearFlash(rec.flash);
     if (!keepObject && !this.ghosts.some((g) => g.obj === rec.obj)) this.root.remove(rec.obj);
     if (rec.bar) this.root.remove(rec.bar.group);
