@@ -212,7 +212,7 @@ describe('snapshot codec (TECH_PLAN §8.3)', () => {
     v.tech = ['warCamp', 'armory', 'siegeWorkshop', 'listeningStation'];
     const bytes = encodeSnapshot(b.build(v));
     expect(bytes[0]).toBe(SNAP_VERSION);
-    expect(SNAP_VERSION).toBe(5);
+    expect(SNAP_VERSION).toBe(6);
     const back = decodeSnapshot(bytes);
     expect(back.queue).toEqual(v.queue);
     expect(back.tech).toEqual(v.tech);
@@ -227,6 +227,24 @@ describe('snapshot codec (TECH_PLAN §8.3)', () => {
     const e = decodeSnapshot(encodeSnapshot(b.build(v)));
     expect(e.queue).toEqual([]);
     expect(e.tech).toEqual([]);
+  });
+
+  it('K8: the own-unit order carries its target id through the codec', () => {
+    const b = new SnapshotBuilder();
+    const [u] = entities(1, 3);
+    const e: ViewEntity = {
+      ...u!,
+      kind: 'Unit',
+      type: 'swordsman',
+      ord: { kind: 3, id: 65535, queued: 2, target: 4_000_001 },
+    };
+    const back = decodeSnapshot(encodeSnapshot(b.build(view([e], fogGrid(1)))));
+    expect(unsnapEntity(back.entities[0]!).ord).toEqual({
+      kind: 3,
+      id: 65535,
+      queued: 2,
+      target: 4_000_001,
+    });
   });
 
   it('a 200-entity snapshot with a fog delta is ≤ 10 KB', () => {

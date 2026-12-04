@@ -84,6 +84,12 @@ export interface SiegeDebug {
   welcome: Welcome | null;
   /** Audio manager counters and the cue log (e2e, leak checks). */
   audio: () => { stats: AudioStats; log: string[] };
+  /** K1/K2/K4 feedback state: recent markers, order line segments, bars drawn (e2e). */
+  feedback: () => {
+    markers: { kind: string; grey: boolean; reason: string }[];
+    lineSegs: number;
+    bars: number;
+  };
   shotReady: boolean;
 }
 
@@ -215,6 +221,7 @@ export class GameClient {
             });
         }
         this.renderer?.battle.onEvents(e);
+        this.renderer?.entities.onEvents(e, performance.now());
         this.hero?.onEvents(e);
         this.audioDirector.onEvents(e);
       }),
@@ -265,6 +272,7 @@ export class GameClient {
       (c) => this.send(c),
       (x, z) => this.focus(x, z),
     );
+    this.commander.onAck = () => audio.play('unit_ack');
     this.hero = new HeroMode(
       this.host,
       this.renderer,
@@ -504,6 +512,15 @@ export class GameClient {
       looks: () => this.looks,
       welcome: this.welcome,
       audio: () => ({ stats: audio.stats(), log: [...audio.log] }),
+      feedback: () => ({
+        markers: (this.commander?.markers.recent() ?? []).map((m) => ({
+          kind: m.kind,
+          grey: m.grey,
+          reason: m.reason,
+        })),
+        lineSegs: r.overlays.lineCount,
+        bars: r.entities.stats.bars,
+      }),
       shotReady: false,
     };
   }

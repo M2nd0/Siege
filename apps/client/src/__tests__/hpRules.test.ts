@@ -32,12 +32,19 @@ describe('HP bar rules (TECH_PLAN §11.3)', () => {
     expect(hpBarVisible(e('Structure', 'map_wall', 0, ViewFlag.RUBBLE), false, 0)).toBe(false);
   });
 
-  it('infantry only when selected or damaged in the last 3 s', () => {
-    const u = e('Unit', 'swordsman', 80);
-    expect(hpBarVisible(u, false, Infinity)).toBe(false);
-    expect(hpBarVisible(u, true, Infinity)).toBe(true);
-    expect(hpBarVisible(u, false, 2.9)).toBe(true);
-    expect(hpBarVisible(u, false, 3.1)).toBe(false);
+  it('K4: infantry when damaged or selected, everything while Alt is held', () => {
+    const full = e('Unit', 'swordsman', 100);
+    const hurt = e('Unit', 'swordsman', 80);
+    expect(hpBarVisible(full, false, Infinity)).toBe(false);
+    expect(hpBarVisible(full, true, Infinity)).toBe(true);
+    expect(hpBarVisible(hurt, false, Infinity)).toBe(true);
+    expect(hpBarVisible(full, false, 2.9)).toBe(true);
+    expect(hpBarVisible(full, false, 3.1)).toBe(false);
+    expect(hpBarVisible(full, false, Infinity, 'all', true)).toBe(true);
+    expect(hpBarVisible(e('Structure', 'map_wall'), false, Infinity, 'all', true)).toBe(true);
+    expect(
+      hpBarVisible(e('Structure', 'map_wall', 0, ViewFlag.RUBBLE), false, 0, 'all', true),
+    ).toBe(false);
   });
 
   it('traps never show a bar', () => {

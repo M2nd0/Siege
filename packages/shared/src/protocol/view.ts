@@ -88,8 +88,8 @@ export interface ViewEntity {
   hero?: HeroViewExtra;
   /** v1.1 construction site: build progress 0..1 (absent once finished). */
   build?: number;
-  /** Own units with an order: its kind (`OrderCode`), id and queue length (O3). */
-  ord?: { kind: number; id: number; queued: number };
+  /** Own units with an order: its kind (`OrderCode`), id, queue length (O3) and the target id (combat target, or the Attack / Guard target; 0 = none, K8). */
+  ord?: { kind: number; id: number; queued: number; target: number };
 }
 
 /** One queued purchase of the viewer's side, in FIFO order (v1.1 §3.3). */

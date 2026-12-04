@@ -19,6 +19,7 @@ import { getGfxLevel } from '../fx/gfx';
 import { MatchState } from '../game/MatchState';
 import { GameRenderer } from './GameRenderer';
 import { formatBenchLine, percentile } from './benchStats';
+import { OrderTracker, buildOrderLines } from '../game/orderTracker';
 
 export interface BenchResult {
   level: string;
@@ -32,6 +33,9 @@ export interface BenchResult {
   particlesPeak: number;
   draws: number;
   triangles: number;
+  /** K10: selection rings + order lines + formation ghost for 150 selected units, CPU ms per frame. */
+  selectionAvgMs: number;
+  selectionP95Ms: number;
   /** The copy-paste result line (`BENCH gfx=… p95=…`). */
   line: string;
 }
@@ -141,6 +145,14 @@ export async function startBench(
   let last = performance.now();
   const t0 = last;
   const times: number[] = [];
+  // K10: every unit selected, each with two queued orders, a 150-slot ghost, worst-case lines.
+  const tracker = new OrderTracker();
+  const selTimes: number[] = [];
+  const ghostSlots = Array.from({ length: UNITS }, (_, i) => ({
+    x: cc.x - 40 + (i % 30) * 1.2,
+    z: cc.z + 20 + Math.floor(i / 30) * 1.2,
+    role: 'melee' as const,
+  }));
   let ragdollsPeak = 0;
   let chunksPeak = 0;
   let particlesPeak = 0;
@@ -272,7 +284,35 @@ export async function startBench(
       }
     }
     r.applyCamera({ x: cc.x, z: cc.z, height: 55, yaw: 0 });
+    // K10: the selection / order-line / ghost work of a commander frame with 150 selected units.
+    r.entities.selected = new Set(units.map((u) => u.e.id));
+    const ord = units.map((u, i) => ({ ...u.e, ord: { kind: 1, id: 7, queued: 1, target: 0 }, i }));
+    for (const u of ord) {
+      tracker.record(
+        [u.id],
+        { id: 7, kind: 'move', points: [{ x: cc.x + u.i, z: cc.z }], targetId: 0 },
+        false,
+      );
+      tracker.record(
+        [u.id],
+        { id: 8, kind: 'fight', points: [{ x: cc.x, z: cc.z + u.i }], targetId: 0 },
+        true,
+      );
+    }
+    const ts = performance.now();
+    r.overlays.setOrderLines(buildOrderLines(ord, tracker, () => null, Infinity));
+    r.overlays.setFormationGhost({
+      p0: { x: cc.x - 40, z: cc.z + 20 },
+      p1: { x: cc.x - 4, z: cc.z + 20 },
+      preset: 'line',
+      slots: ghostSlots,
+    });
+    const sel0 = performance.now() - ts;
     r.render(state, now);
+    if (el > warm && !done) {
+      const c = r.overlays.cost;
+      selTimes.push(sel0 + c.rings);
+    }
     const l = r.battle.live;
     ragdollsPeak = Math.max(ragdollsPeak, l.ragdolls);
     chunksPeak = Math.max(chunksPeak, l.chunks);
@@ -300,10 +340,21 @@ export async function startBench(
         height: gl.drawingBufferHeight,
         gpu,
       });
-      const res: BenchResult = { ...base, ragdollsPeak, chunksPeak, particlesPeak, line };
+      const ss = [...selTimes].sort((a, b) => a - b);
+      const selectionAvgMs = ss.reduce((a, b) => a + b, 0) / Math.max(1, ss.length);
+      const selectionP95Ms = percentile(ss, 0.95);
+      const res: BenchResult = {
+        ...base,
+        ragdollsPeak,
+        chunksPeak,
+        particlesPeak,
+        selectionAvgMs,
+        selectionP95Ms,
+        line: `${line} K10(select+lines+ghost,150)=${selectionAvgMs.toFixed(2)}ms avg / ${selectionP95Ms.toFixed(2)}ms p95`,
+      };
       window.__bench = res;
-      out.textContent = line;
-      console.log(line);
+      out.textContent = res.line;
+      console.log(res.line);
     } else if (!done) {
       out.textContent = `bench ${getGfxLevel()} … ${Math.max(0, warm + secs - el).toFixed(0)} s`;
     }

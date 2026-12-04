@@ -165,7 +165,12 @@ export function SelectionPanel() {
       </div>
       {own.length > 0 && (
         <div className="ui-muted" data-testid="sel-orders">
-          {active.length > 0 ? summarizeStates(active) : 'No orders (all roles off)'}
+          {active.length > 0
+            ? summarizeStates(active, (id) => {
+                const t = g.state.latest.get(id);
+                return t ? nameOf(t.type) : undefined;
+              })
+            : 'No orders (all roles off)'}
         </div>
       )}
       {roles.size > 1 && (

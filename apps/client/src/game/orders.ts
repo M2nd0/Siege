@@ -11,7 +11,11 @@ import {
 } from '@siege/shared';
 
 /** What the selection panel prints for a unit (K8). */
-export function unitStateText(e: Pick<ViewEntity, 'state' | 'ord'>): string {
+export function unitStateText(
+  e: Pick<ViewEntity, 'state' | 'ord'>,
+  /** Display name of a target id (K8: "Attacking Footman"); undefined when not visible. */
+  targetName?: (id: number) => string | undefined,
+): string {
   switch (e.state) {
     case UnitState.WAITING_PATH:
       return 'Waiting for path';
@@ -20,7 +24,8 @@ export function unitStateText(e: Pick<ViewEntity, 'state' | 'ord'>): string {
     case UnitState.FIGHTING:
       return 'Fighting';
     case UnitState.ATTACKING:
-      return e.ord?.kind === OrderCode.ATTACK ? 'Attacking' : 'Fighting';
+      if (e.ord?.kind !== OrderCode.ATTACK) return 'Fighting';
+      return attackText(e, targetName);
     case UnitState.HOLD:
       return 'Holding';
     case UnitState.CLIMBING:
@@ -36,11 +41,22 @@ export function unitStateText(e: Pick<ViewEntity, 'state' | 'ord'>): string {
   }
 }
 
+function attackText(
+  e: Pick<ViewEntity, 'ord'>,
+  targetName?: (id: number) => string | undefined,
+): string {
+  const name = e.ord?.target ? targetName?.(e.ord.target) : undefined;
+  return name ? `Attacking ${name}` : 'Attacking';
+}
+
 /** "Moving ×12 · Idle ×3", most common first; a single state is printed alone. */
-export function summarizeStates(list: readonly Pick<ViewEntity, 'state' | 'ord'>[]): string {
+export function summarizeStates(
+  list: readonly Pick<ViewEntity, 'state' | 'ord'>[],
+  targetName?: (id: number) => string | undefined,
+): string {
   const counts = new Map<string, number>();
   for (const e of list) {
-    const t = unitStateText(e);
+    const t = unitStateText(e, targetName);
     counts.set(t, (counts.get(t) ?? 0) + 1);
   }
   const rows = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));

@@ -19,9 +19,12 @@ import {
 } from 'three';
 import {
   CLIENT,
+  COMBAT,
   GFX,
   GFX_DEFAULT,
+  MOVEMENT,
   STRUCTURE_STATS,
+  UNIT_STATS,
   ViewFlag,
   type BuiltMap,
   type HeroClass,
@@ -34,6 +37,8 @@ import { AssetRegistry, assetIdFor, type AssetCtx } from '../../assets/AssetRegi
 import type { Rig } from '../../assets/modelObject';
 import type { InterpolatedEntity } from '../../net/interp';
 import { animLod, hpBarVisible } from './hpRules';
+import { smoothStep, turnToward, type SmoothState } from './smoothing';
+import { applyFlash, clearFlash, disposeFlashVariants, type FlashStore } from './hitFlash';
 import { EMPTY_LOOK, mixHex, type Look } from '../cosmetics';
 import type { BattleFx, FxEntities } from '../../fx/effects';
 
@@ -96,6 +101,11 @@ interface Rec {
   /** Time and distance accumulated while the animation was skipped (animation LOD). */
   accDt: number;
   accMoved: number;
+  /** K5: smoothed render position (units) and the yaw turned toward the interpolated one. */
+  smooth: SmoothState | null;
+  yaw: number;
+  /** K6: material swap of a running hit flash. */
+  flash: FlashStore | null;
 }
 
 /** A dead unit playing its death clip before it is removed. */
@@ -105,7 +115,9 @@ interface Ghost {
   until: number;
 }
 
-const DEATH_SECONDS = 1.4;
+/** K6: a dead unit's clip is sped up to fit `CLIENT.deathMs` (the clips last about a second). */
+const DEATH_SECONDS = CLIENT.deathMs / 1000;
+const DEATH_SPEED = 1 / DEATH_SECONDS;
 const DEATH_WINDOW = 0.8;
 
 export interface EntityRendererOptions {
@@ -126,6 +138,10 @@ export class EntityRenderer implements FxEntities {
   private mapByKey = new Map<string, MapStructureDef>();
   private castleCenter: { x: number; z: number };
   selected = new Set<number>();
+  /** K4: Alt held shows every health bar. */
+  altBars = false;
+  /** K6: attack swings waiting for their render time (events arrive `interpDelayMs` early). */
+  private swings: { id: number; at: number }[] = [];
   /** Cosmetics of the owner of each side (set by the game client; empty = defaults). */
   look: (side: Side) => Look = () => EMPTY_LOOK;
   /** Entities not drawn (the owner's own hero in first person, TECH_PLAN §11.5). */
@@ -138,6 +154,32 @@ export class EntityRenderer implements FxEntities {
   private readonly vp = new Matrix4();
   /** Per-frame counters for tests and the bench (animations run / skipped, bars drawn). */
   readonly stats = { animated: 0, throttled: 0, frozen: 0, offscreen: 0, bars: 0 };
+
+  /** K6: the sim's attackStart events start the attack clip at render time. */
+  onEvents(events: readonly { t: string; id?: number }[], now: number): void {
+    for (const ev of events) {
+      if (ev.t === 'attack' && ev.id !== undefined)
+        this.swings.push({ id: ev.id, at: now + CLIENT.interpDelayMs });
+    }
+  }
+
+  private runSwings(now: number): void {
+    if (this.swings.length === 0) return;
+    this.swings = this.swings.filter((s) => {
+      if (s.at > now) return true;
+      const rec = this.recs.get(s.id);
+      const type = rec?.obj.userData.unitType as string | undefined;
+      if (rec?.rig?.swing && type) {
+        const st = UNIT_STATS[type as keyof typeof UNIT_STATS];
+        const ranged = st?.attack === 'ranged';
+        const secs = ranged
+          ? COMBAT.rangedWindup + COMBAT.backswing.ranged
+          : COMBAT.meleeWindup + COMBAT.backswing.melee;
+        rec.rig.swing(secs, type);
+      }
+      return false;
+    });
+  }
 
   /** Applies the graphics preset (HP bar rules, bar cap, animation LOD distances). */
   configure(gfx: (typeof GFX)[keyof typeof GFX]): void {
@@ -204,6 +246,7 @@ export class EntityRenderer implements FxEntities {
       });
     }
     obj.userData.entityId = e.id;
+    if (e.kind === 'Unit') obj.userData.unitType = e.type;
     this.root.add(obj);
     return {
       obj,
@@ -222,6 +265,9 @@ export class EntityRenderer implements FxEntities {
       vz: 0,
       accDt: 0,
       accMoved: 0,
+      smooth: null,
+      yaw: e.yaw,
+      flash: null,
     };
   }
 
@@ -250,6 +296,7 @@ export class EntityRenderer implements FxEntities {
     const dt = Math.min(0.1, rawDt);
     this.lastNow = now;
     this.tickGhosts(dt, now);
+    this.runSwings(now);
     for (const s of samples) {
       const e = s.e;
       seen.add(e.id);
@@ -269,18 +316,48 @@ export class EntityRenderer implements FxEntities {
       if (e.kind === 'Structure') this.structures.set(e.id, e);
       const o = rec.obj;
       o.visible = !this.hidden.has(e.id);
+      // K5: units get the critically damped filter and a turn-rate limited facing.
+      let px = s.x;
+      let pz = s.z;
+      let yaw = s.yaw;
+      if (e.kind === 'Unit') {
+        const sm = (rec.smooth ??= { x: s.x, z: s.z, vx: 0, vz: 0 });
+        if (rawDt > 0 && rawDt <= 0.5) {
+          smoothStep(sm, s.x, s.z, dt);
+          const size = UNIT_STATS[e.type as keyof typeof UNIT_STATS]?.size ?? 'infantry';
+          rec.yaw = turnToward(rec.yaw, s.yaw, MOVEMENT.physics[size].turnRate * dt);
+        } else {
+          sm.x = s.x;
+          sm.z = s.z;
+          sm.vx = sm.vz = 0;
+          rec.yaw = s.yaw;
+        }
+        px = sm.x;
+        pz = sm.z;
+        yaw = rec.yaw;
+      }
       let y = s.y;
       if (e.flags & ViewFlag.UNDERGROUND) y -= 1.4;
-      o.position.set(s.x, y, s.z);
+      o.position.set(px, y, pz);
       const ago = (now - (lastDamaged.get(e.id) ?? -Infinity)) / 1000;
-      const moved = Math.hypot(s.x - rec.lastX, s.z - rec.lastZ);
+      // K6: hit flash; the damage event arrives `interpDelayMs` before the unit is drawn at that time.
+      if (e.kind === 'Unit' || e.kind === 'Hero') {
+        const flashAgo = ago * 1000 - CLIENT.interpDelayMs;
+        const on = o.visible && flashAgo >= 0 && flashAgo < CLIENT.hitFlashMs;
+        if (on && !rec.flash) rec.flash = applyFlash(o);
+        else if (!on && rec.flash) {
+          clearFlash(rec.flash);
+          rec.flash = null;
+        }
+      }
+      const moved = Math.hypot(px - rec.lastX, pz - rec.lastZ);
       if (rawDt > 0.001) {
-        rec.vx = (s.x - rec.lastX) / rawDt;
-        rec.vz = (s.z - rec.lastZ) / rawDt;
+        rec.vx = (px - rec.lastX) / rawDt;
+        rec.vz = (pz - rec.lastZ) / rawDt;
       }
       const lastY = rec.lastY;
-      rec.lastX = s.x;
-      rec.lastZ = s.z;
+      rec.lastX = px;
+      rec.lastZ = pz;
       rec.lastY = s.y;
       if (rec.rig) {
         // Animation LOD (§11.3): full rate near the camera, ANIM_LOD.throttledHz beyond, frozen
@@ -289,7 +366,7 @@ export class EntityRenderer implements FxEntities {
         rec.accMoved += moved;
         let run = true;
         if (e.kind === 'Unit') {
-          const d = Math.hypot(s.x - cam.x, y - cam.y, s.z - cam.z);
+          const d = Math.hypot(px - cam.x, y - cam.y, pz - cam.z);
           const lod = animLod(d, rec.accDt, lodScale);
           if (!o.visible) run = false;
           else if (lod === 'frozen') {
@@ -317,7 +394,7 @@ export class EntityRenderer implements FxEntities {
           rec.accDt = rec.accMoved = 0;
           st.animated++;
         }
-        if (e.kind !== 'Structure' || e.type === 'ladder') o.rotation.y = s.yaw;
+        if (e.kind !== 'Structure' || e.type === 'ladder') o.rotation.y = yaw;
       } else if (e.kind === 'Structure') {
         const rubble = (e.flags & ViewFlag.RUBBLE) !== 0;
         o.scale.y = rubble ? RUBBLE_SCALE : (STAGE_SCALE[e.state] ?? 1);
@@ -326,7 +403,7 @@ export class EntityRenderer implements FxEntities {
         // Pitch along the flight path (yaw alone made arrows fly flat).
         o.rotation.set(-Math.atan2(s.y - lastY, Math.max(0.01, moved)), s.yaw, 0, 'YXZ');
       } else {
-        o.rotation.y = s.yaw;
+        o.rotation.y = yaw;
       }
       if (rec.crystal) {
         rec.crystal.rotation.y = now * 0.0008;
@@ -335,7 +412,7 @@ export class EntityRenderer implements FxEntities {
       // HP bar.
       const show =
         o.visible &&
-        hpBarVisible(e, this.selected.has(e.id), ago, this.gfx.hpBars) &&
+        hpBarVisible(e, this.selected.has(e.id), ago, this.gfx.hpBars, this.altBars) &&
         (e.kind !== 'Unit' || st.bars < this.gfx.hpBarCap);
       if (show) {
         st.bars++;
@@ -346,7 +423,7 @@ export class EntityRenderer implements FxEntities {
         const frac = Math.max(0, Math.min(1, e.hp / e.maxHp));
         rec.bar.fill.scale.x = rec.barWidth * frac;
         const scaleY = e.kind === 'Structure' ? o.scale.y : 1;
-        rec.bar.group.position.set(s.x, y + rec.top * scaleY, s.z);
+        rec.bar.group.position.set(px, y + rec.top * scaleY, pz);
         rec.bar.group.quaternion.copy(camera.quaternion);
         rec.bar.group.visible = true;
       } else if (rec.bar) {
@@ -384,7 +461,7 @@ export class EntityRenderer implements FxEntities {
         this.root.remove(g.obj);
         return false;
       }
-      g.rig.tick?.(dt);
+      g.rig.tick?.(dt * DEATH_SPEED);
       return true;
     });
   }
@@ -398,6 +475,7 @@ export class EntityRenderer implements FxEntities {
   }
 
   private drop(id: number, rec: Rec, keepObject = false): void {
+    if (rec.flash) clearFlash(rec.flash);
     if (!keepObject && !this.ghosts.some((g) => g.obj === rec.obj)) this.root.remove(rec.obj);
     if (rec.bar) this.root.remove(rec.bar.group);
     if (rec.kind === 'Structure') {
@@ -455,6 +533,7 @@ export class EntityRenderer implements FxEntities {
   dispose(): void {
     for (const g of this.ghosts) this.root.remove(g.obj);
     this.ghosts = [];
+    disposeFlashVariants();
     for (const [id, rec] of this.recs) this.drop(id, rec);
     this.root.removeFromParent();
   }

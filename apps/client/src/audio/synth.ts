@@ -412,6 +412,10 @@ export const RECIPES: Record<string, Recipe> = {
     addTone(b, sr, 180, { decay: 9, gain: 0.5, wave: 'square', dur: 0.12 });
     addTone(b, sr, 140, { decay: 9, at: 0.1, gain: 0.5, wave: 'square' });
   }),
+  unit_ack: recipe(0.16, (b, sr) => {
+    addTone(b, sr, 330, { to: 440, decay: 30, attack: 0.002, gain: 0.4, wave: 'tri' });
+    addNoise(b, sr, { lp: 1400, decay: 60, gain: 0.12, seed: 313 });
+  }),
   ui_back: recipe(0.2, (b, sr) => {
     addTone(b, sr, 600, { to: 420, decay: 30, gain: 0.4, wave: 'tri' });
   }),

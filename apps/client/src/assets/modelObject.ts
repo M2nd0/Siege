@@ -63,6 +63,8 @@ export interface Rig {
   tick?(dt: number): void;
   /** Hit stagger / knockback stumble in world direction (dx, dz); strength 1 = a normal hit. */
   stagger?(dirX: number, dirZ: number, kind: 'hit' | 'knockback'): void;
+  /** K6: one attack clip stretched over `seconds` (wind-up + backswing), started by the sim's attackStart. */
+  swing?(seconds: number, type: string): void;
 }
 
 export const RUN_SPEED = 4;
@@ -181,6 +183,9 @@ class HumanoidRig implements Rig {
   private clock = 0;
   private stumbleUntil = 0;
   private lastStagger = -1;
+  /** K6: end of the running swing (s of `clock`) and whether attack clips follow events. */
+  private swingUntil = 0;
+  private eventDriven = false;
 
   constructor(
     private readonly root: Object3D,
@@ -211,6 +216,7 @@ class HumanoidRig implements Rig {
     if (name === this.currentName) return;
     const next = this.actions.get(name);
     if (!next) return;
+    next.timeScale = 1;
     next.reset().play();
     if (this.current) next.crossFadeFrom(this.current, 0.15, false);
     this.current = next;
@@ -220,15 +226,41 @@ class HumanoidRig implements Rig {
   update(f: RigFrame): void {
     this.clock += f.dt;
     const hitAgo = this.clock < this.stumbleUntil ? 0 : f.hitAgo;
-    const name = pickClip(this.kind, f.e.type as string, { ...f.e, ...f, hitAgo }, (n) =>
+    // K6: once attacks arrive as events, the attack clip plays only inside a swing.
+    const state =
+      this.eventDriven && f.e.state === UnitState.ATTACKING ? UnitState.IDLE : f.e.state;
+    let name = pickClip(this.kind, f.e.type as string, { ...f.e, ...f, state, hitAgo }, (n) =>
       this.actions.has(n),
     );
+    if (this.clock < this.swingUntil && hitAgo >= HIT_SECONDS && state !== UnitState.CLIMBING)
+      name = this.currentName;
     // A 'hit' that already played must not restart every frame: it only enters once per hit.
     this.climbing = f.e.state === UnitState.CLIMBING && !this.actions.has('climb');
     this.play(this.climbing ? 'walk' : name);
     this.mixer.update(f.dt);
     if (this.climbing) this.climbOverlay();
     this.applyStagger();
+  }
+
+  swing(seconds: number, type: string): void {
+    if (this.kind !== 'Unit') return;
+    const name = pickClip(
+      this.kind,
+      type,
+      { state: UnitState.ATTACKING, flags: 0, speed: 0, hitAgo: Infinity },
+      (n) => this.actions.has(n),
+    );
+    const a = this.actions.get(name);
+    if (!a || name === 'idle') return;
+    this.eventDriven = true;
+    a.setLoop(LoopOnce, 1);
+    a.clampWhenFinished = false;
+    a.timeScale = a.getClip().duration / Math.max(0.05, seconds);
+    a.reset().play();
+    if (this.current && this.current !== a) a.crossFadeFrom(this.current, 0.05, false);
+    this.current = a;
+    this.currentName = name;
+    this.swingUntil = this.clock + seconds;
   }
 
   stagger(dirX: number, dirZ: number, kind: 'hit' | 'knockback'): void {

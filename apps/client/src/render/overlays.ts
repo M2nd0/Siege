@@ -6,6 +6,11 @@
 import {
   AdditiveBlending,
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  LineBasicMaterial,
+  LineSegments,
   CatmullRomCurve3,
   CircleGeometry,
   ConeGeometry,
@@ -20,6 +25,8 @@ import {
   Vector3,
   type Scene,
 } from 'three';
+import { markerLook, markerShape, type Marker } from '../game/markers';
+import type { LineSeg } from '../game/orderTracker';
 import {
   CLIENT,
   ROUTE_IDS,
@@ -133,8 +140,13 @@ export class Overlays {
     opacity: 0.8,
     depthWrite: false,
   });
-  private readonly marker: Mesh;
-  private markerUntil = 0;
+  /** K1: one pooled ring + crosshair per live marker (own material: colour and fade differ). */
+  private markers: { group: Group; ring: Mesh; cross: Group; mat: MeshBasicMaterial }[] = [];
+  /** K2: order lines (positions + colours, grown on demand). */
+  private readonly lines: LineSegments;
+  private lineCap = 0;
+  /** Cost of the last `setRings` / `setOrderLines` / `setFormationGhost` calls (ms), K10. */
+  readonly cost = { rings: 0, lines: 0, ghost: 0 };
   private readonly flagMat = new MeshBasicMaterial({ color: CLIENT.enemyColor });
   private readonly poleGeo = new CylinderGeometry(0.15, 0.15, 6, 6);
   private readonly flagGeo = new BoxGeometry(2.2, 1.4, 0.1);
@@ -143,6 +155,8 @@ export class Overlays {
   private readonly tunnelHead: Mesh;
   private readonly exitWarn: Mesh;
   private readonly tunnelPath: Mesh;
+  private readonly lineMat: LineBasicMaterial;
+  private readonly crossGeo = new BoxGeometry(1.6, 0.06, 0.16);
   private readonly disposables: { dispose(): void }[] = [];
 
   constructor(
@@ -174,10 +188,12 @@ export class Overlays {
     this.fFront.visible = false;
     this.fFront.renderOrder = 7;
     this.group.add(this.fLine, this.fFront);
-    this.marker = new Mesh(this.ringGeo, this.okMat);
-    this.marker.rotation.x = -Math.PI / 2;
-    this.marker.visible = false;
-    this.group.add(this.marker);
+    this.lineMat = new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 });
+    this.lines = new LineSegments(new BufferGeometry(), this.lineMat);
+    this.lines.frustumCulled = false;
+    this.lines.renderOrder = 6;
+    this.lines.visible = false;
+    this.group.add(this.lines);
     const red = new MeshBasicMaterial({ color: BAD_COLOR, transparent: true, opacity: 0.85 });
     const headGeo = new SphereGeometry(1.2, 12, 8);
     this.tunnelHead = new Mesh(headGeo, red);
@@ -201,6 +217,9 @@ export class Overlays {
       this.enemyRingMat,
       this.abilityOk,
       this.flagMat,
+      this.lineMat,
+      this.lines.geometry,
+      this.crossGeo,
       this.poleGeo,
       this.flagGeo,
       this.arrowGeo,
@@ -248,6 +267,12 @@ export class Overlays {
   }
 
   setRings(specs: readonly RingSpec[]): void {
+    const t0 = performance.now();
+    this.setRings1(specs);
+    this.cost.rings = performance.now() - t0;
+  }
+
+  private setRings1(specs: readonly RingSpec[]): void {
     while (this.rings.length < specs.length) {
       const m = new Mesh(this.ringGeo, this.ownRingMat);
       m.rotation.x = -Math.PI / 2;
@@ -267,6 +292,12 @@ export class Overlays {
 
   /** K3: the line, the facing arrow and one role-shaped slot per selected unit while dragging. */
   setFormationGhost(f: FormationGhost | null): void {
+    const t0 = performance.now();
+    this.setFormationGhost1(f);
+    this.cost.ghost = performance.now() - t0;
+  }
+
+  private setFormationGhost1(f: FormationGhost | null): void {
     const list = f?.slots ?? [];
     while (this.fSlots.length < list.length) {
       const m = new Mesh(this.roleGeo.melee, this.okMat);
@@ -302,11 +333,87 @@ export class Overlays {
     this.fFront.scale.setScalar(0.6);
   }
 
-  /** Brief ground marker where an order was given. */
-  orderMarker(x: number, z: number, ok: boolean, now: number): void {
-    this.marker.material = ok ? this.okMat : this.badMat;
-    this.marker.position.set(x, sampleHeight(this.map, x, z) + 0.2, z);
-    this.markerUntil = now + 600;
+  /** K1: order markers (ring, or crosshair for Attack), coloured by kind, grey when rejected. */
+  setMarkers(list: readonly Marker[], now: number): void {
+    while (this.markers.length < list.length) {
+      const mat = new MeshBasicMaterial({
+        color: 0xffffff,
+        side: DoubleSide,
+        transparent: true,
+        depthWrite: false,
+      });
+      const group = new Group();
+      const ring = new Mesh(this.ringGeo, mat);
+      ring.rotation.x = -Math.PI / 2;
+      const cross = new Group();
+      const a = new Mesh(this.crossGeo, mat);
+      const b = new Mesh(this.crossGeo, mat);
+      b.rotation.y = Math.PI / 2;
+      cross.add(a, b);
+      group.add(ring, cross);
+      for (const o of [ring, a, b]) o.renderOrder = 8;
+      this.group.add(group);
+      this.markers.push({ group, ring, cross, mat });
+      this.disposables.push(mat);
+    }
+    this.markers.forEach((mk, i) => {
+      const m = list[i];
+      mk.group.visible = !!m;
+      if (!m) return;
+      const look = markerLook(m, now - m.at);
+      mk.mat.color.setHex(look.color);
+      mk.mat.opacity = look.opacity;
+      const cross = markerShape(m.kind) === 'cross';
+      mk.cross.visible = cross;
+      mk.ring.visible = true;
+      mk.group.scale.setScalar(look.scale * (cross ? 1.1 : 1));
+      mk.group.position.set(m.x, sampleHeight(this.map, m.x, m.z) + CLIENT.orderLineLift, m.z);
+    });
+  }
+
+  /** K2: thin order lines on the ground (one segment list per frame). */
+  /** Order line segments drawn this frame (tests). */
+  get lineCount(): number {
+    return this.lines.visible ? this.lines.geometry.drawRange.count / 2 : 0;
+  }
+
+  setOrderLines(segs: readonly LineSeg[]): void {
+    const t0 = performance.now();
+    const n = segs.length;
+    this.lines.visible = n > 0;
+    if (n > 0) {
+      if (n > this.lineCap) {
+        this.lineCap = Math.max(n, this.lineCap * 2, 64);
+        const g = this.lines.geometry;
+        g.setAttribute('position', new BufferAttribute(new Float32Array(this.lineCap * 6), 3));
+        g.setAttribute('color', new BufferAttribute(new Float32Array(this.lineCap * 6), 3));
+      }
+      const g = this.lines.geometry;
+      const pos = g.getAttribute('position') as BufferAttribute;
+      const col = g.getAttribute('color') as BufferAttribute;
+      const pa = pos.array as Float32Array;
+      const ca = col.array as Float32Array;
+      const c = new Color();
+      const lift = CLIENT.orderLineLift;
+      for (let i = 0; i < n; i++) {
+        const s = segs[i]!;
+        const o = i * 6;
+        pa[o] = s.x0;
+        pa[o + 1] = sampleHeight(this.map, s.x0, s.z0) + lift;
+        pa[o + 2] = s.z0;
+        pa[o + 3] = s.x1;
+        pa[o + 4] = sampleHeight(this.map, s.x1, s.z1) + lift;
+        pa[o + 5] = s.z1;
+        c.setHex(s.color);
+        ca[o] = ca[o + 3] = c.r;
+        ca[o + 1] = ca[o + 4] = c.g;
+        ca[o + 2] = ca[o + 5] = c.b;
+      }
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+      g.setDrawRange(0, n * 2);
+    }
+    this.cost.lines = performance.now() - t0;
   }
 
   /** DEF wave banners with an arrow along the route (TECH_PLAN §5.7). */
@@ -351,12 +458,6 @@ export class Overlays {
     const ce = this.map.def.cellarExit;
     this.exitWarn.position.set(ce.x, 0.25, ce.z);
     this.exitWarn.scale.setScalar(3 + Math.sin(now * 0.008) * 0.6);
-  }
-
-  update(now: number): void {
-    const left = this.markerUntil - now;
-    this.marker.visible = left > 0;
-    if (left > 0) this.marker.scale.setScalar(0.6 + (1 - left / 600) * 1.2);
   }
 
   dispose(): void {

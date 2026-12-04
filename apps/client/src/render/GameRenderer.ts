@@ -30,11 +30,11 @@ import {
   sampleHeight,
   type BuiltMap,
   type HeroClass,
-  type ViewEntity,
 } from '@siege/shared';
 import { camPose, type CamState } from '../camera/commanderCamera';
 import type { MatchState } from '../game/MatchState';
 import { EntityRenderer } from './entities/EntityRenderer';
+import { ringRadius } from './ringRadius';
 import { FogOfWar } from './fogOfWar';
 import { buildStaticCastle, type StaticCastle } from './world/castle';
 import { buildForest, type Forest } from './world/forest';
@@ -47,19 +47,6 @@ import { HeroFx, ViewModel } from './heroView';
 import { BattleFx } from '../fx/effects';
 import { getGfx } from '../fx/gfx';
 import type { InterpolatedEntity } from '../net/interp';
-
-/** Selection ring radius per entity (m). */
-function ringRadius(e: ViewEntity, size: (e: ViewEntity) => { w: number; d: number }): number {
-  if (e.kind === 'Structure') {
-    const s = size(e);
-    return Math.max(s.w, s.d) * 0.6 + 0.4;
-  }
-  if (e.kind === 'Hero') return 1;
-  if (e.type === 'troll') return 1.6;
-  if (e.type === 'ram' || e.type === 'catapult') return 2.2;
-  if (e.type === 'siegeTower') return 3;
-  return 0.7;
-}
 
 export interface GroundPick {
   x: number;
@@ -293,7 +280,6 @@ export class GameRenderer {
       rings.push({ ...p, r, own: e.side === state.side });
     }
     this.overlays.setRings(rings);
-    this.overlays.update(now);
     this.fx.update(now);
     this.updateBattle(samples, now);
     this.renderer.render(this.scene, this.camera);

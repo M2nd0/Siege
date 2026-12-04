@@ -87,6 +87,8 @@ export const CUES = {
   ui_confirm: ui(0.8, ['ui3']),
   ui_error: ui(0.8),
   ui_back: ui(0.6),
+  /** K1: a unit acknowledges an order (own orders only). */
+  unit_ack: { ...ui(0.55), cooldownMs: 120 },
 } as const satisfies Record<string, CueDef>;
 
 export type CueId = keyof typeof CUES;

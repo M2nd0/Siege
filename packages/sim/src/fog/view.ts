@@ -92,6 +92,7 @@ export function toViewEntity(world: World, e: Entity, own = false): ViewEntity {
       kind: ORDER_CODE[e.orders[0]!.kind]!,
       id: e.orders[0]!.id,
       queued: e.orders.length - 1,
+      target: e.combat.targetId || e.orders[0]!.targetId || 0,
     };
   }
   if (e.kind === 'Structure' && e.construction) {

@@ -20,7 +20,7 @@ import type { OwnHeroView, PlayerView, ViewEntity, ViewEntityType, ViewKind } fr
 
 // ---------------------------------------------------------------- codes
 
-export const SNAP_VERSION = 5;
+export const SNAP_VERSION = 6;
 
 const KINDS: readonly ViewKind[] = ['Unit', 'Hero', 'Structure', 'Projectile', 'AreaEffect'];
 /** Type code tables per kind (hero class `archer` and unit `archer` share a name). */
@@ -106,8 +106,8 @@ export interface EntitySnap {
   hero?: { vy: number; pitch: number; cooldowns: number[] };
   /** Construction progress 0..255 (construction sites only). */
   build?: number;
-  /** Current order of an own unit: kind code, id (16 bit, wraps) and queued orders. */
-  ord?: { kind: number; id: number; queued: number };
+  /** Current order of an own unit: kind code, id (16 bit, wraps), queued orders, target id (0 = none). */
+  ord?: { kind: number; id: number; queued: number; target: number };
 }
 
 export interface Snapshot {
@@ -215,7 +215,12 @@ export function snapEntity(e: ViewEntity): EntitySnap {
   }
   if (e.build !== undefined) s.build = clampInt(e.build * 255, 0, 255);
   if (e.ord)
-    s.ord = { kind: e.ord.kind & 0xff, id: e.ord.id & 0xffff, queued: e.ord.queued & 0xff };
+    s.ord = {
+      kind: e.ord.kind & 0xff,
+      id: e.ord.id & 0xffff,
+      queued: e.ord.queued & 0xff,
+      target: e.ord.target >>> 0,
+    };
   return s;
 }
 
@@ -244,7 +249,7 @@ export function unsnapEntity(s: EntitySnap): ViewEntity {
     };
   }
   if (s.build !== undefined) e.build = s.build / 255;
-  if (s.ord) e.ord = { kind: s.ord.kind, id: s.ord.id, queued: s.ord.queued };
+  if (s.ord) e.ord = { kind: s.ord.kind, id: s.ord.id, queued: s.ord.queued, target: s.ord.target };
   return e;
 }
 
@@ -561,6 +566,7 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
       w.u8(e.ord.kind);
       w.u16(e.ord.id);
       w.u8(e.ord.queued);
+      w.u32(e.ord.target);
     }
   }
   w.varint(s.banners.length);
@@ -663,7 +669,7 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
       e.hero = { vy, pitch, cooldowns };
     }
     if (ef & EntFlag.BUILD) e.build = r.u8();
-    if (ef & EntFlag.ORDER) e.ord = { kind: r.u8(), id: r.u16(), queued: r.u8() };
+    if (ef & EntFlag.ORDER) e.ord = { kind: r.u8(), id: r.u16(), queued: r.u8(), target: r.u32() };
     entities.push(e);
   }
   const banners: Snapshot['banners'] = [];

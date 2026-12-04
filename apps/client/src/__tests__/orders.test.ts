@@ -9,9 +9,9 @@ import {
   unitStateText,
 } from '../game/orders';
 
-const u = (state: number, kind?: number) => ({
+const u = (state: number, kind?: number, target = 0) => ({
   state,
-  ord: kind ? { kind, id: 1, queued: 0 } : undefined,
+  ord: kind ? { kind, id: 1, queued: 0, target } : undefined,
 });
 
 describe('order state text (K8)', () => {
@@ -25,6 +25,15 @@ describe('order state text (K8)', () => {
     expect(unitStateText(u(UnitState.BLOCKED))).toBe('Blocked');
     expect(unitStateText(u(UnitState.HOLD))).toBe('Holding');
     expect(unitStateText(u(UnitState.MOVING, OrderCode.PATROL))).toBe('Patrolling');
+  });
+  it('K8: Attacking <target name> when the target is known', () => {
+    const name = (id: number) => (id === 9 ? 'Footman' : undefined);
+    const a = u(UnitState.ATTACKING, OrderCode.ATTACK, 9);
+    expect(unitStateText(a, name)).toBe('Attacking Footman');
+    expect(unitStateText(u(UnitState.ATTACKING, OrderCode.ATTACK, 4), name)).toBe('Attacking');
+    expect(summarizeStates([a, a, u(0)], name)).toBe('Attacking Footman ×2 · Idle ×1');
+    // A Fight order that engages shows Fighting, not the target.
+    expect(unitStateText(u(UnitState.ATTACKING, OrderCode.FIGHT, 9), name)).toBe('Fighting');
   });
   it('summarises a mixed group, most common first', () => {
     const list = [u(0), u(1, OrderCode.MOVE), u(1, OrderCode.MOVE), u(0)];

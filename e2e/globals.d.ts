@@ -62,6 +62,11 @@ interface Window {
     sampleColors(): number;
     setCam(c: { x?: number; z?: number; height?: number; yaw?: number }): void;
     toScreen(x: number, y: number, z: number): { x: number; y: number } | null;
+    feedback: () => {
+      markers: { kind: string; grey: boolean; reason: string }[];
+      lineSegs: number;
+      bars: number;
+    };
     shotReady: boolean;
   };
 }

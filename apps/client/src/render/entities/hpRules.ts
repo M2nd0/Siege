@@ -32,13 +32,19 @@ export function hpBarVisible(
   selected: boolean,
   secondsSinceDamage: number,
   mode: 'all' | 'important' = 'all',
+  /** K4: Alt held shows every bar. */
+  all = false,
 ): boolean {
   if (e.flags & ViewFlag.RUBBLE || e.maxHp <= 0) return false;
   if (e.kind === 'Hero') return true;
+  if (all) return true;
   if (mode === 'important' && e.kind !== 'Structure') return false;
   if (ALWAYS.has(e.type)) return true;
   if (WALLS.has(e.type)) return e.hp < e.maxHp;
-  if (e.kind === 'Unit') return selected || secondsSinceDamage <= CLIENT.hpBarRecentDamageSec;
+  // K4: a unit shows its bar when damaged (below full HP, or hit in the last seconds) or selected.
+  if (e.kind === 'Unit') {
+    return selected || e.hp < e.maxHp || secondsSinceDamage <= CLIENT.hpBarRecentDamageSec;
+  }
   return false;
 }
 

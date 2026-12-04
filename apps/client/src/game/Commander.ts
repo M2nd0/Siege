@@ -47,6 +47,8 @@ import {
   type ClickTarget,
 } from '../input/mapping';
 import { ORDER_REASONS, isIdle, isProductionType, nextPreset } from './orders';
+import { MarkerBoard } from './markers';
+import { OrderTracker, buildOrderLines, type LineUnit, type OrderName } from './orderTracker';
 import { cursorFor, type CursorKind } from './cursors';
 import { boxSelect, nearestOnScreen, type Pickable, type ScreenRect } from './selection';
 
@@ -66,6 +68,14 @@ export interface Toast {
 
 /** Infantry radius (m) the ghost spaces its slots with (the server uses the group's largest). */
 const GHOST_RADIUS = 0.5;
+/** Command `kind` → order name of the markers / order lines (K1, K2). */
+const ORDER_NAME: Partial<Record<string, OrderName>> = {
+  move: 'move',
+  attackMove: 'fight',
+  attackTarget: 'attack',
+  patrol: 'patrol',
+  guard: 'guard',
+};
 const WALL_TYPES: readonly BuiltStructureType[] = ['woodWall', 'stoneWall'];
 const BUILT_TYPES = new Set<string>(BUILT_STRUCTURE_TYPES);
 
@@ -124,6 +134,13 @@ export class Commander {
   lineDrag: { p0: Vec2; p1: Vec2 } | null = null;
   /** What the cursor shows (K7). */
   cursor: CursorKind = 'normal';
+  /** K1: markers of the orders just given; K2: what each unit was told (for the order lines). */
+  readonly markers = new MarkerBoard();
+  readonly tracker = new OrderTracker();
+  /** K1: unit acknowledge sound, set by the game client. */
+  onAck: (() => void) | null = null;
+  /** Shift held: order lines of every own unit, not only the selected (K2). */
+  shiftHeld = false;
 
   private down: {
     x: number;
@@ -164,6 +181,12 @@ export class Commander {
     on(window, 'keydown', (ev) => this.onKey(ev));
     on(window, 'keyup', (ev) => {
       if (ev.code === keyOf('scoreboard')) this.set(() => (this.scoreboard = false));
+      this.modKeys(ev);
+    });
+    on(window, 'keydown', (ev) => this.modKeys(ev));
+    on(window, 'blur', () => {
+      this.shiftHeld = false;
+      this.r.entities.altBars = false;
     });
   }
 
@@ -484,17 +507,47 @@ export class Commander {
 
   // ------------------------------------------------------------------ orders
 
-  /** Marker + result handling shared by every order: `approx` moves the marker, rejects toast. */
+  /** Shift (order lines of all units) and Alt (all health bars) follow the keys. */
+  private modKeys(ev: KeyboardEvent): void {
+    this.shiftHeld = ev.shiftKey;
+    this.r.entities.altBars = ev.altKey;
+  }
+
+  /**
+   * Marker + result handling shared by every unit order (K1): the marker appears at once; a reject
+   * or an `approx` result turns it grey (approx also moves it) and the toast says why. An accepted
+   * order is recorded for the order lines.
+   */
   private async send1(
     c: Extract<Command, { t: 'order' }>,
     mx: number,
     mz: number,
-    ok: boolean,
+    points?: Vec2[],
   ): Promise<void> {
-    this.r.overlays.orderMarker(mx, mz, ok, performance.now());
+    const kind = ORDER_NAME[c.kind];
+    const key = kind ? this.markers.add(kind, mx, mz, performance.now()) : 0;
     const res = await this.cmd(c);
-    if (res.ok && res.approx)
-      this.r.overlays.orderMarker(res.approx.x, res.approx.z, false, performance.now());
+    if (!kind) return;
+    if (!res.ok) {
+      this.markers.grey(key, reasonText(res.reason, true));
+      return;
+    }
+    const target = c.kind === 'attackTarget' || c.kind === 'guard' ? (c.targetId ?? 0) : 0;
+    this.tracker.record(
+      c.unitIds as number[],
+      {
+        id: res.orderId ?? 0,
+        kind,
+        points: points ?? (res.approx ? [res.approx] : [{ x: mx, z: mz }]),
+        targetId: target,
+      },
+      !!c.queue,
+    );
+    if (res.approx) {
+      this.markers.grey(key, 'Target unreachable: going to the nearest point', res.approx);
+      this.toast('Target unreachable: going to the nearest point');
+    }
+    this.onAck?.();
   }
 
   /** RMB click without a pending command: Attack (enemy), rally (production building), Move. */
@@ -511,7 +564,6 @@ export class Commander {
         { t: 'order', unitIds: units, kind: 'attackTarget', targetId: e.id, queue },
         e.x,
         e.z,
-        false,
       );
       return;
     }
@@ -540,7 +592,6 @@ export class Commander {
       { t: 'order', unitIds: units, kind, point: { x: g.x, z: g.z }, layer: g.layer, queue },
       g.x,
       g.z,
-      kind === 'move',
     );
   }
 
@@ -554,7 +605,7 @@ export class Commander {
       );
     const g = this.r.pickGround(x, y);
     if (b.length === 0 || !g) return;
-    this.r.overlays.orderMarker(g.x, g.z, kind === 'move', performance.now());
+    this.markers.add(kind === 'move' ? 'move' : 'fight', g.x, g.z, performance.now());
     void this.cmd({ t: 'order', unitIds: b.map((e) => e.id), kind, point: { x: g.x, z: g.z } });
     if (kind === 'attackMove') this.cancelMode();
     this.toast(kind === 'move' ? 'Rally point set' : 'Rally point set (fight)');
@@ -580,7 +631,6 @@ export class Commander {
       },
       mid.x,
       mid.z,
-      kind === 'move',
     );
   }
 
@@ -590,22 +640,27 @@ export class Commander {
     const g = this.r.pickGround(x, y);
     if (m.k !== 'patrol' || !g) return;
     const points = [...m.points, { x: g.x, z: g.z }];
-    this.r.overlays.orderMarker(g.x, g.z, true, performance.now());
     if (more) {
+      this.markers.add('patrol', g.x, g.z, performance.now());
       this.setMode({ k: 'patrol', points });
       return;
     }
     const units = this.ownSelectedUnits();
     this.cancelMode();
     if (units.length === 0) return;
-    void this.cmd({
-      t: 'order',
-      unitIds: units,
-      kind: 'patrol',
-      point: points[0]!,
-      points: points.slice(1),
-      layer: g.layer,
-    });
+    void this.send1(
+      {
+        t: 'order',
+        unitIds: units,
+        kind: 'patrol',
+        point: points[0]!,
+        points: points.slice(1),
+        layer: g.layer,
+      },
+      g.x,
+      g.z,
+      points,
+    );
   }
 
   /** G mode: click an own unit to guard it. */
@@ -623,7 +678,6 @@ export class Commander {
       { t: 'order', unitIds: units, kind: 'guard', targetId: e.id, queue },
       e.x,
       e.z,
-      true,
     );
   }
 
@@ -1045,9 +1099,31 @@ export class Commander {
             : 2;
       o.setAbilityRing(g ? { x: g.x, z: g.z, r } : null);
     } else o.setAbilityRing(null);
+    this.updateOrderFeedback(now);
     o.setRoute(null, now);
     o.setBanners(hud && this.side === 'DEF' ? hud.banners : []);
     o.setTunnel(hud?.tunnel ?? null, now);
+  }
+
+  /** K1 markers and K2 order lines for this frame. */
+  private updateOrderFeedback(now: number): void {
+    const o = this.r.overlays;
+    const latest = this.state.latest;
+    this.tracker.reconcile(latest);
+    o.setMarkers(this.markers.active(now), now);
+    const units: LineUnit[] = [];
+    const add = (e: ViewEntity | undefined): void => {
+      if (e && e.side === this.side && (e.kind === 'Unit' || e.kind === 'Hero') && e.ord)
+        units.push(e);
+    };
+    if (this.shiftHeld) for (const e of latest.values()) add(e);
+    else for (const id of this.selection) add(latest.get(id));
+    const pos = (id: number): Vec2 | null => {
+      const t = latest.get(id);
+      return t ? { x: t.x, z: t.z } : null;
+    };
+    // The group-centre rule counts the selection, so a Shift view of everything still groups.
+    o.setOrderLines(buildOrderLines(units, this.tracker, pos));
   }
 
   dispose(): void {

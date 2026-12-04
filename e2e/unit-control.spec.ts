@@ -317,3 +317,83 @@ test('U5-3: right-click Move, A + click Fight, right-drag line formation, reject
   expect(toasts.join('|')).toContain('cannot take orders');
   expect(errors).toEqual([]);
 });
+
+test('U5-4/6: Move, Fight and a line drag show markers and order lines; panel text and movement follow', async ({
+  page,
+}) => {
+  const errors = trackErrors(page);
+  await setup(page, 34);
+  const us = await units(page);
+  await dragBox(page, boxAround(us).a, boxAround(us).b);
+  const ids = us.map((u) => u.id);
+  const cx = us.reduce((a, u) => a + u.x, 0) / us.length;
+  const cz = us.reduce((a, u) => a + u.z, 0) / us.length;
+  const spots = await page.evaluate(
+    ([x, z]) => {
+      const out: { x: number; y: number }[] = [];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const p = window.__siege!.toScreen(x! + Math.cos(a) * 10, 0, z! + Math.sin(a) * 10);
+        if (p && p.x > 60 && p.x < 1380 && p.y > 110 && p.y < 560) out.push(p);
+      }
+      return out;
+    },
+    [cx, cz],
+  );
+  expect(spots.length).toBeGreaterThanOrEqual(4);
+  const pick = (i: number) => spots[Math.floor((i * spots.length) / 4)]!;
+  const fb = () => page.evaluate(() => window.__siege!.feedback());
+  const posOf = (id: number) =>
+    page.evaluate((i) => {
+      const e = window.__siege!.state.latest.get(i)!;
+      return { x: e.x, z: e.z };
+    }, id);
+  const before = await posOf(ids[0]!);
+
+  // Move (RMB), queued Move (Shift+RMB), queued Fight (A, Shift+LMB), queued line (Shift+RMB drag).
+  await page.mouse.click(pick(0).x, pick(0).y, { button: 'right' });
+  await page.keyboard.down('Shift');
+  await page.mouse.click(pick(1).x, pick(1).y, { button: 'right' });
+  await page.keyboard.press('KeyA');
+  await page.mouse.click(pick(2).x, pick(2).y);
+  const a = pick(2);
+  const b = pick(3);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(b.x, b.y, { steps: 3 });
+  await page.mouse.up({ button: 'right' });
+  await page.keyboard.up('Shift');
+
+  // K1: a marker per order, coloured by kind (none grey: nothing was rejected).
+  const kinds = (await fb()).markers.map((m) => m.kind);
+  expect(kinds).toEqual(expect.arrayContaining(['move', 'fight']));
+  expect((await fb()).markers.every((m) => !m.grey)).toBe(true);
+  // K2: order lines are drawn through the queue.
+  await page.waitForFunction(() => window.__siege!.feedback().lineSegs >= 2, null, {
+    timeout: 30_000,
+  });
+  // K8: the panel states what the group is doing.
+  await expect(page.getByTestId('sel-orders')).toHaveText(/Moving|Fighting|Waiting for path/);
+  // The selected units actually moved in the next snapshots.
+  await page.waitForFunction(
+    (p) => {
+      const e = window.__siege!.state.latest.get(p.id)!;
+      return Math.hypot(e.x - p.x, e.z - p.z) > 1;
+    },
+    { id: ids[0]!, ...before },
+    { timeout: 60_000 },
+  );
+
+  // K4: Alt shows every health bar.
+  await page.keyboard.down('Alt');
+  await page.waitForFunction((n) => window.__siege!.feedback().bars >= n, ids.length, {
+    timeout: 30_000,
+  });
+  await page.keyboard.up('Alt');
+
+  // D1: F3 opens the debug overlay in a local match.
+  await page.keyboard.press('F3');
+  await expect(page.getByTestId('unit-debug')).toBeVisible();
+  await page.keyboard.press('F3');
+  expect(errors).toEqual([]);
+});

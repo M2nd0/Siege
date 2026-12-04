@@ -555,8 +555,33 @@ Spec `docs/UNIT_CONTROL_v1_2.md` §5, §3, §4 (K3, K7). Key map, mouse changes 
 - **U5-2:** groups 0–9 (`Ctrl+N` assign, `N` recall, `Shift+N` add, double-tap centres, dead units leave), `.` select idle, `Ctrl+A` select army; key map resolved against the remapping system (`ctrl` bindings, no collisions, tested).
 - **U5-3:** RMB click = Move / Attack, RMB drag = line formation with ghost and `V` preset cycling, `A` / `P` / `G` + click, Shift queue, rally point on production buildings, cursors per action, server reject reasons in the toast. Camera rotation moved to Alt + MMB.
 - **Tests:** `inputMapping.test.ts`, `orders.test.ts` (unit); `e2e/unit-control.spec.ts` (box / Shift / Ctrl / double-click, groups / idle / army, RMB Move, A+click Fight, RMB line-drag with ghost, reject toast) — 3/3 pass under software WebGL (~2 min each; waits are on state, not sleeps).
-- **Known issues / not done:** U5-4 (markers per kind, order lines, rings, health bars, minimap pings), U5-5 (interpolation, K6, K10 budget) and the §5.1 150-unit selection timing are not built or measured; the formation ghost spacing assumes radius 0.5 m; rally point and Patrol have no e2e test (unit-tested helpers only); "Attacking <target>" has no target name.
+- **Known issues / not done (after U5-3):** the formation ghost spacing assumes radius 0.5 m; rally point and Patrol have no e2e test (unit-tested helpers only). U5-4…U5-6 are below.
 
 **U5 push note (2026-12-04):** this push was made **without a full `pnpm check`** and **without re-running the 3 e2e specs** (`e2e/unit-control.spec.ts` passed 3/3 earlier in the session, before the final doc and test-config edits). What was run: `pnpm typecheck`, `pnpm lint`, `vitest` for `packages/shared`, the client `inputMapping` / `orders` tests and the whole sim project minus the slow files (44 files, 390 tests green). Not run: `pnpm build`, server / tools / the other client tests.
 
 - **`pnpm test:slow`** (new) runs `*.slow.test.ts` (`SLOW=1 vitest run`) and then Playwright. Slow files: `bot.slow.test.ts` (determinism, Hard vs Hard), `difficultyHardAtt.slow.test.ts`, `difficultyHardDef.slow.test.ts` (moved out of the default run; they time out on this container). `pnpm check` no longer runs them or the e2e specs; run `pnpm test:slow` before a release.
+
+### U5 (U5-4 … U5-6) — Feedback, smoothness, Playwright (2026-12-04)
+
+Spec `docs/UNIT_CONTROL_v1_2.md` §8–§10. Decisions: DECISIONS "U5 feedback". Skipped on purpose: K9 (minimap pings), damage numbers.
+
+- **U5-4:** markers per kind (grey on reject / approx), order lines (Shift = all own units), rings by unit radius, bars (damaged / selected / Alt), panel text with target name (`ord.target` added to the snapshot, v6).
+- **U5-5:** per-unit critically damped smoothing + turn-rate facing, attack clip from `attack` events, hit flash 80 ms, death 400 ms, F3 overlay kept (local sources only). K10: `/?bench=1` → `K10(select+lines+ghost,150)=0.48 ms avg / 0.70 ms p95` (SwiftShader, 4 frames, CPU time of the three overlay calls; budget 2 ms: met).
+- **U5-6:** `e2e/unit-control.spec.ts` now has 4 specs (U5-1, U5-2, U5-3, U5-4/6); U5-4/6 passed (Move + queued Move / Fight / line: markers, order lines, panel text, units moved, Alt bars, F3).
+
+K1–K10 coverage:
+
+| ID  | Verified by                                                                                                                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K1  | unit `unitFeedback.test.ts` (kind colours, crosshair, grey on reject / approx, expiry); e2e U5-4/6 (marker per order, none grey). Acknowledge sound `unit_ack`: manual (cue exists in `audio.test.ts` recipe check) |
+| K2  | unit `unitFeedback.test.ts` (queue lines, replace / Shift, > 20 group centre, reconcile, Attack target); e2e U5-4/6 (`lineSegs ≥ 2`)                                                                                |
+| K3  | e2e U5-3 (ghost slots = selected units, `V` cycles)                                                                                                                                                                 |
+| K4  | unit `hpRules.test.ts` (damaged / selected / Alt), `unitFeedback.test.ts` (ring radius from balance); e2e U5-4/6 (Alt → bars ≥ units)                                                                               |
+| K5  | unit `unitFeedback.test.ts` (100 ms delay, glide without overshoot, snap above 3 m, turn-rate arc), `interp.test.ts`                                                                                                |
+| K6  | unit (hit flash swap / restore, 80 ms / 400 ms constants); attack swing, projectile meshes and death clip: **manual** (`/?bench=1` shows projectiles and deaths; swing needs a bot fight: not automated)            |
+| K7  | unit `orders.test.ts` (cursor kinds); e2e U5-3 (modes)                                                                                                                                                              |
+| K8  | unit `orders.test.ts` (all states, "Attacking <name>"), `snapshot.test.ts` (target through the codec); e2e U5-3, U5-4/6 (panel text)                                                                                |
+| K9  | not built (skipped)                                                                                                                                                                                                 |
+| K10 | bench number above                                                                                                                                                                                                  |
+
+- **Known issues:** the Attack-order panel text and a grey marker after a _server_ reject are unit-tested but not in e2e; a `blocked` end does not recolour a marker; bench ran 4 frames only under software GL, so the K10 number is a CPU-side sample, not a GPU measurement.

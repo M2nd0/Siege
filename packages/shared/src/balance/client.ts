@@ -23,6 +23,30 @@ export const CLIENT = {
   fogNeverSeenBrightness: 0.12,
   fogSeenBrightness: 0.5,
   fogSeenSaturation: 0,
+  /** UNIT_CONTROL v1.2 K1: order marker colours, lifetime (ms) and the grey of a rejected / approx order. */
+  orderColors: {
+    move: 0x3ddc6a,
+    fight: 0xe23b3b,
+    attack: 0xe23b3b,
+    patrol: 0xf2d34a,
+    guard: 0x4a8cff,
+    grey: 0x9aa0a6,
+  },
+  markerMs: 1200,
+  /** K2: groups above this size draw one order line from the group centre. */
+  orderLineGroupMin: 20,
+  /** K2: height above the ground of order lines and markers (m). */
+  orderLineLift: 0.35,
+  /** K4: selection ring margin beyond the unit radius (m). */
+  ringMargin: 0.2,
+  /** K5: render time for own units / hysteresis: critically damped smoothing time (s) and snap distance (m). */
+  smoothTimeS: 0.08,
+  snapDistM: 3,
+  /** K6: hit flash and death animation lengths (ms). */
+  hitFlashMs: 80,
+  deathMs: 400,
+  /** K6: attack clip lasts wind-up + backswing; when no balance entry, this many seconds. */
+  attackClipMinS: 0.3,
 } as const;
 
 /** Commander camera (TECH_PLAN §11.4). */
