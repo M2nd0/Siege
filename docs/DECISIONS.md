@@ -607,3 +607,8 @@ Presentation only, no gameplay or balance change.
 - **Queues are unbounded:** `ECONOMY.queueMaxPerBuilding` removed; only the population cap limits buying. The bot keeps its own cap (`BOT_MAX_QUEUE` = 10 waiting units) so it does not flood a lane.
 - **Queue ring:** `QueueItemView.progress` (0..1, 0 until paid) in the view; protocol v7, snapshot v7. Unit and guard tiles show a round badge with the queued count; its ember ring drains while the head unit is produced. Several buildings producing the same type are summed (ring shows the furthest). RMB on a tile removes the newest queued unit of that type (the QueueStrip right-click stays).
 - **Tooltips:** `useTip` (300 ms, above the tile, UI_STYLE oak) on every structure, building, unit, guard and ability tile: cost, what it does, stats.
+
+## DEF earnings nerf (2026-12-05)
+
+- **DEF earning buildings yield less:** treasury 5 → 4 g/s, limit 4 → 3; market 7 → 6 g/s, limit 3 → 2. Costs and HP unchanged. Values live in `packages/shared/src/balance/buildings.ts`.
+- Tests updated: `balance.test.ts` table, `v11Economy.test.ts` market income. Balance snapshot regenerated.

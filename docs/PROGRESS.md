@@ -624,3 +624,8 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 
 - Buildings instant, per-building queues unbounded, round queue badge with draining ring on unit tiles, RMB removes one, hover tooltips on all tiles (DECISIONS 2026-12-04). Protocol v7.
 - Checked: typecheck, shared tests and the touched sim tests only; full `pnpm check` not run (UI-only request). Not seen in a browser.
+
+### Change — DEF earnings nerf (2026-12-05)
+
+- Treasury and market: −1 g/s each, and max count −1 each (DECISIONS 2026-12-05).
+- Checked: shared balance tests and `v11Economy.test.ts` only. Full `pnpm check` not run on request (small balance-number change).

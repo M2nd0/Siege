@@ -244,7 +244,7 @@ describe('C1-5 economy buildings, limits, bounties, start values (v1.1 §3)', ()
     w.phase = 'BATTLE';
     const g0 = w.economy.DEF.gold;
     run(w, secondsToTicks(10));
-    expect(w.economy.DEF.gold - g0).toBe((ECONOMY.passiveIncome.DEF + 7) * 10);
+    expect(w.economy.DEF.gold - g0).toBe((ECONOMY.passiveIncome.DEF + 6) * 10);
   });
 
   it('limits are enforced per side and type', () => {

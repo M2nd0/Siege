@@ -93,8 +93,8 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   // ---- economy (§3.2) ----
   supplyCamp: econ('ATT', 360, 0, 900, 6, 6, ATT_BASE),
   lumberCamp: econ('ATT', 480, 0, 700, 10, 4, Zone.ATT_FORWARD | Zone.FOREST),
-  treasury: econ('DEF', 540, 0, 1200, 5, 4, Zone.COURTYARD),
-  market: econ('DEF', 420, 0, 700, 7, 3, Zone.FOREGATE),
+  treasury: econ('DEF', 540, 0, 1200, 4, 3, Zone.COURTYARD),
+  market: econ('DEF', 420, 0, 700, 6, 2, Zone.FOREGATE),
   // ---- attacker production (§4.1) ----
   warCamp: {
     ...prod('ATT', 0, 0, 5000, 6, null, ['swordsman']),
