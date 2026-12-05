@@ -7,6 +7,17 @@ import { hit, hitArea, type HitSource } from './damage';
 import { isStructureTargetable } from '../structures/structures';
 import { targetPointFrom, type Target } from './targeting';
 
+const WALL_TYPES: ReadonlySet<string> = new Set([
+  'map_wall',
+  'map_wall_weak',
+  'map_inner_wall',
+  'map_gate',
+  'map_inner_gate',
+  'woodWall',
+  'stoneWall',
+  'gate',
+]);
+
 /** Time t ≥ 0 at which a projectile of `speed` from S meets a target at P moving with V. */
 function interceptTime(
   sx: number,
@@ -251,13 +262,26 @@ export function updateProjectiles(world: World): void {
       if (t >= bestT) break;
       const node = nav.nodeAt(0, x0 + sx * t, z0 + sz * t);
       const s = structureAtAnyLayer(world, node);
-      if (!s || s.side === p.side || !isStructureTargetable(s)) continue;
+      if (!s) continue;
+      if (s.side === p.side) {
+        // The hero's shots are stopped by its own walls too (units and towers shoot over them).
+        if (!p.heroId || !s.alive || s.rubble || s.open || !WALL_TYPES.has(s.type)) continue;
+        if (y0 + (y1 - y0) * t > s.pos.y + s.height) continue;
+        p.pos.x = x0 + sx * t;
+        p.pos.z = z0 + sz * t;
+        p.alive = false;
+        bestTarget = null;
+        bestT = -1;
+        break;
+      }
+      if (!isStructureTargetable(s)) continue;
       const y = y0 + (y1 - y0) * t;
       if (y > s.pos.y + s.height) continue;
       bestT = t;
       bestTarget = s;
       break;
     }
+    if (bestT < 0) continue; // absorbed by a friendly wall
     if (bestTarget) {
       const tgt = bestTarget as Target;
       p.pos.x = x0 + sx * bestT;
