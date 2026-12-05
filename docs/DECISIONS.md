@@ -612,3 +612,7 @@ Presentation only, no gameplay or balance change.
 
 - **DEF earning buildings yield less:** treasury 5 → 4 g/s, limit 4 → 3; market 7 → 6 g/s, limit 3 → 2. Costs and HP unchanged. Values live in `packages/shared/src/balance/buildings.ts`.
 - Tests updated: `balance.test.ts` table, `v11Economy.test.ts` market income. Balance snapshot regenerated.
+
+## Attack-move ignores walls (2026-12-05)
+
+- **Attack-move never auto-targets walls/gates:** catapults (prefersStructures) skip passive blocking structures while on a Fight order; towers and other aggro structures are still engaged. A wall that physically blocks the path (obstruction) can still be hit, so units never get stuck. Explicit attack orders are unchanged. Logic in `packages/sim/src/combat/targeting.ts`.

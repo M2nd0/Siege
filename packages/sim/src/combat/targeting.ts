@@ -306,8 +306,12 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   if (autoEngage && a.prefersStructures) {
     // Catapult: an enemy structure in range, walls and gates included (§5.6), by C2 class.
     const range = attackRange(u);
+    // Attack-move (Fight) never opens fire on walls or gates by itself; only an explicit
+    // attack order or a blocked path (obstruction, below) does.
+    const fighting = u.move.engage && (u.move.mode === 'path' || u.move.mode === 'goal');
     for (const e of world.entities.values()) {
       if (e.kind !== 'Structure' || ignored(e.id) || !isValidTarget(world, u, e)) continue;
+      if (fighting && e.blocks && !e.aggroTarget) continue;
       if (!canSeeTarget(world, u, e)) continue;
       const d = reach(u, e);
       if (d <= range && d >= a.minRange) consider(e, d);
