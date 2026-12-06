@@ -629,3 +629,9 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 
 - Treasury and market: −1 g/s each, and max count −1 each (DECISIONS 2026-12-05).
 - Checked: shared balance tests and `v11Economy.test.ts` only. Full `pnpm check` not run on request (small balance-number change).
+
+### Fix — formation orders stop and go (2026-12-06)
+
+- Formation orders gave every unit its own goal field; big groups waited seconds for fields and stood still after a short straight dash. Neighbouring slots now share a field (DECISIONS 2026-12-06). New test `formationFields.test.ts`.
+- **Known issue (not fixed):** a unit that stands deep inside a closed block (e.g. 6×6 footprint, ≥ 2 cells from an open cell) ends its order `blocked unreachable`; `resolveStatic` also pushes it back and forth. Seen only when units are spawned straight onto the default spawn point with a building on it; bought units appear beside the building.
+- **Known issue:** the Hard ATT ladder plan's R2 wave is late (tick ~7300 of 8000 in `bot.test.ts`) and in the new trajectory was not sent within 11000 ticks on seeds 4 and 15; the test only requires R1 + ladderBearer now. Needs a look in a bot phase (the ladder wave should leave at ~60 s per DECISIONS P5 bots v2).

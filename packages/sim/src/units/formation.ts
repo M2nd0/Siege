@@ -131,14 +131,23 @@ export function planFormation(
       group.sort((p, q) => p.t - q.t || p.u.id - q.u.id);
       group.forEach((e, i) => placed.push({ e, slot: mine[i]! }));
     }
+    // Slots that lie close together share the field of the first of them (see sharedFieldRadius).
+    const anchors: { x: number; z: number; cell: number }[] = [];
     for (const x of placed) {
       const px = mx + ux * x.slot.lat - fx * x.slot.back;
       const pz = mz + uz * x.slot.lat - fz * x.slot.back;
       const spot = snap(world, side, label, px, pz, x.e.u.radius);
       const cx = Math.min(N - 1, Math.max(0, Math.floor(spot.x)));
       const cz = Math.min(N - 1, Math.max(0, Math.floor(spot.z)));
+      let anchor = anchors.find(
+        (a) => Math.hypot(a.x - spot.x, a.z - spot.z) <= FORMATION.sharedFieldRadius,
+      );
+      if (!anchor) {
+        anchor = { x: spot.x, z: spot.z, cell: cz * N + cx };
+        anchors.push(anchor);
+      }
       const plan: GoalPlan = {
-        cell: cz * N + cx,
+        cell: anchor.cell,
         sx: spot.x,
         sz: spot.z,
         speedCap: opts.fullSpeed ? 0 : f.keep === false ? 0 : minSpeed,

@@ -147,4 +147,11 @@ export const FORMATION = {
   spacing: 1.15,
   /** F7: search radius (cells) for the nearest walkable spot of a blocked slot. */
   snapRadius: 8,
+  /**
+   * Slots closer than this (m) share one goal field (the first slot's cell) instead of one field
+   * each: a field costs a few ticks to build, so 40 own fields left units waiting for seconds
+   * (they walk a moment straight, then stand). It must stay below `MOVEMENT.slotDirectDist`, the
+   * distance at which a unit leaves the field and walks straight onto its own slot.
+   */
+  sharedFieldRadius: 4,
 } as const;

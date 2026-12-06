@@ -37,10 +37,15 @@ export function chooseHeroClass(ctx: BotContext, side: Side): HeroClass {
 const GATE_CHAIN = ['map_gate', 'map_inner_gate', 'core'] as const;
 
 /** Next gate on the way to the core, or the core (all map structures are always visible). */
-function nextGate(view: PlayerView): ViewEntity | null {
+function nextGate(view: PlayerView, rejected: ReadonlySet<number> = new Set()): ViewEntity | null {
   for (const t of GATE_CHAIN) {
     const s = view.entities.find(
-      (e) => e.kind === 'Structure' && e.side !== view.side && e.type === t && !isRubble(e),
+      (e) =>
+        e.kind === 'Structure' &&
+        e.side !== view.side &&
+        e.type === t &&
+        !isRubble(e) &&
+        !rejected.has(e.id),
     );
     if (s) return s;
   }
@@ -66,6 +71,8 @@ type HeroGoal =
 export class HeroBrain {
   private lastOrderTick = -1e9;
   private lastGoal: HeroGoal | null = null;
+  /** Structures the server refused as an Attack target (round-local, cleared by `reset`). */
+  private readonly rejected = new Set<number>();
   private seq = 0;
   private idleSince = -1;
   private stuckRef: { x: number; z: number; tick: number } | null = null;
@@ -76,6 +83,7 @@ export class HeroBrain {
   reset(): void {
     this.lastOrderTick = -1e9;
     this.lastGoal = null;
+    this.rejected.clear();
     this.idleSince = -1;
     this.stuckRef = null;
     this.noPilotUntil = 0;
@@ -113,7 +121,7 @@ export class HeroBrain {
       case 'objective': {
         if (att) {
           const own = ctx.cur.ownHero?.heroClass;
-          const g = nextGate(v);
+          const g = nextGate(v, this.rejected);
           // A Thief plants its charge once the core is reachable.
           if (own === 'thief' && g?.type === 'core') return { kind: 'target', id: g.id, at: g };
           // Fight beside the army; with nothing to fight, wait at the plan's rally point.
@@ -135,7 +143,7 @@ export class HeroBrain {
     }
     // Default: ATT pushes to the main gate; DEF holds at its spawn beside the core.
     if (att) {
-      const g = nextGate(v);
+      const g = nextGate(v, this.rejected);
       return g ? { kind: 'target', id: g.id, at: g } : null;
     }
     return { kind: 'point', at: MAP.defenderSpawn };
@@ -182,7 +190,12 @@ export class HeroBrain {
   }
 
   onResult(cmd: Command, res: CommandResult): void {
-    if (!res.ok && cmd.t === 'order') this.lastGoal = null;
+    if (!res.ok && cmd.t === 'order') {
+      this.lastGoal = null;
+      // A gate the server refuses as a target (already fallen, the view lags) is not tried again.
+      if (cmd.kind === 'attackTarget' && cmd.targetId !== undefined)
+        this.rejected.add(cmd.targetId);
+    }
     if (cmd.t === 'heroMode') this.wantMode = null;
   }
 

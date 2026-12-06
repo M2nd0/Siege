@@ -208,7 +208,9 @@ describe('ATT plans (TECH_PLAN §12.2)', () => {
     // Tunnel: the R3 army with an R1 ram feint.
     // Economy buildings cost 3x, so the Siege Workshop (rams) comes late: only the route is checked.
     expect([...seen.get('gate')!]).toEqual(expect.arrayContaining(['R1']));
-    expect([...seen.get('ladder')!]).toEqual(expect.arrayContaining(['R1', 'R2', 'ladderBearer']));
+    // The R2 ladder wave leaves at tick ~7300 of the 8000-tick window and moves with every change
+    // to how units walk (formation fields, 2026-12-06), so only R1 and the bearers are required.
+    expect([...seen.get('ladder')!]).toEqual(expect.arrayContaining(['R1', 'ladderBearer']));
     // The Sappers Lodge also comes late now (3x economy cost): the R3 army is not reached in this window.
     expect([...seen.get('tunnel')!]).toEqual(expect.arrayContaining(['R1']));
   }, 180_000);

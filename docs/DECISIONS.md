@@ -616,3 +616,10 @@ Presentation only, no gameplay or balance change.
 ## Attack-move ignores walls (2026-12-05)
 
 - **Attack-move never auto-targets walls/gates:** catapults (prefersStructures) skip passive blocking structures while on a Fight order; towers and other aggro structures are still engaged. A wall that physically blocks the path (obstruction) can still be hit, so units never get stuck. Explicit attack orders are unchanged. Logic in `packages/sim/src/combat/targeting.ts`.
+
+## 2026-12-06 Formation orders share goal fields
+
+- Bug: units given a formation (RMB drag) walked about a second, then stood still, in waves. Every unit had its own goal cell, so a group of 40 needed 40 flow fields; one field takes ~2 ticks of `pathBudgetCells`, so the last units waited up to 78 ticks (~4 s). A unit without a field only walks straight for `noFieldStraightTicks` (10 ticks) and then waits.
+- Fix: in `planFormation`, slots within `FORMATION.sharedFieldRadius` (4 m, under `slotDirectDist` = 5 m) of an earlier slot use that slot's cell as the goal cell; each unit still walks onto its own slot over the last metres. 40 units: 40 → 9 fields, longest wait 78 → 17 ticks (`formationFields.test.ts`). F4 ("each unit's field leads to its own slot") now holds per cluster of slots.
+- Not changed: plain Move/Fight orders already share one field for the whole group.
+- Bot follow-ups of the same fix: `HeroBrain` remembers structures the server refused as an Attack target (`rejected`, cleared on `reset`) and skips them in `nextGate` (the ATT hero kept ordering an Attack on the fallen inner gate every bot step, which put the bot into back-off in `botBuild.test.ts`). The `bot.test.ts` ladder check no longer requires `R2` (the R2 ladder wave is at tick ~7300 of the 8000-tick window and moves with any walking change).
