@@ -125,7 +125,30 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   ]),
   mageTower: prod('DEF', 220, 0, 1000, 4, 'forge', ['magicTower', 'iceRune']),
   listeningStation: prod('DEF', 120, 0, 800, 4, null, ['listeningPost', 'trapdoor']),
+  // ---- attacker lookout (DECISIONS 2026-12-08): scouting now that ATT has no free vision ----
+  watchTower: {
+    ...b,
+    side: 'ATT',
+    role: 'production',
+    cost: 120,
+    buildSeconds: 0,
+    hp: 500,
+    footprint: [2, 2],
+    height: 7,
+    limit: 8,
+    zones: Zone.ATT_BASE | Zone.ATT_FORWARD | Zone.FOREST,
+  },
 };
+
+/** ATT watch tower (DECISIONS 2026-12-08): sight radius and arrow fire. */
+export const WATCH_TOWER = {
+  /** Vision radius (m), larger than a unit's 18 m. */
+  sight: 32,
+  /** Shoots DEF units and heroes it sees within this range (m). */
+  range: 22,
+  damage: 14,
+  interval: 1.2,
+} as const;
 
 /** Attacker camp protection (v1.1 §5.3). */
 export const CAMP = {

@@ -301,6 +301,7 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   forge: buildingStats('forge'),
   mageTower: buildingStats('mageTower'),
   listeningStation: buildingStats('listeningStation'),
+  watchTower: buildingStats('watchTower'),
 };
 
 /** Visual damage stage thresholds as HP fractions (TECH_PLAN §11.3): 100–66, 66–33, 33–0. */

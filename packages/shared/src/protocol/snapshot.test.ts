@@ -212,7 +212,7 @@ describe('snapshot codec (TECH_PLAN §8.3)', () => {
     v.tech = ['warCamp', 'armory', 'siegeWorkshop', 'listeningStation'];
     const bytes = encodeSnapshot(b.build(v));
     expect(bytes[0]).toBe(SNAP_VERSION);
-    expect(SNAP_VERSION).toBe(7);
+    expect(SNAP_VERSION).toBe(8);
     const back = decodeSnapshot(bytes);
     expect(back.queue).toEqual(v.queue);
     expect(back.tech).toEqual(v.tech);

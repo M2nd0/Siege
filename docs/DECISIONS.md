@@ -643,3 +643,11 @@ Presentation only, no gameplay or balance change.
 
 - Bug (user: "units cross the bridge badly, it looks terrible"): the generated bridge was 6 × 2.6 m and was stretched onto the 6.5 × 8 m sim bridge. The deck stayed a narrow plank strip with grass on both sides, the rails stood inside the walkable 8 m (units walked through them) and the stone abutment became a 1 m slab across the bridge end.
 - Fix: `castle.bridge` is built at the sim size: a plank deck over the whole 8 m walkway, rails, kerbs and corner posts just outside it, stone side facings reaching into the moat. The client lifts the deck to ground level (`RENDER.bridgeModelDeckM`, `bridgeDeckTopM`). Visual only; the sim bridge rect and movement are unchanged.
+
+## 2026-12-08 Attacker scouts the forest; watch towers
+
+- User request: the attacker can build towers anywhere around the forest, no longer sees everything, and has to scout. Supersedes TECH_PLAN §5.10 "permanent vision of all forest cells and the hill" (design §10 "průzkum na kopcích i v lese mu dává základní přehled" is now done by units and towers, not given for free).
+- **No permanent ATT vision:** ATT sees only around its units (18 m, 45 m on the hill), hero, buildings (18 m) and watch towers. DEF vision is unchanged.
+- **Watch tower (`watchTower`, ATT building):** 120 gold, 500 HP, 2×2 m, limit 8, no requirement, instant like all buildings. Placeable in `ATT_BASE | ATT_FORWARD | FOREST` (the whole forest and the camp). Sees `WATCH_TOWER.sight` 32 m and shoots DEF units and heroes it sees within 22 m (14 dmg / 1.2 s) wherever it stands (camp watch rule, without the base-zone condition). Base-zone towers get the camp damage reduction like other camp buildings. Production role with no unlocks (simplest fit in the building table). Generated model `struct.watchTower` (timber lookout).
+- Protocol v8 / snapshot v8 (new building type in the type and tech tables).
+- The bots do not build watch towers yet; bot tests still pass without the free forest vision.

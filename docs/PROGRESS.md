@@ -648,3 +648,8 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 ### Fix — bridge model (2026-12-08)
 
 - The bridge model now matches the sim bridge (full-width deck, rails outside the walkway, stone side facings), so units walk on the deck instead of through rails and slabs (DECISIONS 2026-12-08 "Bridge model…"). `pnpm assets:generate` + `assets:build` (only `castle.bridge` changed). Checked in a real local match (browser screenshots of an attack wave crossing).
+
+### Feature — attacker scouting and watch towers (2026-12-08)
+
+- ATT lost its permanent forest/hill vision and gets a Watch Tower (120 g, buildable anywhere in the forest or camp, 32 m sight, shoots defenders within 22 m). DECISIONS 2026-12-08 "Attacker scouts…". Test `watchTower.test.ts`; protocol/snapshot v8. Checked in a real local match (screenshots: fogged forest, three towers revealing it, tower model).
+- Known issue: bots do not build watch towers.

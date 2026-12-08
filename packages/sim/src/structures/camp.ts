@@ -1,4 +1,4 @@
-import { CAMP, Zone, isBuildingType } from '@siege/shared';
+import { CAMP, WATCH_TOWER, Zone, isBuildingType } from '@siege/shared';
 import { hit } from '../combat/damage';
 import { hasStatus } from '../combat/status';
 import { isHeroTargetable } from '../combat/targeting';
@@ -36,13 +36,17 @@ export function campAlarm(world: World, s: StructureEntity): void {
 
 type Target = UnitEntity | HeroEntity;
 
+/** Watch towers shoot further than camp buildings (DECISIONS 2026-12-08). */
+const watchRange = (s: StructureEntity): number =>
+  s.type === 'watchTower' ? WATCH_TOWER.range : CAMP.watchRange;
+
 function validTarget(world: World, s: StructureEntity, u: Target): boolean {
   if (u.side !== 'DEF') return false;
   if (u.kind === 'Unit') {
     if (!u.alive || u.underground || hasStatus(u.statuses, 'invisible', world.tick)) return false;
   } else if (!isHeroTargetable(world, u)) return false;
   if (!world.vis.isVisible('ATT', u.pos.x, u.pos.z)) return false;
-  return distToRect(u.pos.x, u.pos.z, s.rect) <= CAMP.watchRange;
+  return distToRect(u.pos.x, u.pos.z, s.rect) <= watchRange(s);
 }
 
 /** Hero first, then the nearest unit. */
@@ -58,7 +62,7 @@ function pickTarget(world: World, s: StructureEntity): Target | null {
     }
   }
   if (best) return best;
-  world.grid.query(s.pos.x, s.pos.z, CAMP.watchRange + 6, (_i, u) => {
+  world.grid.query(s.pos.x, s.pos.z, watchRange(s) + 6, (_i, u) => {
     if (!validTarget(world, s, u)) return;
     const d = distToRect(u.pos.x, u.pos.z, s.rect);
     if (d < bestD || (d === bestD && best && u.id < best.id)) {
@@ -69,15 +73,20 @@ function pickTarget(world: World, s: StructureEntity): Target | null {
   return best;
 }
 
-/** Camp watch: finished base-zone ATT buildings shoot DEF units within range (each tick). */
+/**
+ * Camp watch: finished base-zone ATT buildings shoot DEF units within range (each tick). Watch
+ * towers shoot wherever they stand (DECISIONS 2026-12-08).
+ */
 export function updateCampWatch(world: World): void {
   if (world.phase !== 'BATTLE' && world.phase !== 'OVERTIME') return;
   for (const s of world.entities.values()) {
     if (s.kind !== 'Structure' || !s.alive || s.side !== 'ATT' || !isBuildingType(s.type)) continue;
-    if (!isFinishedBuilding(s) || world.tick < s.readyTick || !inAttBase(world, s)) continue;
+    const tower = s.type === 'watchTower';
+    if (!isFinishedBuilding(s) || world.tick < s.readyTick) continue;
+    if (!tower && !inAttBase(world, s)) continue;
     const t = pickTarget(world, s);
     if (!t) continue;
-    s.readyTick = world.tick + secondsToTicks(CAMP.watchInterval);
+    s.readyTick = world.tick + secondsToTicks(tower ? WATCH_TOWER.interval : CAMP.watchInterval);
     world.events.push({ t: 'attack', id: s.id, targetId: t.id });
     hit(
       world,
@@ -85,7 +94,7 @@ export function updateCampWatch(world: World): void {
       {
         id: s.id,
         side: 'ATT',
-        damage: CAMP.watchDamage,
+        damage: tower ? WATCH_TOWER.damage : CAMP.watchDamage,
         vsStructures: 0,
         vsUnits: 1,
         x: s.pos.x,

@@ -20,7 +20,7 @@ import type { OwnHeroView, PlayerView, ViewEntity, ViewEntityType, ViewKind } fr
 
 // ---------------------------------------------------------------- codes
 
-export const SNAP_VERSION = 7;
+export const SNAP_VERSION = 8;
 
 const KINDS: readonly ViewKind[] = ['Unit', 'Hero', 'Structure', 'Projectile', 'AreaEffect'];
 /** Type code tables per kind (hero class `archer` and unit `archer` share a name). */

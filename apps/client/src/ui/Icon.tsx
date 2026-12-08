@@ -81,6 +81,7 @@ const BY_TYPE: Record<string, IconName> = {
   forge: 'oil',
   mageTower: 'crystal',
   listeningStation: 'flag',
+  watchTower: 'tower',
   fireRain: 'oil',
   freezeWall: 'rune',
   summonTroll: 'crystal',

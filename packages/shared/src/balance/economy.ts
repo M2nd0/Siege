@@ -99,4 +99,5 @@ export const STRUCTURE_BOUNTY_CLASS: Record<StructureType, StructureBountyClass>
   forge: 'none',
   mageTower: 'none',
   listeningStation: 'none',
+  watchTower: 'none',
 };

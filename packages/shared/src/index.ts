@@ -6,7 +6,7 @@ export * from './balance/index';
 export * from './maps/index';
 
 /** Bumped whenever the wire protocol changes (TECH_PLAN §8.1). */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 export * from './commands';
 export * from './protocol/index';
 export * from './ranked';

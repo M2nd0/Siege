@@ -36,7 +36,7 @@ describe('unit id ranges (UNIT_CONTROL v1.2 O8)', () => {
     };
     const m = decodeMsg(encodeMsg([MsgType.cmd, { cid: 1, command: cmd }]));
     expect(m).toEqual([MsgType.cmd, { cid: 1, command: cmd }]);
-    expect(PROTOCOL_VERSION).toBe(7);
+    expect(PROTOCOL_VERSION).toBe(8);
   });
 
   it('command results carry orderId and approx', () => {

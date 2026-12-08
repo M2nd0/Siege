@@ -5,6 +5,7 @@ import {
   FOG,
   SIEGE_UNIT_TYPES,
   STRUCTURE_STATS,
+  WATCH_TOWER,
   sampleHeight,
   type BuiltMap,
   type Side,
@@ -31,17 +32,16 @@ export class Visibility {
     const n = this.dim * this.dim;
     this.vis = { ATT: new Uint8Array(n), DEF: new Uint8Array(n) };
     this.permanent = { ATT: new Uint8Array(n), DEF: new Uint8Array(n) };
-    // Permanent vision: ATT sees the forest and the hill, DEF the inside of the outer wall and
-    // the moat. A fog cell counts if any of its map cells qualifies.
+    // Permanent vision: DEF sees the inside of the outer wall and the moat. ATT has none: it
+    // scouts with units (45 m from the hill) and watch towers (DECISIONS 2026-12-08). A fog
+    // cell counts if any of its map cells qualifies.
     const N = map.size;
-    const hill = map.def.hill;
     for (let z = 0; z < N; z++) {
       for (let x = 0; x < N; x++) {
         const f = map.cellFlags[z * N + x]!;
-        const k = this.index(x + 0.5, z + 0.5);
-        const onHill = Math.hypot(x + 0.5 - hill.center.x, z + 0.5 - hill.center.z) <= hill.radius;
-        if (f & CellFlag.FOREST || onHill) this.permanent.ATT[k] = 1;
-        if (f & (CellFlag.INSIDE_OUTER | CellFlag.MOAT)) this.permanent.DEF[k] = 1;
+        if (f & (CellFlag.INSIDE_OUTER | CellFlag.MOAT)) {
+          this.permanent.DEF[this.index(x + 0.5, z + 0.5)] = 1;
+        }
       }
     }
     // The outer wall ring itself is inside the castle.
@@ -105,8 +105,9 @@ export class Visibility {
         const tower = STRUCTURE_STATS[e.type].range > 0 && e.turret !== null;
         this.stamp(def, e.pos.x, e.pos.z, tower ? FOG.def.tower : FOG.def.structure);
       } else if (e.kind === 'Structure' && e.side === 'ATT' && isBuildingType(e.type)) {
-        // v1.1 §5.3: ATT buildings see as far as the camp watch shoots.
-        this.stamp(att, e.pos.x, e.pos.z, CAMP.watchRange);
+        // v1.1 §5.3: ATT buildings see as far as the camp watch shoots; watch towers further.
+        const r = e.type === 'watchTower' ? WATCH_TOWER.sight : CAMP.watchRange;
+        this.stamp(att, e.pos.x, e.pos.z, r);
       }
     }
   }

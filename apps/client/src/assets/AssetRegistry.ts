@@ -623,6 +623,7 @@ const BUILDING_LOOK: Record<string, [number, number, number]> = {
   forge: [0x6a6660, 0x2a2826, 0xe06a1c],
   mageTower: [0x5e5a78, 0x3b2d6b, 0x66ccff],
   listeningStation: [0x6a7a62, 0x3a4a32, 0x9ad0b0],
+  watchTower: [0x7a5a38, 0x4b3220, 0xa23a32],
 };
 
 /** Distinct silhouette pieces per building type (C4-4): every building reads differently. */
@@ -732,6 +733,9 @@ const BUILDING_FEATURE: Record<string, (g: Group, w: number, d: number, h: numbe
   listeningStation: (g, w, d, h) => {
     g.add(mesh(cyl(0.1, 0.1, 3, 6), mat(0x6a7a62), 0, h + 1.9, 0));
     g.add(mesh(cyl(1.3, 0.2, 0.7, 12), mat(0x9ad0b0), 0, h + 3.6, 0));
+  },
+  watchTower: (g, w, d, h) => {
+    g.add(mesh(cone(w * 0.75, 1.4, 4), mat(0x4b3220), 0, h + 1.1, 0, 0, Math.PI / 4));
   },
 };
 

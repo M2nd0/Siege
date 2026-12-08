@@ -73,6 +73,8 @@ export const PRODUCTION_BUILDING_TYPES = [
   'forge',
   'mageTower',
   'listeningStation',
+  // ATT lookout (2026-12-08): vision and arrows anywhere in and around the forest.
+  'watchTower',
 ] as const;
 export type ProductionBuildingType = (typeof PRODUCTION_BUILDING_TYPES)[number];
 

@@ -82,6 +82,7 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `struct.mageTower` | pack: `kaykit-medieval-hexagon/building_tower_B_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building mageTower 4×4 m: orb accent, team banner and trim |
 | `struct.listeningStation` | pack: `kaykit-medieval-hexagon/building_tower_base_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building listeningStation 4×4 m: bell accent, team banner and trim |
 | `struct.barricade` | generated | Barricade 4 m wide, 3 m high: plank wall with crossed stakes and a team trim |
+| `struct.watchTower` | generated | Watch tower 2×2 m, 7 m high: four log legs with cross braces, plank platform, railing, pyramid roof, team banner |
 | `env.tree_pine` | pack: `kenney-nature-kit/tree_pineTallA.glb` | Used instead of the generated model (kept in `generated/` as fallback): Pine: tapered trunk and 4 stacked cones |
 | `env.tree_oak` | pack: `kenney-nature-kit/tree_oak.glb` | Used instead of the generated model (kept in `generated/` as fallback): Oak: thick trunk with forked limbs and a lumpy canopy |
 | `env.tree_birch` | pack: `kenney-nature-kit/tree_default.glb` | Used instead of the generated model (kept in `generated/` as fallback): Birch: white trunk with dark bands and a light, narrow canopy |

@@ -7,6 +7,7 @@ import {
   HERO_CLASS_STATS,
   STRUCTURE_STATS,
   UNIT_STATS,
+  WATCH_TOWER,
   type BuildingType,
   type BuiltStructureType,
   type HeroClass,
@@ -145,7 +146,10 @@ export function unitTooltip(t: UnitType): string[] {
 export function buildingTooltip(t: BuildingType): string[] {
   const d = BUILDINGS[t];
   const lines = [`${d.cost} gold · HP ${d.hp}`];
-  if (d.role === 'economy') {
+  if (t === 'watchTower') {
+    lines.push(`Sees ${WATCH_TOWER.sight} m and shoots defenders within ${WATCH_TOWER.range} m.`);
+    lines.push('Build it anywhere in or around the forest to scout.');
+  } else if (d.role === 'economy') {
     lines.push(`Earns ${d.income} gold per second (each further one earns less).`);
   } else {
     lines.push(`Unlocks: ${d.unlocks.map((u) => nameOf(u)).join(', ')}.`);

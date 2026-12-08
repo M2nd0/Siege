@@ -47,7 +47,8 @@ describe('U4 combat behaviour', () => {
     const a = spawnUnit(w, 'archer', 'ATT', 200, 180);
     const far = spawnUnit(w, 'footman', 'DEF', 210, 180);
     far.attack = null;
-    step(w, 6);
+    // ATT has no free forest vision: the target shows after the next fog update.
+    step(w, 10);
     expect(a.combat.targetId).toBe(far.id);
     const t0 = a.combat.acquiredTick;
     const near = spawnUnit(w, 'footman', 'DEF', 203, 180);

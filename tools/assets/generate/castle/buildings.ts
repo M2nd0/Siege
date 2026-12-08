@@ -145,7 +145,45 @@ const BARRICADE: ModelDef = {
   },
 };
 
+/** ATT watch tower (DECISIONS 2026-12-08): 2×2 m timber lookout, platform at 5 m, roof. */
+const WATCH_TOWER: ModelDef = {
+  id: 'struct.watchTower',
+  category: 'struct',
+  note: 'Watch tower 2×2 m, 7 m high: four log legs with cross braces, plank platform, railing, pyramid roof, team banner',
+  build() {
+    const b = new ModelBuilder('watchTower');
+    const leg = 0.8;
+    const top = 5;
+    const corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x * leg, z * leg] as const));
+    b.add(
+      'body',
+      corners.map(([x, z]) => at(cyl(0.12, 0.16, top + 1.3, 0x6a4628, 6), x, 0, z)),
+    );
+    // Cross braces on two sides and a ladder on the front.
+    b.add('body', [
+      ...[-1, 1].map((s) => at(box(0.08, 0.08, 2.3, 0x4b3220), s * leg, top * 0.45, 0, 0.9, 0, 0)),
+      ...[-1, 1].map((s) => at(box(2.3, 0.08, 0.08, 0x4b3220), 0, top * 0.45, s * leg, 0, 0, 0.9)),
+      ...[-0.25, 0.25].map((x) => at(box(0.06, top, 0.06, 0x8b6a3e), x, 0, leg + 0.35)),
+      ...Array.from({ length: 9 }, (_, i) =>
+        at(box(0.56, 0.05, 0.05, 0x8b6a3e), 0, 0.5 + i * 0.55, leg + 0.35),
+      ),
+    ]);
+    b.add('body', [
+      at(box(2.1, 0.18, 2.1, 0x7a5230), 0, top, 0),
+      ...[-1, 1].map((s) => at(box(2.0, 0.08, 0.08, 0x4b3220), 0, top + 0.9, s * 0.98)),
+      ...[-1, 1].map((s) => at(box(0.08, 0.08, 2.0, 0x4b3220), s * 0.98, top + 0.9, 0)),
+    ]);
+    b.add('body', at(cyl(0.05, 1.6, 1.1, 0x4b3220, 4), 0, top + 1.3, 0, 0, Math.PI / 4, 0));
+    b.add('team_trim', at(box(2.15, 0.1, 2.15, 0xffffff, 0), 0, top + 0.18, 0));
+    // Flag pole on the roof apex, banner hanging from its top.
+    b.add('body', at(cyl(0.03, 0.03, 1.5, 0x4b3220, 5), 0, top + 2.2, 0));
+    b.add('team_primary', at(banner(0.5, 0.7, 0xffffff), 0.27, top + 3.65, 0));
+    return { root: b.build() };
+  },
+};
+
 export const BUILDING_MODELS: ModelDef[] = [
   ...Object.entries(BUILDING_SPECS).map(([id, s]) => building(id, s)),
   BARRICADE,
+  WATCH_TOWER,
 ];

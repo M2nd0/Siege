@@ -1,5 +1,5 @@
 {
- "totalBytes": 8607996,
+ "totalBytes": 8620036,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -953,6 +953,20 @@
    "clips": [],
    "nodes": [
     "building_castle_blue"
+   ],
+   "skinned": false
+  },
+  "struct.watchTower": {
+   "file": "models/struct.watchTower.glb",
+   "source": "generated",
+   "tris": 396,
+   "bytes": 12040,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
    ],
    "skinned": false
   },

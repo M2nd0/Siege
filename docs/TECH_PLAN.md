@@ -308,7 +308,7 @@ All commands are validated against side, phase, gold, zone, cooldowns and entity
 ### 5.10 Fog of war (visibility)
 - Visibility is computed per side every 4 ticks on a 2 m grid (128×128).
 - **Always visible to both sides:** terrain, all map-owned structures (outer and inner walls, gates, core) and their HP, all built **walls and gates**, and **towers placed on Z_WALL**.
-- **ATT vision sources:** own units and hero (radius 18 m; hero in commander-controlled AI state 22 m), siege machines 14 m, units standing on the hill (height > 6 m) 45 m, permanent vision of all forest cells and the hill.
+- **ATT vision sources:** own units and hero (radius 18 m; hero in commander-controlled AI state 22 m), siege machines 14 m, units standing on the hill (height > 6 m) 45 m, ATT buildings 18 m, watch towers 32 m. No permanent vision (DECISIONS 2026-12-08: ATT scouts the forest).
 - **DEF vision sources:** every DEF structure (towers 32 m, other structures 10 m), guards 16 m, hero 22 m, permanent vision of the area inside the outer wall and the moat.
 - **Hidden from ATT until revealed:** traps, DEF guards and DEF towers not on Z_WALL, listening posts, reinforcement gates. "Revealed" means the entity is in a currently visible cell of an ATT vision source (traps additionally need an ATT unit within 4 m, an ATT Thief within 8 m, or the trap having triggered once). Once revealed, a structure stays visible (last-known state) for the rest of the round; units are visible only while in vision.
 - **Hidden from DEF:** underground units and tunnels until detected (§5.6), snipers per §5.6, invisible heroes.
