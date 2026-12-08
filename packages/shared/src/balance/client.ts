@@ -102,6 +102,9 @@ export const RENDER = {
   wallOverlapM: 0.08,
   /** Visual stairs ramp length as a fraction of the wall-walk height (the sim link stays as is). */
   stairsRunPerHeight: 0.8,
+  /** Bridge model: height of its deck above the model base (the base sits under the moat floor) and of the deck above the ground. */
+  bridgeModelDeckM: 2.36,
+  bridgeDeckTopM: 0.06,
   /** Trees per m² of forest cells (1 per 30 m²). */
   treeDensity: 1 / 30,
   treeTypes: 3,

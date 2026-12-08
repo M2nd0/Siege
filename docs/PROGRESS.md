@@ -644,3 +644,7 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 ### Fix — no waiting behind crossing, standing or turning units (2026-12-08)
 
 - Units no longer stop behind units that cross their way, stand on another order or turn round; slow machines are not declared stuck while turning (DECISIONS 2026-12-08 "No waiting…"). Stops of 1–2 s in a human-order run: 36 → 0. Test `followDeadlock.test.ts`; balance snapshot updated.
+
+### Fix — bridge model (2026-12-08)
+
+- The bridge model now matches the sim bridge (full-width deck, rails outside the walkway, stone side facings), so units walk on the deck instead of through rails and slabs (DECISIONS 2026-12-08 "Bridge model…"). `pnpm assets:generate` + `assets:build` (only `castle.bridge` changed). Checked in a real local match (browser screenshots of an attack wave crossing).

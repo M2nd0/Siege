@@ -1358,6 +1358,8 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "unit": "string",
   },
   "RENDER": {
+    "bridgeDeckTopM": "number",
+    "bridgeModelDeckM": "number",
     "fogDensity": "number",
     "maxTorchLights": "number",
     "shadowMapSize": "number",

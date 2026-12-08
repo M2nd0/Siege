@@ -1,5 +1,5 @@
 {
- "totalBytes": 8604864,
+ "totalBytes": 8607996,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -18,8 +18,8 @@
   "castle.bridge": {
    "file": "models/castle.bridge.glb",
    "source": "generated",
-   "tris": 432,
-   "bytes": 13088,
+   "tris": 580,
+   "bytes": 16220,
    "clips": [],
    "nodes": [
     "root",

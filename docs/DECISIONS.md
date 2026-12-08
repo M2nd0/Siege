@@ -638,3 +638,8 @@ Presentation only, no gameplay or balance change.
 - **Go round instead of following:** a unit ahead is followed only if it moves my way (≥ `followMinSpeed`), faces my way (`followFacingCos`), or is a groupmate standing at its slot. Otherwise (standing on its own order, a groupmate moving across) it is gone round at reduced speed.
 - **Turning is not stuck:** a progress window in which a unit still needs more than `MOVEMENT.stuckTurnGraceSec` (0.3 s at its turn rate) to face its heading does not count as a failure. Only slow turners (troll, ram, catapult) are affected; before, a ram making a U-turn next to another machine could end `blocked`.
 - Measured on a human-order run (36 ATT + 24 DEF units, random group orders every 8 s, seeds 3 and 9): stops of 0.5–1 s 57 → 14, stops of 1–2 s 36 → 0. Test `followDeadlock.test.ts`.
+
+## 2026-12-08 Bridge model at the sim size
+
+- Bug (user: "units cross the bridge badly, it looks terrible"): the generated bridge was 6 × 2.6 m and was stretched onto the 6.5 × 8 m sim bridge. The deck stayed a narrow plank strip with grass on both sides, the rails stood inside the walkable 8 m (units walked through them) and the stone abutment became a 1 m slab across the bridge end.
+- Fix: `castle.bridge` is built at the sim size: a plank deck over the whole 8 m walkway, rails, kerbs and corner posts just outside it, stone side facings reaching into the moat. The client lifts the deck to ground level (`RENDER.bridgeModelDeckM`, `bridgeDeckTopM`). Visual only; the sim bridge rect and movement are unchanged.

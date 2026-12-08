@@ -125,15 +125,17 @@ export function buildStaticCastle(
     const me = add(new BoxGeometry(1.2, 0.4, len), stone, (gx + wx) / 2, H / 2, (gz + wz) / 2);
     me.lookAt(wx, H, wz);
   }
-  // Bridge deck over the moat.
+  // Bridge over the moat. The model is built at the sim size: its deck covers the whole
+  // walkable rect (8 m) and the rails and side facings stand just outside it (0.2 m a side);
+  // its deck is lifted to ground level and the facings reach down into the moat.
   const br = map.def.bridge;
   const bridgeModel = addModel(
     'castle.bridge',
-    br.x1 - br.x0 + 0.5,
-    br.z1 - br.z0,
+    br.x1 - br.x0 + 0.55,
+    br.z1 - br.z0 + 0.4,
     null,
     (br.x0 + br.x1) / 2,
-    0,
+    RENDER.bridgeDeckTopM - RENDER.bridgeModelDeckM,
     (br.z0 + br.z1) / 2,
   );
   if (!bridgeModel)

@@ -16,7 +16,6 @@ import {
   crystal,
   cyl,
   lathe,
-  plank,
   rope,
   stoneBlockWall,
   type Geo,
@@ -627,43 +626,76 @@ export const CASTLE_MODELS: ModelDef[] = [
   def(
     'castle.bridge',
     'castle',
-    'Bridge 6×2×1 m: timber plank deck on stone abutments with rope rails',
+    'Bridge 6.5×8.4 m at the sim size (x = across the moat): full-width plank deck 2.36 m above the base (the base sits under the moat floor), stone side facings, timber rails outside the 8 m walkway',
     () => {
       const b = new ModelBuilder('bridge');
+      const L = 6.5; // length across the moat (x)
+      const W = 8; // walkable width (z), the sim bridge rect
+      const DECK = 2.36; // deck top above the model base
+      // Deck: planks laid across the walkway, butt to butt, two wood tones.
+      const n = 16;
+      const pw = L / n;
       b.add(
         'body',
-        Array.from({ length: 15 }, (_, i) =>
+        Array.from({ length: n }, (_, i) =>
           at(
-            plank(2.2, 0.38, 0.14, i % 2 ? P.wood : 0x6a4628),
-            -2.8 + i * 0.4,
-            0.6,
+            box(pw - 0.03, 0.14, W, i % 2 ? P.wood : 0x6a4628, 0.1),
+            -L / 2 + pw * (i + 0.5),
+            DECK - 0.14,
             0,
-            0,
-            Math.PI / 2,
           ),
         ),
       );
+      // Stone side facings from the moat floor up to the deck: hide the bank under the bridge.
       b.add(
         'body',
-        [-1, 1].map((s) => at(box(6.0, 0.22, 0.22, P.darkWood), 0, 0.4, s * 0.95)),
+        [-1, 1].map((s) =>
+          at(bevelBox(L, DECK - 0.1, 0.4, 0.05, P.stone), 0, 0, s * (W / 2 + 0.0)),
+        ),
+      );
+      // Kerb beams along both edges of the deck.
+      b.add(
+        'body',
+        [-1, 1].map((s) => at(box(L, 0.18, 0.22, P.darkWood), 0, DECK, s * (W / 2 + 0.05))),
+      );
+      // Rails outside the walkway: posts, a top rail and a mid rope.
+      const posts = [-3, -1.5, 0, 1.5, 3];
+      b.add(
+        'body',
+        posts.flatMap((x) =>
+          [-1, 1].map((s) => at(box(0.16, 1.05, 0.16, P.darkWood), x, DECK, s * (W / 2 + 0.1))),
+        ),
       );
       b.add(
         'body',
-        [-3, -1.5, 0, 1.5, 3].flatMap((x) =>
-          [-1, 1].map((s) => at(box(0.14, 1.1, 0.14, P.darkWood), x, 0.6, s * 1.0)),
-        ),
+        [-1, 1].map((s) => at(box(6.3, 0.12, 0.14, P.wood), 0, DECK + 1.0, s * (W / 2 + 0.1))),
       );
       b.add(
         'cloth',
         [-1, 1].map((s) =>
-          rope(new Vector3(-3, 1.5, s * 1.0), new Vector3(3, 1.5, s * 1.0), 0.03, P.rope),
+          rope(
+            new Vector3(-3, DECK + 0.55, s * (W / 2 + 0.1)),
+            new Vector3(3, DECK + 0.55, s * (W / 2 + 0.1)),
+            0.03,
+            P.rope,
+          ),
         ),
       );
+      // Stone end posts at the four corners.
       b.add(
         'body',
-        [-1, 1].map((s) => at(bevelBox(1.2, 1.0, 2.6, 0.05, P.stone), s * 3.3, 0, 0)),
+        [-1, 1].flatMap((x) =>
+          [-1, 1].map((s) =>
+            at(
+              bevelBox(0.45, DECK + 1.25, 0.45, 0.05, P.stone),
+              x * (L / 2 - 0.2),
+              0,
+              s * (W / 2 + 0.1),
+            ),
+          ),
+        ),
       );
-      b.add('team_trim', at(box(6.0, 0.06, 0.1, 0xffffff, 0), 0, 0.77, 1.0));
+      b.add('team_trim', at(box(6.3, 0.04, 0.16, 0xffffff, 0), 0, DECK + 1.12, W / 2 + 0.1));
       return done(b);
     },
   ),
