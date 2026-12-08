@@ -347,7 +347,12 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
     const queued = src > -1e9;
     if (moved >= need) p.flowSrc = now;
     else if (queued) p.flowSrc = src;
-    const failed = !waiting && dist > MOVEMENT.arriveDist && moved < need;
+    // A slow-turning machine still turning on the spot towards its heading (a ram needs ~1 s
+    // for a U-turn) is manoeuvring, not stuck. Quick turners never get this grace.
+    let turnDiff = Math.atan2(hx, hz) - u.rot;
+    turnDiff = Math.abs(Math.atan2(Math.sin(turnDiff), Math.cos(turnDiff)));
+    const turning = turnDiff / physOf(u).turnRate > MOVEMENT.stuckTurnGraceSec;
+    const failed = !waiting && !turning && dist > MOVEMENT.arriveDist && moved < need;
     p.x = u.pos.x;
     p.z = u.pos.z;
     p.tick = now;
@@ -522,10 +527,44 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
     if (dd > reach + b.radius) return;
     const bAlong = b.vel.x * dx + b.vel.z * dz;
     if (b.move.mode === 'goal' || b.move.mode === 'path') {
-      if (along >= 0.8 * dd) {
-        const gap = dd - u.radius - b.radius;
-        if (gap < MOVEMENT.followGap && bAlong > -0.3) {
+      const bSpeed = Math.hypot(b.vel.x, b.vel.z);
+      // A unit walking across my way is not the head of my queue: pass behind it (steer
+      // against its sideways motion) and only ease off, never stop and wait for a whole
+      // crossing stream (that looked like stop-and-go when groups crossed).
+      // Only a unit of another group (another goal) is crossed or gone round: inside a group
+      // the units cross each other while they settle into their slots and keep the old rules.
+      const otherGroup = !b.move.goal || b.move.goal.cell !== g.cell;
+      const crossing =
+        otherGroup && bSpeed > 0.3 && Math.abs(bAlong) < MOVEMENT.crossingFactor * bSpeed;
+      const gap = dd - u.radius - b.radius;
+      if (crossing) {
+        const bLat = b.vel.x * -dz + b.vel.z * dx; // > 0: b walks to my left
+        const side = bLat > 0 ? -1 : 1;
+        const w = 1 - dd / (reach + b.radius);
+        sx2 += -dz * side * w * MOVEMENT.crossingSteer;
+        sz2 += dx * side * w * MOVEMENT.crossingSteer;
+        if (along >= 0.8 * dd && gap < MOVEMENT.followGap) {
+          cap = Math.min(cap, Math.max(speed * MOVEMENT.crossingMinSpeed, Math.max(0, gap) * 3));
+        }
+      } else if (along >= 0.8 * dd && gap < MOVEMENT.followGap) {
+        // Facing my way, or a groupmate standing (braking at its slot): follow it. A groupmate
+        // moving across my way (a machine turning round) is gone round like any other unit.
+        const sameWay = Math.sin(b.rot) * dx + Math.cos(b.rot) * dz > MOVEMENT.followFacingCos;
+        if (
+          bAlong >= MOVEMENT.followMinSpeed ||
+          ((sameWay || (!otherGroup && bSpeed < MOVEMENT.followMinSpeed)) && bAlong > -0.3)
+        ) {
           cap = Math.min(cap, Math.max(0, bAlong) + Math.max(0, gap) * 3);
+        } else if (bAlong > -0.3) {
+          // Standing or turning in my way while on an order of its own: go round it at reduced
+          // speed instead of waiting. Waiting here deadlocked two units that each waited for
+          // the other (e.g. a ram turning round for a new order in front of a catapult).
+          const lat = rx * -dz + rz * dx; // > 0: b is on my left
+          const side = lat > 0.05 ? -1 : lat < -0.05 ? 1 : u.id < b.id ? 1 : -1;
+          const w = 1 - dd / (reach + b.radius);
+          sx2 += -dz * side * w;
+          sz2 += dx * side * w;
+          cap = Math.min(cap, Math.max(speed * MOVEMENT.crossingMinSpeed, Math.max(0, gap) * 3));
         }
       }
       if (bAlong < -0.3) {

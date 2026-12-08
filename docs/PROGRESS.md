@@ -640,3 +640,7 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 
 - Walking units go round groups of units that will not give way (Hold, attacking, enemies, heavier standing units) instead of pressing into them until stuck; catapults shell known structures without a spotter and back off when closer than their minimum range (DECISIONS 2026-12-08). Tests `detour.test.ts`, `catapultFeel.test.ts`; balance snapshot updated. `pnpm check` passes.
 - Checked in a real local match (browser): a 10-unit move across the open field walks without stopping. Catapults and detours not watched in the browser.
+
+### Fix — no waiting behind crossing, standing or turning units (2026-12-08)
+
+- Units no longer stop behind units that cross their way, stand on another order or turn round; slow machines are not declared stuck while turning (DECISIONS 2026-12-08 "No waiting…"). Stops of 1–2 s in a human-order run: 36 → 0. Test `followDeadlock.test.ts`; balance snapshot updated.

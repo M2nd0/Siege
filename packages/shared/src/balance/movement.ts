@@ -64,6 +64,23 @@ export const MOVEMENT = {
   avoidReach: 3,
   /** M10: weight of the lateral steering away from oncoming units. */
   avoidStrength: 2.5,
+  /**
+   * A walking unit ahead whose velocity along my heading is below this × its speed is crossing
+   * my way (not a unit I follow): I pass behind it instead of stopping for it.
+   */
+  crossingFactor: 0.5,
+  /** Weight of the steer behind a crossing unit (relative to the oncoming-lane steer). */
+  crossingSteer: 0.8,
+  /** Share of my speed I keep at least while a crossing or standing walker is right in front of me. */
+  crossingMinSpeed: 0.35,
+  /** A walker ahead is followed (its speed taken over) only while it moves my way at least this fast (m/s). */
+  followMinSpeed: 0.3,
+  /**
+   * A slower walker ahead is still followed while it faces my way (cos of the angle above this):
+   * a queue or a unit braking at its slot. One facing elsewhere (turning round, crossing) is
+   * gone round instead.
+   */
+  followFacingCos: 0.5,
   /** M10: sideways bias (0 = none) of the collision push between friendly units walking against each other. */
   lanePush: 1,
 
@@ -79,6 +96,8 @@ export const MOVEMENT = {
   stuckSidestepAt: 3,
   stuckAvoidAt: 4,
   stuckBlockedAt: 5,
+  /** M8: a unit that still needs more than this (s, at its turn rate) to face its heading is turning: that window is no failure. Only slow turners (troll, ram, catapult) ever exceed it. */
+  stuckTurnGraceSec: 0.3,
   /** M8: sidestep duration and temporary-obstacle duration (ticks). */
   sidestepTicks: 10,
   avoidTicks: 40,

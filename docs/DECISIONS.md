@@ -630,3 +630,11 @@ Presentation only, no gameplay or balance change.
 - **Catapults fire at known structures without a spotter:** `canSeeTarget` lets units with `prefersStructures` target structures their side knows (ATT: `isKnownToAtt`) instead of requiring current vision. With 14 m sight and 45 m range a catapult used to fire only while another unit happened to see the target, so it fired, stopped, and fired again. Supersedes the catapult part of DECISIONS "LOS" ("catapults need another unit's vision").
 - **Catapults back off inside their minimum range:** a unit with `minRange` whose ordered or chased target is closer than that walks straight away to `minRange + COMBAT.minRangeBackoff` (2 m) and then fires. Before, an attack order on a near structure drove the catapult up to the structure, where it could never shoot.
 - Attack-move still does not auto-target walls and gates (DECISIONS 2026-12-05). Test `catapultFeel.test.ts`.
+
+## 2026-12-08 No waiting for units that stand, turn or cross
+
+- Bug (stop-and-go, follow-up): a unit treated every unit ahead of it as the head of its queue and slowed to that unit's forward speed. A unit crossing its way, or a machine turning round, has no forward speed, so the follower stopped. Two machines that waited for each other ended `blocked` (catapult and ram: neither moved for 10 s).
+- **Crossing:** a unit of another group (another goal cell) moving across my way (`|bAlong| < MOVEMENT.crossingFactor × its speed`) is passed behind (steer against its sideways motion, `crossingSteer`); I only slow down to `crossingMinSpeed` × my speed, never stop.
+- **Go round instead of following:** a unit ahead is followed only if it moves my way (≥ `followMinSpeed`), faces my way (`followFacingCos`), or is a groupmate standing at its slot. Otherwise (standing on its own order, a groupmate moving across) it is gone round at reduced speed.
+- **Turning is not stuck:** a progress window in which a unit still needs more than `MOVEMENT.stuckTurnGraceSec` (0.3 s at its turn rate) to face its heading does not count as a failure. Only slow turners (troll, ram, catapult) are affected; before, a ram making a U-turn next to another machine could end `blocked`.
+- Measured on a human-order run (36 ATT + 24 DEF units, random group orders every 8 s, seeds 3 and 9): stops of 0.5–1 s 57 → 14, stops of 1–2 s 36 → 0. Test `followDeadlock.test.ts`.
