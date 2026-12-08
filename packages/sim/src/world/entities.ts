@@ -154,6 +154,10 @@ export interface Progress {
    * waits in (its own progress, or inherited from the unit ahead). Stale = not queued.
    */
   flowSrc: number;
+  /** Detour point round a group of units that do not give way, and the tick it is kept until. */
+  dodgeX: number;
+  dodgeZ: number;
+  dodgeUntil: number;
 }
 
 /** Why a move order ended `blocked`: no route, wall/gate in the way, crowd, other. */

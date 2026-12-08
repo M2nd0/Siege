@@ -89,6 +89,18 @@ export const MOVEMENT = {
    * passes a link (or is itself queued behind one) is queued, never `blocked`.
    */
   queueFollowDist: 2.5,
+  /**
+   * Detours: a walking unit looks this far (m) ahead for units that will not give way (Hold
+   * Position, attacking, enemies, heavier units standing). It then walks round the whole group
+   * of them (units closer than a unit's width count as one group) on its shorter side, to a
+   * point this far (m) beyond the group's edge, instead of pressing into it until it is stuck.
+   */
+  detourLookahead: 2.2,
+  detourMargin: 0.6,
+  /** Most units looked at when finding the group to walk round. */
+  detourMaxUnits: 80,
+  /** Ticks a detour is kept before it is worked out again. */
+  detourKeepTicks: 15,
 } as const;
 
 /** Unit orders (UNIT_CONTROL v1.2 §3): queue, guard and patrol numbers. */

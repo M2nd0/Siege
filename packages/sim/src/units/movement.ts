@@ -249,6 +249,18 @@ function desiredVelocity(world: World, u: UnitEntity): V {
       }
       if (!closeIn) return ZERO;
     }
+    const minR = u.attack!.minRange;
+    if (minR > 0 && (chase || c.forced) && reach(u, tgt) < minR) {
+      // Too close for a siege engine: back off straight away from the target to beyond the
+      // minimum range, instead of standing there unable to shoot.
+      let ax = u.pos.x - tgt.pos.x;
+      let az = u.pos.z - tgt.pos.z;
+      const al = Math.hypot(ax, az) || 1;
+      ax /= al;
+      az /= al;
+      const back = minR + COMBAT.minRangeBackoff - reach(u, tgt);
+      return steerTo(u, u.pos.x + ax * back, u.pos.z + az * back, speed);
+    }
     if (chase) {
       if (u.attack!.kind === 'melee' && tgt.kind !== 'Structure') {
         // C4: walk to the claimed slot (or wait near the target without one).

@@ -11,7 +11,7 @@ import type { Entity, HeroEntity, StructureEntity, UnitEntity } from '../world/e
 import type { World } from '../world/world';
 import { closestOnRect, distToRect, isStructureTargetable } from '../structures/structures';
 import { hasStatus } from './status';
-import { seenBySide } from '../fog/reveal';
+import { isKnownToAtt, seenBySide } from '../fog/reveal';
 
 /** A hero can be attacked: alive, not on a link, not invisible (TECH_PLAN §7.2 Smoke Bomb). */
 export function isHeroTargetable(world: World, h: HeroEntity): boolean {
@@ -59,6 +59,11 @@ export function isValidTarget(world: World, u: UnitEntity, t: Entity | undefined
  * Ordered targets are kept while unseen (the unit walks toward them) but not shot at.
  */
 export function canSeeTarget(world: World, u: UnitEntity, t: Target): boolean {
+  // Siege artillery (catapult) shoots at structures its side knows of: they do not move, so it
+  // needs no spotter in its 14 m sight to use its 45 m range (DECISIONS 2026-12-08).
+  if (t.kind === 'Structure' && u.attack?.prefersStructures) {
+    return u.side !== 'ATT' || t.side !== 'DEF' || isKnownToAtt(world, t);
+  }
   return seenBySide(world, u.side, t);
 }
 

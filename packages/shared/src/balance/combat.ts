@@ -39,6 +39,8 @@ export const COMBAT = {
   meleeSlotWait: 2.5,
   /** C5: a ranged unit that has to close in stops at range × this. */
   rangedStopFactor: 0.9,
+  /** A unit with a minimum range (catapult) closer than that to its target backs off to min range + this (m). */
+  minRangeBackoff: 2,
   /**
    * Fight through enemy structures (U4 extra): a siege unit breaches a wall/gate on the
    * direct route when the way around is longer than direct × this (others only without a

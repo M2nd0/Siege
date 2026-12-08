@@ -152,6 +152,108 @@ function avoidHeading(world: World, u: UnitEntity, dx: number, dz: number, free:
 }
 
 /**
+ * True when `b` will not give way to the walking unit `u`: an enemy, Hold Position, a unit
+ * that is attacking, or a standing unit `u` may not push (higher push priority). Walking units
+ * are left to the follow / lane rules.
+ */
+function wontYield(u: UnitEntity, b: UnitEntity): boolean {
+  if (b.side !== u.side) return true;
+  const bm = b.move.mode;
+  const walking =
+    (bm === 'goal' || bm === 'path' || bm === 'route' || bm === 'flow') &&
+    b.vel.x * b.vel.x + b.vel.z * b.vel.z > 0.09;
+  if (walking) return false;
+  if (bm === 'hold' && b.waveId === 0) return true;
+  if (b.combat.windupEndTick >= 0) return true;
+  if (b.combat.targetId !== 0 && b.vel.x === 0 && b.vel.z === 0) return true;
+  return physOf(b).pushPriority > physOf(u).pushPriority;
+}
+
+/** Units that will not give way on the segment of length `len` ahead along (hx, hz). */
+function blockersAhead(
+  world: World,
+  u: UnitEntity,
+  hx: number,
+  hz: number,
+  len: number,
+): UnitEntity[] {
+  const out: UnitEntity[] = [];
+  const mx = u.pos.x + hx * len * 0.5;
+  const mz = u.pos.z + hz * len * 0.5;
+  world.grid.query(mx, mz, len * 0.5 + u.radius + 2, (_i, b) => {
+    if (b === u || !b.alive || b.layer !== u.layer || b.move.link) return;
+    const rx = b.pos.x - u.pos.x;
+    const rz = b.pos.z - u.pos.z;
+    const along = rx * hx + rz * hz;
+    if (along <= 0 || along > len + b.radius) return;
+    const lat = Math.abs(rx * -hz + rz * hx);
+    if (lat >= b.radius + u.radius * 0.9) return;
+    if (wontYield(u, b)) out.push(b);
+  });
+  return out;
+}
+
+/**
+ * Detour round units that will not give way (see `MOVEMENT.detourLookahead`): the group of
+ * such units on the way ahead along (dx, dz), and a point beyond its edge on the side with the
+ * shorter way round that the unit can walk to in a straight line. Null when the way is clear.
+ */
+function detourPoint(
+  world: World,
+  u: UnitEntity,
+  dx: number,
+  dz: number,
+  free: Uint8Array,
+): V | null {
+  const first = blockersAhead(world, u, dx, dz, MOVEMENT.detourLookahead);
+  if (first.length === 0) return null;
+  // The whole group: blockers standing closer together than this unit can pass between.
+  const group = new Set<UnitEntity>(first);
+  const queue = [...first];
+  while (queue.length > 0 && group.size < MOVEMENT.detourMaxUnits) {
+    const a = queue.pop()!;
+    world.grid.query(a.pos.x, a.pos.z, a.radius + 2 * u.radius + 2, (_i, b) => {
+      if (group.has(b) || b === u || !b.alive || b.layer !== u.layer || b.move.link) return;
+      const gap = Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z) - a.radius - b.radius;
+      if (gap >= 2 * u.radius + 0.1 || !wontYield(u, b)) return;
+      group.add(b);
+      queue.push(b);
+    });
+  }
+  // Extent of the group across the heading (left > 0), and where along it the edges are.
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minAt = 0;
+  let maxAt = 0;
+  for (const b of group) {
+    const rx = b.pos.x - u.pos.x;
+    const rz = b.pos.z - u.pos.z;
+    const lat = rx * -dz + rz * dx;
+    const along = rx * dx + rz * dz;
+    if (lat - b.radius < minLat) {
+      minLat = lat - b.radius;
+      minAt = along;
+    }
+    if (lat + b.radius > maxLat) {
+      maxLat = lat + b.radius;
+      maxAt = along;
+    }
+  }
+  const off = u.radius + MOVEMENT.detourMargin;
+  const left = { lat: maxLat + off, along: Math.max(0, maxAt) };
+  const right = { lat: minLat - off, along: Math.max(0, minAt) };
+  const sides = Math.abs(left.lat) <= Math.abs(right.lat) ? [left, right] : [right, left];
+  const N = world.nav.size;
+  for (const s of sides) {
+    const px = u.pos.x + dx * s.along + -dz * s.lat;
+    const pz = u.pos.z + dz * s.along + dx * s.lat;
+    if (!lineClear(free, N, u.pos.x, u.pos.z, px, pz, u.radius * 0.8)) continue;
+    return { x: px, z: pz };
+  }
+  return null;
+}
+
+/**
  * Desired velocity of a unit on a goal-field order (M1, M2, M5, M7, M8, M10). Returns zero
  * when it waits for its field or has just finished the order.
  */
@@ -210,8 +312,9 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
     p.fails = 0;
   } else if (now - p.tick >= MOVEMENT.stuckWindowTicks) {
     // Progress counts towards where the unit is heading: back-and-forth jitter is not progress.
-    const hx = (g.aimTick >= 0 ? g.ax : sx) - u.pos.x;
-    const hz = (g.aimTick >= 0 ? g.az : sz) - u.pos.z;
+    const detour = now < p.dodgeUntil;
+    const hx = (detour ? p.dodgeX : g.aimTick >= 0 ? g.ax : sx) - u.pos.x;
+    const hz = (detour ? p.dodgeZ : g.aimTick >= 0 ? g.az : sz) - u.pos.z;
     const hl = Math.hypot(hx, hz) || 1;
     const moved = Math.max(0, ((u.pos.x - p.x) * hx + (u.pos.z - p.z) * hz) / hl);
     const seconds = (now - p.tick) * TICK_DT;
@@ -379,6 +482,26 @@ export function steerGoal(world: World, u: UnitEntity, speed: number): V {
     const h = rotate(dx, dz, 1.1 * p.side);
     dx = h.x;
     dz = h.z;
+  } else if (dist > u.radius * 2) {
+    // Detour round units that will not give way: keep walking to the point beyond them.
+    if (now >= p.dodgeUntil) {
+      const d = detourPoint(world, u, dx, dz, free);
+      if (d) {
+        p.dodgeX = d.x;
+        p.dodgeZ = d.z;
+        p.dodgeUntil = now + MOVEMENT.detourKeepTicks;
+      } else p.dodgeUntil = 0;
+    }
+    if (now < p.dodgeUntil) {
+      const ex = p.dodgeX - u.pos.x;
+      const ez = p.dodgeZ - u.pos.z;
+      const el = Math.hypot(ex, ez);
+      if (el < 0.5) p.dodgeUntil = 0;
+      else {
+        dx = ex / el;
+        dz = ez / el;
+      }
+    }
   }
   let cap = speed;
   if (g.speedCap > 0 && u.speed > 0) cap = Math.min(cap, (g.speedCap / u.speed) * speed);
