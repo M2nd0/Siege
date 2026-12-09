@@ -144,7 +144,6 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     vsUnits: 0.5,
     structuresOnly: true,
     prefersStructures: true,
-    ignoresCore: true,
     pop: 3,
     knockbackImmune: true,
   },
@@ -256,5 +255,6 @@ export const VS_TYPE_MULT: Partial<Record<Attacker, Partial<Record<Victim, numbe
   sniper: { ram: 0.3 },
   crossbowman: { ram: 0.3 },
   arrowTower: { ram: 0.3 },
+  catapult: { core: 0.8 },
   ballista: vs(['ram', 'catapult', 'siegeTower', 'troll'], 2),
 };

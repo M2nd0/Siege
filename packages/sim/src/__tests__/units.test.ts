@@ -58,7 +58,7 @@ describe('attacker units (TECH_PLAN §5.6, §6.3)', () => {
     expect(ev.some((e) => e.t === 'damage' && e.id === foot.id)).toBe(false);
   });
 
-  it('catapult never auto-targets a gate (only on order), and never fires closer than 12 m', () => {
+  it('catapult auto-targets the nearest structure in 12–45 m, never closer than 12 m', () => {
     const w = newWorld();
     const cat = spawnUnit(w, 'catapult', 'ATT', 194.5, 128.5);
     orderHold(cat);
@@ -70,11 +70,7 @@ describe('attacker units (TECH_PLAN §5.6, §6.3)', () => {
     spot.attack = null;
     orderHold(spot);
     run(w, 10);
-    // Walls and gates only on an explicit order (DECISIONS 2026-12-09).
-    expect(cat.combat.targetId).toBe(0);
-    expect(orderAttackTarget(w, cat, gate0.id)).toBe(true);
-    run(w, 10);
-    expect(cat.combat.targetId).toBe(gate0.id);
+    expect(cat.combat.targetId).toBe(mapStructure(w, 'outer_gate').id);
     const near = spawnUnit(w, 'footman', 'DEF', 194.5, 120.5);
     near.attack = null;
     const w2 = newWorld();

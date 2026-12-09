@@ -2788,6 +2788,9 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "siegeTower": "number",
       "troll": "number",
     },
+    "catapult": {
+      "core": "number",
+    },
     "crossbowman": {
       "ram": "number",
     },

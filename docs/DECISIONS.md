@@ -652,9 +652,10 @@ Presentation only, no gameplay or balance change.
 - Protocol v8 / snapshot v8 (new building type in the type and tech tables).
 - The bots do not build watch towers yet; bot tests still pass without the free forest vision.
 
-## 2026-12-09 Nobody attacks walls unless ordered
+## 2026-12-09 Nobody attacks plain walls unless ordered (gates and core stay automatic)
 
-- **Rule (user request):** a unit hits a passive wall or gate (`blocks && !aggroTarget`) only on an explicit Attack order. Supersedes [P1-5] "…or block the next path step", [P2-2] "catapult auto-targets … walls, gates", the 2026-12-05 "obstruction can still be hit" exception and U4 "Fight through enemy walls/gates" (`units/breach.ts`, removed with `planBreach`; `COMBAT.breachDetourFactor` is now unused).
-- **Exception (simplest consistent choice):** units that run without a commander, i.e. an automatic wave (`waveId !== 0`) or the flow field/route (`move.mode` flow or route), still break the wall that blocks them, and rams keep picking gates for their wave (`updateRamAssault`, forced target). Otherwise an un-commanded wave could never get in. `breaksWallsByItself(u)` in `combat/targeting.ts`.
-- Effects: a Move/Fight/Patrol/Guard unit pressed against a wall just ends `blocked`; an idle or ordered-elsewhere catapult no longer shells walls/gates (towers and other aggro structures still automatic). Bots already use explicit Attack orders (gate/wall micro, catapult micro).
-- Scenarios: S7b is now "Fight behind a closed wall: nobody hits it", S7c "a ram told to attack the gate breaks it". `catapultFeel.test.ts` updated.
+- **Rule (user request, refined):** a unit hits a _plain wall_ (passive blocking structure that is not a gate and not the core) only on an explicit Attack order. **Gates are still destroyed automatically** (obstruction, catapult auto-target, Fight breach of a gate in the way). Supersedes [P1-5]/[P2-2] for walls only.
+- **Fight breach** (`units/breach.ts`) is kept but breaches only when the structure cutting the route is a gate; a closed wall ends the Fight `blocked`.
+- **Un-commanded units** (automatic wave `waveId !== 0`, or `move.mode` flow/route) still break whatever blocks them, walls included; rams keep picking gates. `breaksWallsByItself(u)` in `combat/targeting.ts`.
+- **Catapults may attack the core again**, for ×0.8 damage (`VS_TYPE_MULT.catapult.core`); `ignoresCore` removed from the catapult stats (flag kept for other uses). Supersedes [P6 rule fix]. Catapults still never auto-target plain walls (only on order); towers, gates, the core and other aggro structures are automatic.
+- Tests: `catapultCore.test.ts` rewritten; S7b/S7c unchanged.
