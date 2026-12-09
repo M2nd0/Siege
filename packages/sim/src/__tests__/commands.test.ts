@@ -62,7 +62,7 @@ const CASES: Record<CommandType, Case> = {
   pickHero: {
     p: ATT,
     ok: 'PREP',
-    wrong: 'BATTLE',
+    wrong: 'COUNTDOWN',
     cmd: () => ({ t: 'pickHero', heroClass: 'thief' }),
   },
   ready: { p: DEF, ok: 'PREP', wrong: 'BATTLE', cmd: () => ({ t: 'ready' }) },

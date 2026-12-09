@@ -1,29 +1,20 @@
 import { useEffect, useState } from 'react';
 import { CATALOG_BY_ID, levelFromXp } from '@siege/shared/catalog';
-import {
-  ABILITIES,
-  ABILITY_IDS,
-  GLOBAL,
-  HERO_CLASSES,
-  type AbilityId,
-  type PlayerIdx,
-} from '@siege/shared';
+import { ABILITIES, ABILITY_IDS, GLOBAL, type AbilityId, type PlayerIdx } from '@siege/shared';
 import { Btn } from './Btn';
 import { ErrorModal, kindOfCode } from './ErrorScreens';
 import { REMATCH } from '@siege/shared';
 import { createBotMatch, rematchRoom } from '../net/api';
 import { useGame } from './context';
-import { fmtTime, heroTooltip, nameOf } from './names';
+import { fmtTime, nameOf } from './names';
 
 /**
- * PREP overlay (TECH_PLAN §11.4, P7-5): hero pick strip with tooltips (the enemy pick stays hidden
- * until COUNTDOWN), the ATT ability loadout picker, the Ready button and the countdown.
+ * PREP overlay (TECH_PLAN §11.4, P7-5): the ability loadout picker, the Ready button and the countdown.
  */
 export function PrepOverlay() {
   const g = useGame();
   const c = g.commander;
   const h = g.state.hud;
-  const [hover, setHover] = useState<string | null>(null);
   if (!c || !h || (h.phase !== 'PREP' && h.phase !== 'COUNTDOWN')) return null;
   const prep = h.phase === 'PREP';
   const enemyIdx: PlayerIdx = h.me === 0 ? 1 : 0;
@@ -42,33 +33,6 @@ export function PrepOverlay() {
         <span className="ui-big" data-testid="prep-timer">
           {prep ? fmtTime(h.phaseTimeLeft) : Math.ceil(h.phaseTimeLeft)}
         </span>
-      </div>
-      <div className="ui-row center">
-        {HERO_CLASSES.map((hc) => (
-          <Btn
-            key={hc}
-            data-testid={`hero-pick-${hc}`}
-            className="hud-herobtn"
-            active={h.heroPicks.own === hc}
-            disabled={!prep}
-            onMouseEnter={() => setHover(hc)}
-            onMouseLeave={() => setHover(null)}
-            onClick={() => void c.cmd({ t: 'pickHero', heroClass: hc })}
-          >
-            {nameOf(hc)}
-          </Btn>
-        ))}
-      </div>
-      {hover && (
-        <div className="hud-tooltip" data-testid="hero-tooltip">
-          {heroTooltip(hover as (typeof HERO_CLASSES)[number]).map((l) => (
-            <div key={l}>{l}</div>
-          ))}
-        </div>
-      )}
-      <div className="ui-muted" data-testid="enemy-hero">
-        Enemy hero:{' '}
-        {h.heroPicks.enemy ? nameOf(h.heroPicks.enemy) : prep ? 'hidden until the countdown' : '—'}
       </div>
       {h.side === 'ATT' && (
         <div className="ui-row center" data-testid="loadout">

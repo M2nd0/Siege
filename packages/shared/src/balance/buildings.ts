@@ -125,6 +125,9 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   ]),
   mageTower: prod('DEF', 220, 0, 1000, 4, 'forge', ['magicTower', 'iceRune']),
   listeningStation: prod('DEF', 120, 0, 800, 4, null, ['listeningPost', 'trapdoor']),
+  // ---- hero buildings (DECISIONS 2026-12-09): the most expensive building; recruits the hero ----
+  championTent: { ...prod('ATT', 600, 0, 1500, 4, null, []), limit: 1 },
+  heroHall: { ...prod('DEF', 600, 0, 1800, 4, null, []), limit: 1 },
   // ---- attacker lookout (DECISIONS 2026-12-08): scouting now that ATT has no free vision ----
   watchTower: {
     ...b,

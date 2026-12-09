@@ -149,6 +149,9 @@ export function buildingTooltip(t: BuildingType): string[] {
   if (t === 'watchTower') {
     lines.push(`Sees ${WATCH_TOWER.sight} m and shoots defenders within ${WATCH_TOWER.range} m.`);
     lines.push('Build it anywhere in or around the forest to scout.');
+  } else if (t === 'championTent' || t === 'heroHall') {
+    lines.push(`Recruits your hero (${HERO.cost} gold): knight, archer, mage or thief.`);
+    lines.push('One hero at a time; select the building to pick the class.');
   } else if (d.role === 'economy') {
     lines.push(`Earns ${d.income} gold per second (each further one earns less).`);
   } else {

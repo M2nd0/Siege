@@ -1,4 +1,4 @@
-import { finishedBuildingTypes } from '../economy/tech';
+import { finishedBuildingTypes, hasFinished } from '../economy/tech';
 import {
   COMMAND_RULES,
   GLOBAL,
@@ -40,7 +40,7 @@ import {
   updateNav,
   type World,
 } from '../world/world';
-import { ownHeroView, queueHeroInputs, setHeroMode, spawnHeroes } from '../hero/state';
+import { ownHeroView, queueHeroInputs, setHeroMode, spawnHero, spawnHeroes } from '../hero/state';
 import { applyWorldCommand } from './commands';
 import { attackerOfRound, decideMatchWinner, isMatchOver } from './flow';
 
@@ -380,10 +380,17 @@ export class Match {
     switch (cmd.t) {
       case 'pickHero':
         if (!HERO_CLASSES.includes(cmd.heroClass)) return reject('class');
-        // The first pick of a round buys the hero; switching class afterwards is free.
-        if (this.heroPick[player] === null && !spend(this.world, this.sideOf(player), HERO.cost))
-          return reject('gold');
+        // One hero per side at a time: recruited at the hero building (2026-12-09), 500 g.
+        if (this.heroPick[player] !== null) return reject('already');
+        if (
+          this.world.techLocks &&
+          !hasFinished(this.world, this.sideOf(player), HERO.altar[this.sideOf(player)])
+        )
+          return reject('building');
+        if (!spend(this.world, this.sideOf(player), HERO.cost)) return reject('gold');
         this.heroPick[player] = cmd.heroClass;
+        // Bought during the fight: the hero appears at once (in PREP it appears at BATTLE start).
+        if (this.phase !== 'PREP') spawnHero(this.world, player, cmd.heroClass);
         return { ok: true };
       case 'ready':
         this.ready[player] = true;

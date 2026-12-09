@@ -163,6 +163,9 @@
   left: 244px;
   width: max-content;
   max-width: min(620px, calc(100vw - 600px));
+  /* Never taller than the minimap (220 px canvas + 2 × 2 px border): lists scroll or page. */
+  height: calc(var(--minimap-px, 220px) + 4px);
+  overflow: hidden;
   padding: var(--sp-2) var(--sp-3);
   display: flex;
   flex-direction: column;
@@ -184,6 +187,8 @@
   white-space: nowrap;
 }
 .hud-cmdbody {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   gap: var(--sp-2);
   align-items: stretch;
@@ -191,6 +196,23 @@
 .hud-tabbody {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.hud-pagebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hud-pager {
+  display: flex;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.hud-pager .ui-btn {
+  min-height: 20px;
+  min-width: 24px;
+  padding: 0 var(--sp-1);
 }
 .hud-tabbody > * {
   animation: ui-fade var(--t-med) var(--ease) both;
@@ -248,7 +270,7 @@
   letter-spacing: 0;
   white-space: normal;
   hyphens: auto;
-  min-height: 76px;
+  min-height: 58px;
   font-size: var(--fs-xs);
 }
 .hud-wavebox .ui-btn.hud-send {

@@ -659,3 +659,11 @@ Presentation only, no gameplay or balance change.
 - **Un-commanded units** (automatic wave `waveId !== 0`, or `move.mode` flow/route) still break whatever blocks them, walls included; rams keep picking gates. `breaksWallsByItself(u)` in `combat/targeting.ts`.
 - **Catapults may attack the core again**, for ×0.8 damage (`VS_TYPE_MULT.catapult.core`); `ignoresCore` removed from the catapult stats (flag kept for other uses). Supersedes [P6 rule fix]. Catapults still never auto-target plain walls (only on order); towers, gates, the core and other aggro structures are automatic.
 - Tests: `catapultCore.test.ts` rewritten; S7b/S7c unchanged.
+
+## 2026-12-09 Heroes are recruited at a hero building (no pick at the start)
+
+- **No hero pick in PREP any more.** Each side has one hero building: ATT `championTent`, DEF `heroHall` (4×4 m, 600 g — the most expensive building, limit 1, instant). Selecting it shows the four classes; `pickHero` is kept as the command name and now needs the finished building (checked only when `world.techLocks`, so scenario tests without tech locks are unchanged), 500 g (`HERO.cost`), and no hero yet this round (`reject('already')`; no free class switching).
+- **One hero at a time.** The pick is per round; a hero that dies respawns for free as before (same class). Recruiting is allowed in PREP, BATTLE and OVERTIME; in PREP the hero appears at BATTLE start, later it appears at once at the side's hero spawn point. Selling the building does not remove the hero.
+- **Slightly better:** HP +~15 % (knight 185, archer 110, mage 105, thief 105). Each hero already had only its Q ability (E/R disabled on 2026-12-02), so that stays.
+- **Bots:** Medium and Hard build the hero building late (ATT ~140–300 s, DEF ~100–280 s) and recruit as soon as it stands and 500 g are there; Easy has no hero (as before it has no hero prefs).
+- **UI:** the command/build panel is exactly as tall as the minimap (scrolls if needed); the Build tab has two pages of six buildings. Generated models `struct.championTent`, `struct.heroHall`.

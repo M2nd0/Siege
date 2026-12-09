@@ -35,8 +35,10 @@ export const HERO = {
   linkTriggerCos: 0.5,
   /** Ladder climb speed (m/s, along the ladder); stairs and ramps use walk speed. */
   ladderClimbSpeed: 3,
-  /** Gold price of a hero, paid in PREP when it is picked (user change 2026-12-02). */
-  cost: 300,
+  /** Gold price of a hero, paid when it is recruited at the hero building (2026-12-09). */
+  cost: 500,
+  /** The building that recruits the side's hero; only one hero per side at a time. */
+  altar: { ATT: 'championTent', DEF: 'heroHall' },
   /** Damage multiplier: player-controlled / AI-controlled (TECH_PLAN §7.1). */
   playerDamageMult: 1,
   aiDamageMult: 1,
@@ -66,11 +68,12 @@ export interface HeroClassStats {
 
 /** Class stats (TECH_PLAN §7.2). */
 export const HERO_CLASS_STATS: Record<HeroClass, HeroClassStats> = {
-  // Heroes are ordinary soldiers with a little more HP (user change 2026-12-02).
-  knight: { hp: 160, armor: 0, speed: 3.4, sprintSpeed: 4.4, rmbMoveMult: 0.5 },
-  archer: { hp: 95, armor: 0, speed: 3.4, sprintSpeed: 4.4, rmbMoveMult: 0.6 },
-  mage: { hp: 90, armor: 0, speed: 3.3, sprintSpeed: 4.3, rmbMoveMult: 1 },
-  thief: { hp: 90, armor: 0, speed: 3.6, sprintSpeed: 4.6, rmbMoveMult: 0.5 },
+  // Heroes are ordinary soldiers with a little more HP (user change 2026-12-02); +~15 % on
+  // 2026-12-09 now that a hero costs 500 g.
+  knight: { hp: 185, armor: 0, speed: 3.4, sprintSpeed: 4.4, rmbMoveMult: 0.5 },
+  archer: { hp: 110, armor: 0, speed: 3.4, sprintSpeed: 4.4, rmbMoveMult: 0.6 },
+  mage: { hp: 105, armor: 0, speed: 3.3, sprintSpeed: 4.3, rmbMoveMult: 1 },
+  thief: { hp: 105, armor: 0, speed: 3.6, sprintSpeed: 4.6, rmbMoveMult: 0.5 },
 };
 
 /** Attacks and abilities per class (TECH_PLAN §7.2). Seconds, metres, HP, fractions. */

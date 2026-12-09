@@ -1,5 +1,5 @@
 {
- "totalBytes": 8620036,
+ "totalBytes": 8635808,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -502,6 +502,20 @@
    ],
    "skinned": false
   },
+  "struct.championTent": {
+   "file": "models/struct.championTent.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7820,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
   "struct.chapel": {
    "file": "models/struct.chapel.glb",
    "source": "pack",
@@ -582,6 +596,20 @@
    "nodes": [
     "building_tower_A_top_blue",
     "building_tower_A_blue"
+   ],
+   "skinned": false
+  },
+  "struct.heroHall": {
+   "file": "models/struct.heroHall.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7952,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
    ],
    "skinned": false
   },

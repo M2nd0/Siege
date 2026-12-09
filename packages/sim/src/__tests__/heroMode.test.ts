@@ -38,9 +38,8 @@ describe('hero inputs and hero mode (TECH_PLAN §7.1, §11.5)', () => {
     const gold = m.world.economy.ATT.gold;
     expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'archer' }).ok).toBe(true);
     expect(m.world.economy.ATT.gold).toBe(gold - HERO.cost);
-    // Switching class in the same PREP is free.
-    expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'knight' }).ok).toBe(true);
-    expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'archer' }).ok).toBe(true);
+    // One hero at a time: no second recruit, no class switching.
+    expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'knight' }).ok).toBe(false);
     expect(m.world.economy.ATT.gold).toBe(gold - HERO.cost);
     m.applyCommand(0, { t: 'ready' });
     m.applyCommand(1, { t: 'ready' });

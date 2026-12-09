@@ -1,4 +1,5 @@
 import { BUILDINGS, BUILDING_TYPES, ECONOMY, type BuildingType, type Side } from '@siege/shared';
+import { useState } from 'react';
 import { buildingLockReason } from '../game/tech';
 import { Btn } from './Btn';
 import { useGame } from './context';
@@ -10,13 +11,20 @@ import { useTip } from './Tip';
 export const buildingsOf = (side: Side): BuildingType[] =>
   BUILDING_TYPES.filter((t) => BUILDINGS[t].side === side && !BUILDINGS[t].start);
 
+/** Buildings per page: the panel is only as tall as the minimap, so the list has two pages. */
+export const BUILD_PAGE_SIZE = 6;
+
 /** Build tab (v1.1 §8): economy and production buildings with cost, limit and lock state. */
 export function BuildTab({ side }: { side: Side }) {
   const g = useGame();
   const tip = useTip();
   const c = g.commander;
   const h = g.state.hud;
+  const [page, setPage] = useState(0);
   if (!c || !h) return null;
+  const all = buildingsOf(side);
+  const pages = Math.max(1, Math.ceil(all.length / BUILD_PAGE_SIZE));
+  const cur = Math.min(page, pages - 1);
   const playing = h.phase === 'PREP' || h.phase === 'BATTLE' || h.phase === 'OVERTIME';
   const counts = new Map<string, number>();
   for (const e of g.state.latest.values()) {
@@ -25,9 +33,32 @@ export function BuildTab({ side }: { side: Side }) {
   }
   return (
     <div className="ui-section hud-tabbody" data-testid="tabbody-Build">
-      <div className="ui-label">Economy and production</div>
+      <div className="ui-label hud-pagebar">
+        <span>{cur === 0 ? 'Economy and production' : 'More buildings'}</span>
+        <span className="hud-pager">
+          <Btn
+            data-testid="build-page-prev"
+            disabled={cur === 0}
+            onClick={() => setPage(cur - 1)}
+            aria-label="Previous page"
+          >
+            ‹
+          </Btn>
+          <span data-testid="build-page">
+            {cur + 1}/{pages}
+          </span>
+          <Btn
+            data-testid="build-page-next"
+            disabled={cur >= pages - 1}
+            onClick={() => setPage(cur + 1)}
+            aria-label="Next page"
+          >
+            ›
+          </Btn>
+        </span>
+      </div>
       <div className="hud-grid">
-        {buildingsOf(side).map((t) => {
+        {all.slice(cur * BUILD_PAGE_SIZE, (cur + 1) * BUILD_PAGE_SIZE).map((t) => {
           const d = BUILDINGS[t];
           const lock = buildingLockReason(t, h.tech, nameOf);
           const n = counts.get(t) ?? 0;

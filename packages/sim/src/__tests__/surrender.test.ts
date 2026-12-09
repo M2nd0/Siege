@@ -4,7 +4,7 @@ import { createMatch, type BotController, type BotDifficulty } from '../match/ma
 import { setPhase } from './helpers';
 
 function started(botFactory?: Parameters<typeof createMatch>[0]['botFactory']) {
-  const m = createMatch({ seed: 4, firstAttacker: 0, botFactory });
+  const m = createMatch({ seed: 4, firstAttacker: 0, botFactory, techLocks: false });
   m.start();
   return m;
 }

@@ -35,6 +35,8 @@ export const BUILDING_SPECS: Record<string, Spec> = {
   forge: [4, 3.5, 0x6a6660, 0x2a2826, 0xe06a1c, 'chimney'],
   mageTower: [4, 7, 0x5e5a78, 0x3b2d6b, 0x66ccff, 'orb'],
   listeningStation: [4, 3, 0x6a7a62, 0x3a4a32, 0x9ad0b0, 'bell'],
+  championTent: [4, 4, 0x8a3a32, 0x4b1f1a, 0xd4a53a, 'tower'],
+  heroHall: [4, 5, 0x9a948a, 0x2f3f6a, 0xd4a53a, 'tower'],
 };
 
 function building(id: string, s: Spec): ModelDef {

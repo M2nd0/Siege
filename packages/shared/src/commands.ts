@@ -142,7 +142,7 @@ const LIVE: readonly Phase[] = ['BATTLE', 'OVERTIME'];
 const ANY: readonly Phase[] = ['PREP', 'COUNTDOWN', 'BATTLE', 'OVERTIME', 'ROUND_END'];
 
 export const COMMAND_RULES: Record<CommandType, CommandRule> = {
-  pickHero: { side: 'both', phases: PREP },
+  pickHero: { side: 'both', phases: PLAY },
   ready: { side: 'both', phases: PREP },
   pickAbilities: { side: 'ATT', phases: PREP },
   buyUnits: { side: 'ATT', phases: PLAY },

@@ -1,6 +1,8 @@
 import {
   BUILDINGS,
   BUILT_STRUCTURE_TYPES,
+  HERO,
+  HERO_CLASSES,
   UI,
   UNIT_STATS,
   type AttUnitType,
@@ -23,7 +25,7 @@ import { Btn } from './Btn';
 import { QueueStrip } from './QueueStrip';
 import { unitsOf } from '../game/tech';
 import { useGame } from './context';
-import { nameOf } from './names';
+import { heroTooltip, nameOf } from './names';
 
 const BUILT: readonly string[] = BUILT_STRUCTURE_TYPES;
 const MAP_SEGMENTS = ['map_wall', 'map_wall_weak', 'map_gate', 'map_inner_wall', 'map_inner_gate'];
@@ -66,6 +68,31 @@ export function SelectionPanel() {
             Right-click the ground: rally point ({actionKeyLabel('attackMove')} + click: fight
             there)
           </div>
+        )}
+        {own && s.type === HERO.altar[h.side] && !rubble && s.build === undefined && (
+          <>
+            <div className="ui-label">
+              {h.heroPicks.own
+                ? `Hero: ${nameOf(h.heroPicks.own)} (one at a time)`
+                : `Recruit a hero — ${HERO.cost} g`}
+            </div>
+            <div className="hud-grid" data-testid="sel-heroes">
+              {HERO_CLASSES.map((hc) => (
+                <Btn
+                  key={hc}
+                  data-testid={`hero-pick-${hc}`}
+                  active={h.heroPicks.own === hc}
+                  disabled={!(prep || live) || h.heroPicks.own !== null}
+                  className={h.heroPicks.own === null && h.gold < HERO.cost ? 'poor' : undefined}
+                  title={heroTooltip(hc).join('\n')}
+                  onClick={() => void c.cmd({ t: 'pickHero', heroClass: hc })}
+                >
+                  {nameOf(hc)}
+                  <small>{HERO.cost} g</small>
+                </Btn>
+              ))}
+            </div>
+          </>
         )}
         {own && isProductionType(s.type) && !rubble && s.build === undefined && (
           <>

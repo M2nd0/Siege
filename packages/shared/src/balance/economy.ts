@@ -100,4 +100,6 @@ export const STRUCTURE_BOUNTY_CLASS: Record<StructureType, StructureBountyClass>
   mageTower: 'none',
   listeningStation: 'none',
   watchTower: 'none',
+  championTent: 'none',
+  heroHall: 'none',
 };

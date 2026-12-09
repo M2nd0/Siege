@@ -624,6 +624,8 @@ const BUILDING_LOOK: Record<string, [number, number, number]> = {
   mageTower: [0x5e5a78, 0x3b2d6b, 0x66ccff],
   listeningStation: [0x6a7a62, 0x3a4a32, 0x9ad0b0],
   watchTower: [0x7a5a38, 0x4b3220, 0xa23a32],
+  championTent: [0x8a3a32, 0x4b1f1a, 0xd4a53a],
+  heroHall: [0x9a948a, 0x2f3f6a, 0xd4a53a],
 };
 
 /** Distinct silhouette pieces per building type (C4-4): every building reads differently. */

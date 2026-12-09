@@ -46,6 +46,7 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('sappersLodge', 200),
       s('lumberCamp', 230),
       s('greatWorkshop', 270),
+      s('championTent', 300),
     ],
     ladder: [
       s('supplyCamp'),
@@ -60,6 +61,7 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('sappersLodge', 200),
       s('lumberCamp', 230),
       s('greatWorkshop', 270),
+      s('championTent', 300),
     ],
   },
   // Hard: up to the limits, tech follows the plan (the Shrine and the Great Workshop last).
@@ -78,6 +80,7 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('supplyCamp', 180),
       s('shrine', 220),
       s('greatWorkshop', 260),
+      s('championTent', 140),
     ],
     ladder: [
       ...HARD_OPEN,
@@ -93,6 +96,7 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('supplyCamp', 180),
       s('shrine', 220),
       s('greatWorkshop', 260),
+      s('championTent', 140),
     ],
     tunnel: [
       ...HARD_OPEN,
@@ -107,6 +111,7 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('shrine', 180),
       s('supplyCamp', 200),
       s('greatWorkshop', 240),
+      s('championTent', 150),
     ],
   },
 };
@@ -125,6 +130,7 @@ export const DEF_ORDERS: Record<BotLevel, readonly BuildStep[]> = {
     s('market', 150),
     s('chapel', 200),
     s('mageTower', 240),
+    s('heroHall', 280),
   ],
   hard: [
     s('treasury'),
@@ -139,5 +145,6 @@ export const DEF_ORDERS: Record<BotLevel, readonly BuildStep[]> = {
     s('market', 120),
     s('chapel', 150),
     s('treasury', 180),
+    s('heroHall', 100),
   ],
 };

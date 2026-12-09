@@ -75,6 +75,9 @@ export const PRODUCTION_BUILDING_TYPES = [
   'listeningStation',
   // ATT lookout (2026-12-08): vision and arrows anywhere in and around the forest.
   'watchTower',
+  // Hero buildings (2026-12-09): recruit the side's one hero.
+  'championTent',
+  'heroHall',
 ] as const;
 export type ProductionBuildingType = (typeof PRODUCTION_BUILDING_TYPES)[number];
 

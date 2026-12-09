@@ -12,6 +12,7 @@ import {
   type HeroClass,
   type RouteId,
   type ViewEntity,
+  HERO,
 } from '@siege/shared';
 import { secondsToTicks } from '../time';
 import { DEF_ORDERS } from './buildOrders';
@@ -132,11 +133,20 @@ export class DefBrain implements Brain {
     if (!res.ok && cmd.t === 'order') this.guardPoint = null;
   }
 
+  /** Recruits the chosen hero once the hero building stands and the gold is there. */
+  private recruitHero(ctx: BotContext): Command | null {
+    const v = ctx.cur;
+    if (!this.hero || v.heroPicks.own !== null || v.gold < HERO.cost) return null;
+    if (!v.tech.includes(HERO.altar['DEF'])) return null;
+    return { t: 'pickHero', heroClass: this.hero };
+  }
+
   // ------------------------------------------------------------ PREP
 
   private prep(ctx: BotContext): Command | null {
     const v = ctx.cur;
-    if (this.hero && v.heroPicks.own !== this.hero) return { t: 'pickHero', heroClass: this.hero };
+    const recruit = this.recruitHero(ctx);
+    if (recruit) return recruit;
     const layout = LAYOUTS[ctx.P.layout];
     // Economy and tech buildings first (instant in PREP; they cost 3x since the economy rebalance
     // and the layout would otherwise eat all the gold), then the layout, then wait until paid.
@@ -189,6 +199,7 @@ export class DefBrain implements Brain {
     if (this.battleStart < 0) this.battleStart = ctx.tick;
     this.observe(ctx);
     return (
+      this.recruitHero(ctx) ??
       this.repairCommand(ctx) ??
       this.rebuildCommand(ctx) ??
       this.guardOrder(ctx) ??

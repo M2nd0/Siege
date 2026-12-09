@@ -658,3 +658,8 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 
 - Plain walls are hit only on an explicit Attack order; gates still fall automatically (DECISIONS 2026-12-09). Catapults can attack the core again at ×0.8 damage. Un-commanded waves keep breaking what blocks them.
 - Checked: `pnpm check` passes. `sim:balance` not re-run: catapults on the core may shift the ATT win rate.
+
+### Change — hero building, 500 g hero, shorter command panel (2026-12-09)
+
+- Hero pick at PREP removed; heroes are recruited at the new Champion Tent (ATT) / Hero Hall (DEF), one at a time, 500 g, +~15 % HP (DECISIONS 2026-12-09). Command panel is minimap-height; Build tab has two pages.
+- Checked: `pnpm check` passes (617 tests). Tests for the old pick rules updated. Not seen in a browser; `sim:balance` not re-run (heroes cost 500 and appear later for bots).

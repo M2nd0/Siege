@@ -18,6 +18,7 @@ import {
   type RouteId,
   type ViewEntity,
   type WaveTemplate,
+  HERO,
 } from '@siege/shared';
 import { secondsToTicks, TICK_DT } from '../time';
 import { ATT_ORDERS } from './buildOrders';
@@ -307,11 +308,20 @@ export class AttBrain implements Brain {
     if (cmd.t === 'sendWave' && res.ok) this.wavesSent++;
   }
 
+  /** Recruits the chosen hero once the hero building stands and the gold is there. */
+  private recruitHero(ctx: BotContext): Command | null {
+    const v = ctx.cur;
+    if (!this.hero || v.heroPicks.own !== null || v.gold < HERO.cost) return null;
+    if (!v.tech.includes(HERO.altar['ATT'])) return null;
+    return { t: 'pickHero', heroClass: this.hero };
+  }
+
   // ------------------------------------------------------------ PREP
 
   private prep(ctx: BotContext): Command | null {
     const v = ctx.cur;
-    if (this.hero && v.heroPicks.own !== this.hero) return { t: 'pickHero', heroClass: this.hero };
+    const recruit = this.recruitHero(ctx);
+    if (recruit) return recruit;
     if (!this.loadoutDone && ctx.P.abilities !== 'none') {
       this.loadoutDone = true;
       const lo = ctx.P.abilities === 'both' && this.plan() ? this.plan()!.loadout : ctx.P.loadout;
@@ -419,6 +429,7 @@ export class AttBrain implements Brain {
     if (this.battleStart < 0) this.battleStart = ctx.tick;
     return (
       this.followUps.shift() ??
+      this.recruitHero(ctx) ??
       this.abilityCommand(ctx) ??
       this.trollCommand(ctx) ??
       (ctx.cur.phase !== 'OVERTIME' ? this.builder.next(ctx) : null) ??

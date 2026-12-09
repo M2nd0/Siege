@@ -7,7 +7,8 @@ import type { UnitEntity } from '../world/entities';
 import { setPhase } from './helpers';
 
 function started(): Match {
-  const m = createMatch({ seed: 9, firstAttacker: 0, humanWaves: true });
+  // Tech locks off: the hero building is not needed here (the building rule has its own test).
+  const m = createMatch({ seed: 9, firstAttacker: 0, humanWaves: true, techLocks: false });
   m.start();
   return m;
 }
@@ -43,14 +44,28 @@ describe('hero pick persistence (TECH_PLAN §5.11)', () => {
     expect(m.heroPick).toEqual([null, null]);
   });
 
-  it('a class changed in a later PREP replaces the preselection', () => {
+  it('a new round starts without a hero; one hero at a time, no class switching', () => {
     const m = started();
-    m.applyCommand(1, { t: 'pickHero', heroClass: 'archer' });
+    expect(m.applyCommand(1, { t: 'pickHero', heroClass: 'archer' }).ok).toBe(true);
+    expect(m.applyCommand(1, { t: 'pickHero', heroClass: 'knight' })).toEqual({
+      ok: false,
+      reason: 'already',
+    });
     toCountdown(m);
     finishRound(m);
-    m.applyCommand(1, { t: 'pickHero', heroClass: 'knight' });
+    expect(m.heroPick[1]).toBeNull();
+    expect(m.applyCommand(1, { t: 'pickHero', heroClass: 'knight' }).ok).toBe(true);
     toCountdown(m);
     expect(m.heroPick[1]).toBe('knight');
+  });
+
+  it('with tech locks on, a hero needs its finished building', () => {
+    const m = createMatch({ seed: 9, firstAttacker: 0, humanWaves: true });
+    m.start();
+    expect(m.applyCommand(0, { t: 'pickHero', heroClass: 'knight' })).toEqual({
+      ok: false,
+      reason: 'building',
+    });
   });
 });
 
