@@ -653,3 +653,8 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 
 - ATT lost its permanent forest/hill vision and gets a Watch Tower (120 g, buildable anywhere in the forest or camp, 32 m sight, shoots defenders within 22 m). DECISIONS 2026-12-08 "Attacker scouts…". Test `watchTower.test.ts`; protocol/snapshot v8. Checked in a real local match (screenshots: fogged forest, three towers revealing it, tower model).
 - Known issue: bots do not build watch towers.
+
+### Change — nobody attacks walls unless ordered (2026-12-09)
+
+- Units, rams and catapults hit passive walls/gates only on an explicit Attack order; Fight no longer breaches by itself (DECISIONS 2026-12-09). Un-commanded waves/flow-field units keep breaking what blocks them.
+- Checked: typecheck, scenarios, catapult, breach, order, bot and determinism tests; `pnpm check` passes. Balance (`sim:balance`) not re-run: bot Fight orders do not depend on walls, but ATT win rate may shift.

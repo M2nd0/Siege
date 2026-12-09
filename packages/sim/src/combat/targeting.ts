@@ -92,6 +92,16 @@ function aggroRange(u: UnitEntity): number {
 
 const SIEGE: readonly string[] = SIEGE_UNIT_TYPES;
 
+/**
+ * Only units that run on their own (an automatic wave, or the flow field to the core) hit
+ * passive walls and gates without being told. A unit under a commander order (Move, Fight,
+ * Patrol, Guard) or idle never does: it needs an explicit Attack order on the wall or gate
+ * (DECISIONS 2026-12-09 "Nobody attacks walls unless ordered").
+ */
+export function breaksWallsByItself(u: UnitEntity): boolean {
+  return u.waveId !== 0 || u.move.mode === 'flow' || u.move.mode === 'route';
+}
+
 /** Index of the first priority entry the target matches; list length if none (§5.4). */
 export function priorityRank(list: readonly TargetPriority[], t: Target): number {
   if (list.length === 0 || t.kind === 'Structure') return list.length;
@@ -311,12 +321,13 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   if (autoEngage && a.prefersStructures) {
     // Catapult: an enemy structure in range, walls and gates included (§5.6), by C2 class.
     const range = attackRange(u);
-    // Attack-move (Fight) never opens fire on walls or gates by itself; only an explicit
-    // attack order or a blocked path (obstruction, below) does.
-    const fighting = u.move.engage && (u.move.mode === 'path' || u.move.mode === 'goal');
+    // Under a commander order (or idle) a catapult never opens fire on walls or gates by
+    // itself; only an explicit attack order does. Towers and other aggro structures stay
+    // automatic targets.
+    const byItself = breaksWallsByItself(u);
     for (const e of world.entities.values()) {
       if (e.kind !== 'Structure' || ignored(e.id) || !isValidTarget(world, u, e)) continue;
-      if (fighting && e.blocks && !e.aggroTarget) continue;
+      if (!byItself && e.blocks && !e.aggroTarget) continue;
       if (!canSeeTarget(world, u, e)) continue;
       const d = reach(u, e);
       if (d <= range && d >= a.minRange) consider(e, d);
@@ -347,6 +358,8 @@ function pickTarget(world: World, u: UnitEntity): UnitEntity['id'] | 0 {
   }
   if (best) return (best as Target).id;
   const ob = u.move.obstructionId ? world.entities.get(u.move.obstructionId) : undefined;
-  if (isValidTarget(world, u, ob) && canSeeTarget(world, u, ob)) return ob.id;
-  return 0;
+  if (!isValidTarget(world, u, ob) || !canSeeTarget(world, u, ob)) return 0;
+  // A passive wall or gate in the way is hit only by units that run on their own.
+  if (ob.kind === 'Structure' && ob.blocks && !ob.aggroTarget && !breaksWallsByItself(u)) return 0;
+  return ob.id;
 }

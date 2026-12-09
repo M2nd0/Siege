@@ -651,3 +651,10 @@ Presentation only, no gameplay or balance change.
 - **Watch tower (`watchTower`, ATT building):** 120 gold, 500 HP, 2×2 m, limit 8, no requirement, instant like all buildings. Placeable in `ATT_BASE | ATT_FORWARD | FOREST` (the whole forest and the camp). Sees `WATCH_TOWER.sight` 32 m and shoots DEF units and heroes it sees within 22 m (14 dmg / 1.2 s) wherever it stands (camp watch rule, without the base-zone condition). Base-zone towers get the camp damage reduction like other camp buildings. Production role with no unlocks (simplest fit in the building table). Generated model `struct.watchTower` (timber lookout).
 - Protocol v8 / snapshot v8 (new building type in the type and tech tables).
 - The bots do not build watch towers yet; bot tests still pass without the free forest vision.
+
+## 2026-12-09 Nobody attacks walls unless ordered
+
+- **Rule (user request):** a unit hits a passive wall or gate (`blocks && !aggroTarget`) only on an explicit Attack order. Supersedes [P1-5] "…or block the next path step", [P2-2] "catapult auto-targets … walls, gates", the 2026-12-05 "obstruction can still be hit" exception and U4 "Fight through enemy walls/gates" (`units/breach.ts`, removed with `planBreach`; `COMBAT.breachDetourFactor` is now unused).
+- **Exception (simplest consistent choice):** units that run without a commander, i.e. an automatic wave (`waveId !== 0`) or the flow field/route (`move.mode` flow or route), still break the wall that blocks them, and rams keep picking gates for their wave (`updateRamAssault`, forced target). Otherwise an un-commanded wave could never get in. `breaksWallsByItself(u)` in `combat/targeting.ts`.
+- Effects: a Move/Fight/Patrol/Guard unit pressed against a wall just ends `blocked`; an idle or ordered-elsewhere catapult no longer shells walls/gates (towers and other aggro structures still automatic). Bots already use explicit Attack orders (gate/wall micro, catapult micro).
+- Scenarios: S7b is now "Fight behind a closed wall: nobody hits it", S7c "a ram told to attack the gate breaks it". `catapultFeel.test.ts` updated.

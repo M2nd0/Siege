@@ -724,17 +724,18 @@ const S2B: Scenario = {
   },
 };
 
-// ---------------------------------------------------------------- S7b / S7c (U4 extra 1)
+// ---------------------------------------------------------------- S7b / S7c
+// Nobody hits a wall or gate unless told to (DECISIONS 2026-12-09).
 const S7B_WALL = { x0: 210, x1: 212, gz0: 178, gz1: 182 };
 let s7bAtt: UnitEntity[] = [];
 let s7bRam: UnitEntity[] = [];
 let s7bGate: StructureEntity | null = null;
 const S7B: Scenario = {
   id: 'S7b',
-  title: 'Fight to a point behind a closed enemy wall with a gate',
-  maxSeconds: 90,
+  title: 'Fight to a point behind a closed enemy wall: nobody hits the wall by itself',
+  maxSeconds: 40,
   window: WIN,
-  criteria: 'no blocked order; the gate is broken; every survivor arrives within 6 m',
+  criteria: 'the gate and walls stay intact; nobody (ram included) targets them',
   setup(ctx) {
     arena(ctx);
     ctx.structure('woodWall', 'DEF', S7B_WALL.x0, ARENA.z0, S7B_WALL.x1, S7B_WALL.gz0);
@@ -752,39 +753,35 @@ const S7B: Scenario = {
     s7bRam = ctx.spawn(1, 238, 180, { type: 'ram' });
     ctx.order([...s7bAtt, ...s7bRam], { kind: 'fight', x: 190, z: 180 });
   },
-  done: () => !s7bGate!.alive && allIdle([...s7bAtt, ...s7bRam]),
+  onTick(ctx) {
+    const hitWall = [...s7bAtt, ...s7bRam].some((u) => {
+      const t = u.combat.targetId ? ctx.world.entities.get(u.combat.targetId) : undefined;
+      return t?.kind === 'Structure';
+    });
+    if (hitWall) ctx.data['hitWall'] = true;
+  },
+  done: () => allIdle([...s7bAtt, ...s7bRam]),
   evaluate(ctx, run) {
     const c: string[] = [];
-    const all = [...s7bAtt, ...s7bRam];
-    const blocked = run.results.filter((r) => r.result === 'blocked');
-    ctx.metrics['blocked'] = blocked.length;
-    check(blocked.length === 0, `no blocked orders (${blocked.length})`, c);
-    check(!s7bGate!.alive, 'the gate was broken', c);
-    check(
-      all.every((u) => !u.alive || dist(u, 190, 180) < 6),
-      'every survivor arrived within 6 m of the target',
-      c,
-    );
+    check(ctx.data['hitWall'] !== true, 'nobody targeted a wall or gate', c);
+    check(s7bGate!.alive && s7bGate!.hp === s7bGate!.maxHp, 'the gate is untouched', c);
     noViolations(run, c);
     return finish(c);
   },
 };
 
-let s7cAtt: UnitEntity[] = [];
 let s7cRam: UnitEntity[] = [];
 let s7cGate: StructureEntity | null = null;
 const S7C: Scenario = {
   id: 'S7c',
-  title: 'Fight past an enemy wall with a long way around: only the ram breaches',
+  title: 'Explicit Attack order on a gate: the ram breaks it',
   maxSeconds: 90,
   window: WIN,
-  criteria:
-    'the ram breaks the gate; the infantry walks around and never hits the gate; nobody blocked',
+  criteria: 'a ram told to attack the gate breaks it',
   setup(ctx) {
     arena(ctx);
-    // Wall from the south edge to z 202 with a gate; the way around is through z 202..210.
     ctx.structure('woodWall', 'DEF', S7B_WALL.x0, ARENA.z0, S7B_WALL.x1, S7B_WALL.gz0);
-    ctx.structure('woodWall', 'DEF', S7B_WALL.x0, S7B_WALL.gz1, S7B_WALL.x1, 202);
+    ctx.structure('woodWall', 'DEF', S7B_WALL.x0, S7B_WALL.gz1, S7B_WALL.x1, ARENA.z1);
     s7cGate = ctx.structure(
       'gate',
       'DEF',
@@ -794,25 +791,13 @@ const S7C: Scenario = {
       S7B_WALL.gz1,
       600,
     );
-    s7cAtt = ctx.spawn(6, 220, 176, { cols: 3, spacing: 1.2 });
     s7cRam = ctx.spawn(1, 224, 180, { type: 'ram' });
-    ctx.order([...s7cAtt, ...s7cRam], { kind: 'fight', x: 200, z: 180 });
+    ctx.order(s7cRam, { kind: 'attack', targetId: s7cGate.id });
   },
-  onTick(ctx) {
-    if (s7cAtt.some((u) => u.combat.targetId === s7cGate!.id)) ctx.data['infantryHitGate'] = true;
-  },
-  done: () => !s7cGate!.alive && allIdle([...s7cAtt, ...s7cRam]),
+  done: () => !s7cGate!.alive,
   evaluate(ctx, run) {
     const c: string[] = [];
-    const blocked = run.results.filter((r) => r.result === 'blocked');
-    check(blocked.length === 0, `no blocked orders (${blocked.length})`, c);
-    check(!s7cGate!.alive, 'the ram broke the gate', c);
-    check(ctx.data['infantryHitGate'] !== true, 'the infantry never targeted the gate', c);
-    check(
-      [...s7cAtt, ...s7cRam].every((u) => !u.alive || dist(u, 200, 180) < 6),
-      'everyone arrived within 6 m of the target',
-      c,
-    );
+    check(!s7cGate!.alive, 'the ram broke the gate it was told to attack', c);
     noViolations(run, c);
     return finish(c);
   },
