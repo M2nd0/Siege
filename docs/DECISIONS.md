@@ -676,6 +676,7 @@ Presentation only, no gameplay or balance change.
 - **Ladders removed:** unit `ladderBearer`, structure `ladder`, `LADDER` balance, ladder links and hero ladder climbing, the ladder order task and wave stages, the tutorial step, models (`unit.ladderBearer`, `struct.ladder`) and tests. The Armory now unlocks only the Shield Bearer. Walls are taken down with rams, catapults or sappers, or climbed with the **siege tower** (kept: the user named only ladders). Hero Fire Arrow bonus list loses ladders.
 - **Bot plan `ladder` renamed `flank`:** same build order and R1 ram attack; the R2 feint is now plain swordsmen. Protocol structure type table loses `ladder` (type codes shift: protocol-breaking, client and server ship together).
 - The weak west wall (`map_wall_weak`) stays as map data; it is now only a softer target for rams and catapults.
+
 ## 2026-12-11 Water kills units
 
 - **Rule (user request):** any unit on the ground layer standing on a moat cell dies at once (`units/drowning.ts`, death cause `drown`, runs right after `updateMovement`). The bridge deck is not moat, so it is safe. Units on a link (stairs/ladder/ramp) or underground are not affected. Heroes are not affected (simplest option; revisit if wanted).
