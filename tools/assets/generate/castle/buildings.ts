@@ -158,7 +158,7 @@ const PONTOON: ModelDef = {
   build() {
     const b = new ModelBuilder('pontoon');
     const barrels = [-2.4, -0.8, 0.8, 2.4].flatMap((x) => [
-      at(cyl(0.5, 0.5, 2.8, 0x5a3f22, 10), x, 0.1, 1.4, Math.PI / 2, 0, 0),
+      at(cyl(0.5, 0.5, 2.8, 0x5a3f22, 10), x, 0.62, 0, Math.PI / 2, 0, 0),
     ]);
     b.add('body', [
       ...barrels,
