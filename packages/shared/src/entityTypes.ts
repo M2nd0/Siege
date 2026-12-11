@@ -4,7 +4,6 @@ export const ATT_UNIT_TYPES = [
   'swordsman',
   'shieldbearer',
   'archer',
-  'ladderBearer',
   'ram',
   'catapult',
   'siegeTower',
@@ -48,9 +47,6 @@ export const MAP_STRUCTURE_TYPES = [
 ] as const;
 export type MapStructureType = (typeof MAP_STRUCTURE_TYPES)[number];
 
-/** Attacker-owned structures. */
-export type AttStructureType = 'ladder';
-
 /** Barricade in the gap of a destroyed main / inner gate (v1.1 §6). */
 export type BarricadeType = 'barricade';
 
@@ -91,8 +87,7 @@ export const isBuildingType = (t: string): t is BuildingType => BUILDING_SET.has
 /** Everything a `place` command can name. */
 export type PlaceableType = BuiltStructureType | BuildingType;
 
-export type StructureType =
-  BuiltStructureType | MapStructureType | AttStructureType | BarricadeType | BuildingType;
+export type StructureType = BuiltStructureType | MapStructureType | BarricadeType | BuildingType;
 
 export type ProjectileType = 'arrow' | 'bolt' | 'stone' | 'magic';
 

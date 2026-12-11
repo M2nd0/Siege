@@ -30,7 +30,6 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `unit.swordsman` | pack: `kaykit/characters/Barbarian.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker infantry: mail coat, nasal helm, arming sword and round shield |
 | `unit.shieldbearer` | pack: `kaykit/characters/Knight.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker tank: tower shield, kettle helm, short mace |
 | `unit.archer` | pack: `kaykit/characters/Rogue.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker archer: green hood, longbow, quiver |
-| `unit.ladderBearer` | pack: `kaykit/characters/Engineer.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker support: carries a 3 m ladder on the shoulders, bandana |
 | `unit.sapper` | pack: `kaykit/characters/Engineer.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker sapper: mining helm with lamp, shovel, satchel |
 | `unit.sniper` | pack: `kaykit/characters/Rogue_Hooded.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker sniper: hooded ghillie cloak, long heavy bow |
 | `unit.troll` | pack: `kaykit/characters/Barbarian_Large.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker monster: 3.2 m hunched green brute with a tree-trunk club |
@@ -57,7 +56,6 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `struct.burningOil` | generated | Burning oil trap 1×1 m: iron cauldron on a tripod with glowing oil |
 | `struct.iceRune` | generated | Ice rune trap 2×2 m: carved stone disc with glowing blue runes and ice crystals |
 | `struct.trapdoor` | generated | Trapdoor trap 2×2 m: ground-level plank door with iron ring in a stone frame (node door) |
-| `struct.ladder` | generated | Siege ladder 9.5 m: two rails, 24 rungs, iron hooks and team-colour top cloth |
 | `struct.core` | generated | Core crystal 4×4 m: stepped stone dais with runes, floating crystal (node crystal) and shards |
 | `castle.bastion` | generated | Corner bastion 8×8×10 m: round-cornered stone block with crenels, corner turrets and a team flag |
 | `castle.bridge` | generated | Bridge 6.5×8.4 m at the sim size (x = across the moat): full-width plank deck 2.36 m above the base (the base sits under the moat floor), stone side facings, timber rails outside the 8 m walkway |

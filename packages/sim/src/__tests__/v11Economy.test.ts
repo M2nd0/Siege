@@ -27,6 +27,7 @@ import { finishQueues, mapStructure, newWorld, run } from './helpers';
 const ZONES = {
   ATT_BASE: Zone.ATT_BASE,
   ATT_FORWARD: Zone.ATT_FORWARD,
+  ATT_BELT: Zone.ATT_BELT,
   FOREGATE: Zone.FOREGATE,
   COURTYARD: Zone.COURTYARD,
   CORE: Zone.CORE,

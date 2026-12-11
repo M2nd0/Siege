@@ -3,7 +3,7 @@ import { HERO, HeroButton, type HeroInput, type Layer, type Side } from '@siege/
 /**
  * Kinematic hero controller (TECH_PLAN §7.1), shared by the server and client prediction.
  * A vertical capsule (radius 0.4 m, height 1.8 m) on the heightfield and the wall-walk, colliding
- * with axis-aligned boxes built from blocking structure footprints and heights. Stairs, ladders
+ * with axis-aligned boxes built from blocking structure footprints and heights. Stairs,
  * and siege-tower ramps are nav links traversed by walking into them. Pure: everything it reads
  * comes through `HeroEnv`, and its timers run on the body's own input time, so replaying the same
  * inputs from the same body state gives the same result.
@@ -33,10 +33,10 @@ export interface CollisionCircle {
   y1: number;
 }
 
-/** A layer change the hero can walk into (stairs) or climb (ladder, ramp). */
+/** A layer change the hero can walk into (stairs) or climb (ramp). */
 export interface HeroLink {
   id: number;
-  kind: 'stairs' | 'ladder' | 'ramp';
+  kind: 'stairs' | 'ramp';
   attOnly: boolean;
   /** Start and end points (cell centres at their surface height). */
   from: { x: number; y: number; z: number };
@@ -304,8 +304,6 @@ function tryStartLink(
   if (dl < 1e-6) return null;
   for (const l of env.linksAt(body.x, body.z, body.layer)) {
     if (l.attOnly && side !== 'ATT') continue;
-    // Ladders are climbed by walking into them while holding W (TECH_PLAN §7.1).
-    if (l.kind === 'ladder' && inp.moveZ <= 0) continue;
     if (Math.hypot(body.x - l.from.x, body.z - l.from.z) > HERO.linkTriggerRadius) continue;
     const lx = l.to.x - l.from.x;
     const lz = l.to.z - l.from.z;
@@ -354,11 +352,11 @@ export function stepHeroBody(
   body.yaw = inp.yaw;
   body.pitch = inp.pitch;
 
-  // Link traversal: stairs and ramps at walk speed, ladders while W is held.
+  // Link traversal: stairs and ramps at walk speed.
   const c = body.climb;
   if (c) {
-    const speed = c.kind === 'ladder' ? HERO.ladderClimbSpeed : p.speed * p.speedMult;
-    const advance = c.kind === 'ladder' && inp.moveZ <= 0 ? 0 : p.frozen ? 0 : speed * dt;
+    const speed = p.speed * p.speedMult;
+    const advance = p.frozen ? 0 : speed * dt;
     c.t = Math.min(1, c.t + advance / c.length);
     body.x = c.from.x + (c.to.x - c.from.x) * c.t;
     body.y = c.from.y + (c.to.y - c.from.y) * c.t;

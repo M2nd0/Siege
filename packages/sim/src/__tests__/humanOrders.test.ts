@@ -40,19 +40,6 @@ describe('human commanders without waves (DECISIONS "No human waves")', () => {
     expect(m.applyCommand(0, { t: 'buyUnits', unitType: 'swordsman', count: 1 }).ok).toBe(true);
   });
 
-  it('a ladder bearer ordered to an outer wall segment builds a ladder there', () => {
-    const w = newWorld(3);
-    const R = w.map.def.outerWall.rect;
-    const b = spawnUnit(w, 'ladderBearer', 'ATT', R.x0 - 14.5, 120.5);
-    expect(move(w, [b.id], R.x0, 120.5).ok).toBe(true);
-    expect(b.wv.stage).toBe('ladder');
-    const ladders = () =>
-      [...w.entities.values()].filter((e) => e.kind === 'Structure' && e.type === 'ladder');
-    runUntil(w, () => ladders().length > 0, secondsToTicks(30));
-    expect(ladders().length).toBe(1);
-    expect(b.wv.stage).toBe('route');
-  });
-
   it('a sapper ordered to the tunnel entrance goes underground and digs', () => {
     const w = newWorld(5);
     const entry = w.map.def.tunnelPath[0]!;

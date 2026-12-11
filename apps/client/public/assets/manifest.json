@@ -626,20 +626,6 @@
    ],
    "skinned": false
   },
-  "struct.ladder": {
-   "file": "models/struct.ladder.glb",
-   "source": "generated",
-   "tris": 536,
-   "bytes": 12152,
-   "clips": [],
-   "nodes": [
-    "root",
-    "root_body",
-    "root_metal",
-    "root_team_primary"
-   ],
-   "skinned": false
-  },
   "struct.listeningPost": {
    "file": "models/struct.listeningPost.glb",
    "source": "generated",
@@ -1192,58 +1178,6 @@
     "Rig_Medium",
     "prop_sword_1handed",
     "prop_shield_badge_color",
-    "root_fit"
-   ],
-   "skinned": true
-  },
-  "unit.ladderBearer": {
-   "file": "models/unit.ladderBearer.glb",
-   "source": "pack",
-   "tris": 2726,
-   "bytes": 300124,
-   "clips": [
-    "idle",
-    "hit",
-    "death_fallback",
-    "walk",
-    "run",
-    "carry",
-    "attack_melee",
-    "block"
-   ],
-   "nodes": [
-    "toes_l",
-    "foot_l",
-    "lowerleg_l",
-    "upperleg_l",
-    "toes_r",
-    "foot_r",
-    "lowerleg_r",
-    "upperleg_r",
-    "head",
-    "handslot_l",
-    "hand_l",
-    "wrist_l",
-    "lowerarm_l",
-    "upperarm_l",
-    "handslot_r",
-    "hand_r",
-    "wrist_r",
-    "lowerarm_r",
-    "upperarm_r",
-    "chest",
-    "spine",
-    "hips",
-    "root",
-    "Engineer_ArmLeft",
-    "Engineer_ArmRight",
-    "Engineer_Backpack",
-    "Engineer_Body",
-    "Engineer_Goggles",
-    "Engineer_Head",
-    "Engineer_LegLeft",
-    "Engineer_LegRight",
-    "Rig_Medium",
     "root_fit"
    ],
    "skinned": true

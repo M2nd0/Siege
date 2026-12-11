@@ -163,7 +163,7 @@ describe('BotPlayer (TECH_PLAN §12.1–12.3, P5-1)', () => {
 });
 
 describe('ATT plans (TECH_PLAN §12.2)', () => {
-  it('Hard mixes gate, ladder and tunnel plans with their routes and feints', () => {
+  it('Hard mixes gate, flank and tunnel plans with their routes and feints', () => {
     const seen = new Map<string, Set<string>>();
     for (let seed = 1; seed <= 16; seed++) {
       let bot: BotPlayer | null = null;
@@ -202,15 +202,15 @@ describe('ATT plans (TECH_PLAN §12.2)', () => {
       expect(plan).not.toBeNull();
       seen.set(plan!, new Set([...(seen.get(plan!) ?? []), ...routes, ...types]));
     }
-    expect([...seen.keys()].sort()).toEqual(['gate', 'ladder', 'tunnel']);
-    // Gate: rams on R1 (catapults no longer hit the core, DECISIONS P6). Ladder: an infantry wave on R1
-    // and a ladder wave on R2 (rams need the Siege Workshop, not there in time: DECISIONS C3).
+    expect([...seen.keys()].sort()).toEqual(['flank', 'gate', 'tunnel']);
+    // Gate: rams on R1 (catapults no longer hit the core, DECISIONS P6). Flank: an infantry wave on R1
+    // and a feint on R2 (rams need the Siege Workshop, not there in time: DECISIONS C3).
     // Tunnel: the R3 army with an R1 ram feint.
     // Economy buildings cost 3x, so the Siege Workshop (rams) comes late: only the route is checked.
     expect([...seen.get('gate')!]).toEqual(expect.arrayContaining(['R1']));
-    // The R2 ladder wave leaves at tick ~7300 of the 8000-tick window and moves with every change
-    // to how units walk (formation fields, 2026-12-06), so only R1 and the bearers are required.
-    expect([...seen.get('ladder')!]).toEqual(expect.arrayContaining(['R1', 'ladderBearer']));
+    // The R2 flank feint leaves at tick ~7300 of the 8000-tick window and moves with every change
+    // to how units walk (formation fields, 2026-12-06), so only R1 is required.
+    expect([...seen.get('flank')!]).toEqual(expect.arrayContaining(['R1']));
     // The Sappers Lodge also comes late now (3x economy cost): the R3 army is not reached in this window.
     expect([...seen.get('tunnel')!]).toEqual(expect.arrayContaining(['R1']));
   }, 180_000);

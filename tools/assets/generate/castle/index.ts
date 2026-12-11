@@ -532,31 +532,6 @@ export const CASTLE_MODELS: ModelDef[] = [
     },
   ),
   def(
-    'struct.ladder',
-    'struct',
-    'Siege ladder 9.5 m: two rails, 24 rungs, iron hooks and team-colour top cloth',
-    () => {
-      const b = new ModelBuilder('ladder');
-      const L = 9.5;
-      b.add(
-        'body',
-        [-0.35, 0.35].map((x) => at(box(0.12, L, 0.12, P.wood), x, 0, 0)),
-      );
-      b.add(
-        'body',
-        Array.from({ length: 24 }, (_, i) =>
-          at(cyl(0.035, 0.035, 0.7, P.rope, 5), 0, 0.3 + i * 0.38, 0, 0, 0, Math.PI / 2),
-        ),
-      );
-      b.add(
-        'metal',
-        [-0.35, 0.35].map((x) => at(cyl(0, 0.08, 0.35, P.iron, 5), x, L - 0.1, 0.1, 0.9)),
-      );
-      b.add('team_primary', at(banner(0.5, 0.6, 0xffffff), 0, L - 0.3, 0.09));
-      return done(b);
-    },
-  ),
-  def(
     'struct.core',
     'struct',
     'Core crystal 4×4 m: stepped stone dais with runes, floating crystal (node crystal) and shards',

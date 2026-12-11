@@ -58,9 +58,9 @@ export interface StructureStats {
   /** Height (m) used for projectile collision. */
   height: number;
   destructible: boolean;
-  /** Blocks nav cells. Traps and ladders do not. */
+  /** Blocks nav cells. Traps do not. */
   blocks: boolean;
-  /** Units pick it as an aggro target by proximity (towers, ladders). Walls, gates and the
+  /** Units pick it as an aggro target by proximity (towers). Walls, gates and the
    *  core are attacked only when they block the path or are an explicit target. */
   aggroTarget: boolean;
   /** Gate: passable for its own side. */
@@ -271,8 +271,6 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
     aggroTarget: true,
     hidden: 'always',
   },
-  // ---- attacker ----
-  ladder: { ...s, hp: 150, blocks: false, aggroTarget: true, height: 8 },
   // ---- map (§6.4) ----
   map_wall: { ...s, hp: 1500, height: 8 },
   map_wall_weak: { ...s, hp: 900, height: 8 },

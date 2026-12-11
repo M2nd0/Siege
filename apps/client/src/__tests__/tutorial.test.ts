@@ -4,15 +4,15 @@ import { TUTORIAL_STEPS, TutorialDirector, type TutorialControl } from '../tutor
 
 const mk = () => {
   const ctl: TutorialControl[] = [];
-  const types: Record<number, string> = { 1: 'ladderBearer', 2: 'swordsman' };
+  const types: Record<number, string> = { 1: 'sapper', 2: 'swordsman' };
   const d = new TutorialDirector({ typeOf: (id) => types[id] }, (c) => ctl.push(c));
   const cmd = (c: Command, ok = true) => d.feed({ k: 'cmd', cmd: c, ok });
   return { d, ctl, cmd };
 };
 
 describe('TutorialDirector (§12.4)', () => {
-  it('has 11 attack and 6 defence steps', () => {
-    expect(TUTORIAL_STEPS.filter((s) => s.round === 1)).toHaveLength(11);
+  it('has 10 attack and 6 defence steps', () => {
+    expect(TUTORIAL_STEPS.filter((s) => s.round === 1)).toHaveLength(10);
     expect(TUTORIAL_STEPS.filter((s) => s.round === 2)).toHaveLength(6);
   });
 
@@ -49,16 +49,6 @@ describe('TutorialDirector (§12.4)', () => {
     d.dismiss();
     expect(d.waiting).toBe(false);
     expect(ctl).toEqual(['pause', 'resume']);
-  });
-
-  it('the ladder step needs a move order with a ladder bearer', () => {
-    const { d, cmd } = mk();
-    while (d.step?.id !== 'ladder') d.advance();
-    cmd({ t: 'order', unitIds: [E(1)], kind: 'hold' });
-    cmd({ t: 'order', unitIds: [E(2)], kind: 'move', point: { x: 1, z: 1 } });
-    expect(d.step?.id).toBe('ladder');
-    cmd({ t: 'order', unitIds: [E(1), E(2)], kind: 'move', point: { x: 1, z: 1 } });
-    expect(d.step?.id).toBe('core');
   });
 
   it('defence steps wait for round 2 and the tutorial finishes after it', () => {

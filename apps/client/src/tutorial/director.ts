@@ -50,7 +50,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'armory',
     round: 1,
     title: 'Unlock units',
-    text: 'More unit types need their building. Place an Armory: it unlocks shield bearers and ladder bearers (locked buttons name the building they need).',
+    text: 'More unit types need their building. Place an Armory: it unlocks shield bearers (locked buttons name the building they need).',
     done: cmd('place', (c) => c.t === 'place' && c.structureType === 'armory'),
   },
   {
@@ -95,18 +95,6 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: 'Back to command',
     text: 'Press F again to return to the commander view.',
     done: cmd('heroMode', (c) => c.t === 'heroMode' && !c.on),
-  },
-  {
-    id: 'ladder',
-    round: 1,
-    title: 'Ladders',
-    text: 'Buy a ladder bearer, select it and click an outer wall segment: it builds a ladder there that your units can climb.',
-    pause: true,
-    done: (e, ctx) =>
-      cmd('order', (c) => {
-        if (c.t !== 'order' || c.kind !== 'move') return false;
-        return c.unitIds.some((id) => ctx.typeOf(id) === 'ladderBearer');
-      })(e),
   },
   {
     id: 'core',

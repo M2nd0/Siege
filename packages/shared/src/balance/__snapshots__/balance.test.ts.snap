@@ -144,8 +144,8 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         "maxCommandsPerSecond": "number",
         "micro": "boolean",
         "plans": {
+          "flank": "number",
           "gate": "number",
-          "ladder": "number",
           "tunnel": "number",
         },
         "raidResponse": "string",
@@ -198,8 +198,8 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         "maxCommandsPerSecond": "number",
         "micro": "boolean",
         "plans": {
+          "flank": "number",
           "gate": "number",
-          "ladder": "number",
         },
         "raidResponse": "string",
         "raids": "boolean",
@@ -237,6 +237,47 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "ultMinEnemies": "number",
     },
     "plans": {
+      "flank": {
+        "army": {
+          "archer": "number",
+          "shieldbearer": "number",
+          "swordsman": "number",
+        },
+        "buyUntilBeforeLaunch": "number",
+        "feint": {
+          "at": "number",
+          "route": "string",
+          "units": {
+            "swordsman": "number",
+          },
+        },
+        "first": {
+          "route": "string",
+          "units": {
+            "ram": "number",
+            "shieldbearer": "number",
+          },
+        },
+        "launchAt": "number",
+        "launchFraction": "number",
+        "launchWithFirst": "number",
+        "loadout": [
+          "string",
+        ],
+        "prepArmy": {
+          "swordsman": "number",
+        },
+        "reinforce": {
+          "shieldbearer": "number",
+          "swordsman": "number",
+        },
+        "reinforceRoute": "string",
+        "route": "string",
+        "staging": {
+          "x": "number",
+          "z": "number",
+        },
+      },
       "gate": {
         "army": {
           "archer": "number",
@@ -255,48 +296,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         },
         "launchAt": "number",
         "launchFraction": "number",
-        "loadout": [
-          "string",
-        ],
-        "prepArmy": {
-          "swordsman": "number",
-        },
-        "reinforce": {
-          "shieldbearer": "number",
-          "swordsman": "number",
-        },
-        "reinforceRoute": "string",
-        "route": "string",
-        "staging": {
-          "x": "number",
-          "z": "number",
-        },
-      },
-      "ladder": {
-        "army": {
-          "archer": "number",
-          "shieldbearer": "number",
-          "swordsman": "number",
-        },
-        "buyUntilBeforeLaunch": "number",
-        "feint": {
-          "at": "number",
-          "route": "string",
-          "units": {
-            "ladderBearer": "number",
-            "swordsman": "number",
-          },
-        },
-        "first": {
-          "route": "string",
-          "units": {
-            "ram": "number",
-            "shieldbearer": "number",
-          },
-        },
-        "launchAt": "number",
-        "launchFraction": "number",
-        "launchWithFirst": "number",
         "loadout": [
           "string",
         ],
@@ -1014,7 +1013,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "inputDt": "number",
     "inputsPerTick": "number",
     "jumpVelocity": "number",
-    "ladderClimbSpeed": "number",
     "linkTriggerCos": "number",
     "linkTriggerRadius": "number",
     "maxInputsPerBatch": "number",
@@ -1223,12 +1221,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "speed": "number",
       "sprintSpeed": "number",
     },
-  },
-  "LADDER": {
-    "orderSnapDist": "number",
-    "placeSeconds": "number",
-    "standTolerance": "number",
-    "throughput": "number",
   },
   "MOVEMENT": {
     "arriveDist": "number",
@@ -1458,7 +1450,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "guardhouse": "string",
     "heroHall": "string",
     "iceRune": "string",
-    "ladder": "string",
     "listeningPost": "string",
     "listeningStation": "string",
     "lumberCamp": "string",
@@ -1906,30 +1897,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
         "slowSeconds": "number",
         "triggerRadius": "number",
       },
-      "upgrades": {},
-      "wallWalkRangeBonus": "number",
-    },
-    "ladder": {
-      "aggroTarget": "boolean",
-      "blocks": "boolean",
-      "breachCostFactor": "number",
-      "cost": "number",
-      "damage": "number",
-      "destructible": "boolean",
-      "footprint": [
-        "number",
-      ],
-      "gate": "boolean",
-      "height": "number",
-      "hidden": "string",
-      "hitEffects": [],
-      "hp": "number",
-      "interval": "number",
-      "listenRadius": "number",
-      "priority": [],
-      "projectile": "null",
-      "range": "number",
-      "trap": "null",
       "upgrades": {},
       "wallWalkRangeBonus": "number",
     },
@@ -2635,29 +2602,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
       "wallWalkRangeBonus": "number",
     },
     "footman": {
-      "aoeRadius": "number",
-      "armor": "number",
-      "attack": "string",
-      "cost": "number",
-      "damage": "number",
-      "hp": "number",
-      "ignoresCore": "boolean",
-      "interval": "number",
-      "knockbackImmune": "boolean",
-      "minRange": "number",
-      "pop": "number",
-      "prefersStructures": "boolean",
-      "priority": [],
-      "projectile": "null",
-      "range": "number",
-      "size": "string",
-      "speed": "number",
-      "structuresOnly": "boolean",
-      "vsStructures": "number",
-      "vsUnits": "number",
-      "wallWalkRangeBonus": "number",
-    },
-    "ladderBearer": {
       "aoeRadius": "number",
       "armor": "number",
       "attack": "string",

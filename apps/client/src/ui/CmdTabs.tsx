@@ -19,7 +19,6 @@ export type DefTab = (typeof DEF_TABS)[number];
 export const ATT_UNIT_TAB: Record<Exclude<AttUnitType, 'troll'>, AttTab> = {
   swordsman: 'War Camp',
   shieldbearer: 'Armory',
-  ladderBearer: 'Armory',
   archer: 'Archery',
   sniper: 'Archery',
   ram: 'Siege',

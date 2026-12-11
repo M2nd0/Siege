@@ -49,6 +49,8 @@ export interface MapDef {
   /** Attacker forward zone (v1.1 §5.2): forest cells in `rect`, plus hill cells whose height
    *  is below `hillMaxHeight` m. */
   attForward: { rect: Rect; hillMaxHeight: number };
+  /** Attacker build belt (DECISIONS 2026-12-11): forest cells within `width` m of the forest's inner edge, all around the castle. */
+  attBelt: { width: number };
   attackerSpawn: Vec2;
   defenderSpawn: Vec2;
   forest: { minDistFromCenter: number; corridorWidth: number };
@@ -104,6 +106,8 @@ export const Zone = {
   ATT_FORWARD: 32,
   /** Any free forest ground cell on the map (Lumber Camp may stand anywhere in the forest). */
   FOREST: 64,
+  /** Attacker build belt: the forest ring around the castle, `attBelt.width` m deep from the forest's inner edge. */
+  ATT_BELT: 128,
 } as const;
 
 export interface StairDef {

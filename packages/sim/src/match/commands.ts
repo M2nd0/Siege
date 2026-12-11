@@ -235,7 +235,7 @@ function issueToUnits(
     if (!taken.has(u.id)) continue;
     detachFromWave(world, u);
     if (spec.queue) continue;
-    // A ladder bearer / sapper sent to a wall or the tunnel entrance does that job (§5.7).
+    // A sapper sent to a wall or the tunnel entrance does that job (§5.7).
     if (moveTask && side === 'ATT' && spec.layer !== 1) {
       assignOrderTask(world, u, { x: spec.x!, z: spec.z! });
     } else clearOrderTask(u);

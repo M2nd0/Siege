@@ -1,72 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { CellFlag, SIEGE_TOWER } from '@siege/shared';
+import { SIEGE_TOWER } from '@siege/shared';
 import { applyDamage } from '../combat/damage';
 import { spawnUnit } from '../units/spawn';
 import { sendWave } from '../waves/waves';
-import type { UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { newWorld, run } from './helpers';
-
-function inCourtyard(w: World, u: UnitEntity): boolean {
-  const c = Math.floor(u.pos.z) * w.map.size + Math.floor(u.pos.x);
-  return u.layer === 0 && (w.map.cellFlags[c]! & CellFlag.INSIDE_OUTER) !== 0;
-}
 
 const climbLinks = (w: World, ownerId: number) =>
   w.nav.links.filter((l) => l !== null && l.ownerId === ownerId);
 
-describe('ladders and siege towers (TECH_PLAN §5.6)', () => {
-  it('R2 wave with 2 ladder bearers climbs onto the wall-walk and descends the stairs', () => {
-    const w = newWorld(3);
-    const units = [
-      spawnUnit(w, 'ladderBearer', 'ATT', 54.5, 118.5),
-      spawnUnit(w, 'ladderBearer', 'ATT', 55.5, 120.5),
-      ...[0, 1, 2, 3].map((i) => spawnUnit(w, 'swordsman', 'ATT', 53.5 + i, 122.5)),
-    ];
-    const r = sendWave(w, { unitIds: units.map((u) => u.id), route: 'R2', target: 'core' });
-    expect(r.ok).toBe(true);
-    const ladders: number[] = [];
-    const wasOnWall = new Set<number>();
-    let descended: UnitEntity | null = null;
-    for (let t = 0; t < 20 * 120 && !descended; t++) {
-      for (const e of run(w, 1)) if (e.t === 'ladder_placed') ladders.push(e.id);
-      for (const u of units) {
-        if (!u.alive) continue;
-        if (u.layer === 1) wasOnWall.add(u.id);
-        if (wasOnWall.has(u.id) && inCourtyard(w, u)) descended = u;
-      }
-    }
-    expect(ladders.length).toBe(2);
-    expect(wasOnWall.size).toBeGreaterThan(0);
-    expect(descended).not.toBeNull();
-    // It came down a stair, not through a breached wall.
-    const N = w.map.size;
-    const stairs = w.map.stairs.map((s) => ({
-      x: (s.ground % N) + 0.5,
-      z: Math.floor(s.ground / N) + 0.5,
-    }));
-    expect(stairs.some((s) => Math.hypot(s.x - descended!.pos.x, s.z - descended!.pos.z) < 8)).toBe(
-      true,
-    );
-    expect([...w.entities.values()].some((e) => e.kind === 'Structure' && e.rubble)).toBe(false);
-  });
-
-  it('destroying a ladder removes its links', () => {
-    const w = newWorld(4);
-    const b = spawnUnit(w, 'ladderBearer', 'ATT', 56.5, 126.5);
-    expect(sendWave(w, { unitIds: [b.id], route: 'R2' }).ok).toBe(true);
-    let ladderId = 0;
-    for (let t = 0; t < 600 && !ladderId; t++) {
-      for (const e of run(w, 1)) if (e.t === 'ladder_placed') ladderId = e.id;
-    }
-    expect(ladderId).toBeGreaterThan(0);
-    expect(climbLinks(w, ladderId)).toHaveLength(2);
-    const ladder = w.entities.get(ladderId as never)!;
-    expect(ladder.kind === 'Structure' && ladder.type).toBe('ladder');
-    applyDamage(w, ladder as never, 1000, { id: 0, side: 'DEF', x: 0, z: 0 }, 'projectile');
-    expect(climbLinks(w, ladderId)).toHaveLength(0);
-  });
-
+describe('siege towers (TECH_PLAN §5.6)', () => {
   it('a siege tower docks at the moat edge; its ramp lets 2 units/s up; destruction drops them', () => {
     const w = newWorld(5);
     const tower = spawnUnit(w, 'siegeTower', 'ATT', 172.5, 128.5);

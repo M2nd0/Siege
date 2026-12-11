@@ -4,6 +4,7 @@
  * state (`state`, `flags`, damage stage) to animation clips, damage-stage nodes and moving
  * parts. Returns null when the model is not loaded so the caller can use the placeholder.
  */
+import type { MeshStandardMaterial } from 'three';
 import {
   AnimationMixer,
   Color,
@@ -14,8 +15,6 @@ import {
   type Bone,
   Mesh,
   Box3,
-  MeshStandardMaterial,
-  BoxGeometry,
   Group,
   MeshBasicMaterial,
   RingGeometry,
@@ -89,10 +88,8 @@ export function pickClip(
     const cast = kind === 'Hero' ? type === 'mage' : CASTERS.has(type);
     clip = cast ? 'cast' : ranged ? 'attack_ranged' : 'attack_melee';
   } else if (f.state === UnitState.HOLD) clip = type === 'shieldbearer' ? 'block' : 'idle';
-  else if (f.speed > 0.25) {
-    if (type === 'ladderBearer') clip = 'carry';
-    else clip = f.speed > RUN_SPEED ? 'run' : 'walk';
-  } else clip = 'idle';
+  else if (f.speed > 0.25) clip = f.speed > RUN_SPEED ? 'run' : 'walk';
+  else clip = 'idle';
   return has(clip) ? clip : 'idle';
 }
 
@@ -500,29 +497,6 @@ function wrapFit(
   return fit;
 }
 
-const ladderMat = new MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9 });
-let ladderGeo: BoxGeometry[] | null = null;
-
-function shoulderLadder(): Group {
-  ladderGeo ??= [new BoxGeometry(0.06, 0.06, 3), new BoxGeometry(0.5, 0.04, 0.04)];
-  const g = new Group();
-  g.name = 'ladder';
-  for (const x of [-0.22, 0.22]) {
-    const r = new Mesh(ladderGeo[0], ladderMat);
-    r.position.x = x;
-    g.add(r);
-  }
-  for (let i = 0; i < 7; i++) {
-    const r = new Mesh(ladderGeo[1], ladderMat);
-    r.position.z = -1.3 + i * 0.43;
-    g.add(r);
-  }
-  g.position.set(0.25, 1.45, -0.2);
-  g.rotation.set(0.25, 0, 0.5);
-  g.traverse((o) => (o.castShadow = true));
-  return g;
-}
-
 /** A model object for the asset ID, or null (use the placeholder). */
 export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
   const src = getModel(id);
@@ -539,10 +513,6 @@ export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
     const holder = new Group();
     holder.add(model);
     out.add(holder);
-    if (src.skinned && type === 'ladderBearer' && !model.getObjectByName('ladder')) {
-      // Pack rigs carry no ladder: a simple wooden ladder over the shoulder.
-      holder.add(shoulderLadder());
-    }
     if (src.skinned) {
       const kind = prefix === 'hero' ? 'Hero' : 'Unit';
       out.userData.rig = new HumanoidRig(model, src, kind);

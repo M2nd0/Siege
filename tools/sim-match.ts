@@ -30,7 +30,7 @@ const att = level('att');
 const def = level('def');
 const seed = Number(arg('seed', '42'));
 const maxRounds = Number(arg('rounds', '0')) || undefined;
-/** U1: unit orders that ended `blocked` (stuck ladder, UNIT_CONTROL M8), by side. */
+/** U1: unit orders that ended `blocked` (stuck at a blocker, UNIT_CONTROL M8), by side. */
 const blocked = { ATT: 0, DEF: 0 };
 let orderDone = 0;
 const causes: Record<string, number> = {};

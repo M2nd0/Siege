@@ -10,7 +10,13 @@ import { CellFlag, WALLWALK_NONE, Zone, type BuiltMap, type Rect } from './types
 import type { Layer } from '../types';
 
 const GROUND_ZONES =
-  Zone.FOREGATE | Zone.COURTYARD | Zone.CORE | Zone.ATT_BASE | Zone.ATT_FORWARD | Zone.FOREST;
+  Zone.FOREGATE |
+  Zone.COURTYARD |
+  Zone.CORE |
+  Zone.ATT_BASE |
+  Zone.ATT_FORWARD |
+  Zone.FOREST |
+  Zone.ATT_BELT;
 
 const isBuilding = (t: string): t is BuildingType => t in BUILDINGS;
 

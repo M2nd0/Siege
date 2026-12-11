@@ -465,14 +465,13 @@ export class EntityRenderer implements FxEntities {
           rec.accDt = rec.accMoved = 0;
           st.animated++;
         }
-        if (e.kind !== 'Structure' || e.type === 'ladder') o.rotation.y = yaw;
+        if (e.kind !== 'Structure') o.rotation.y = yaw;
       } else if (e.kind === 'Structure') {
         const rubble = (e.flags & ViewFlag.RUBBLE) !== 0;
         const site = e.build !== undefined && !rubble;
         // Construction site: the building rises with its progress inside a scaffold frame.
         o.scale.y = rubble ? RUBBLE_SCALE : site ? 1 : (STAGE_SCALE[e.state] ?? 1);
         this.updateSite(rec, e, o, site, px, y, pz, camera);
-        if (e.type === 'ladder') o.rotation.y = s.yaw;
       } else if (e.kind === 'Projectile') {
         // Pitch along the flight path (yaw alone made arrows fly flat).
         o.rotation.set(-Math.atan2(s.y - lastY, Math.max(0.01, moved)), s.yaw, 0, 'YXZ');

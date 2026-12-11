@@ -103,17 +103,6 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     projectile: 'arrow',
     vsStructures: 0.2,
   },
-  ladderBearer: {
-    ...base,
-    hp: 90,
-    speed: 2.6,
-    damage: 8,
-    interval: 1.2,
-    range: 1.6,
-    cost: 45,
-    size: 'infantry',
-    attack: 'melee',
-  },
   ram: {
     ...base,
     hp: 900,

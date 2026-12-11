@@ -48,7 +48,7 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('greatWorkshop', 270),
       s('championTent', 300),
     ],
-    ladder: [
+    flank: [
       s('supplyCamp'),
       s('armory'),
       s('supplyCamp', 10),
@@ -82,7 +82,7 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('greatWorkshop', 260),
       s('championTent', 140),
     ],
-    ladder: [
+    flank: [
       ...HARD_OPEN,
       s('siegeWorkshop', 0),
       s('lumberCamp', 20),

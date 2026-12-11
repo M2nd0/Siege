@@ -667,3 +667,12 @@ Presentation only, no gameplay or balance change.
 - **Slightly better:** HP +~15 % (knight 185, archer 110, mage 105, thief 105). Each hero already had only its Q ability (E/R disabled on 2026-12-02), so that stays.
 - **Bots:** Medium and Hard build the hero building late (ATT ~140–300 s, DEF ~100–280 s) and recruit as soon as it stands and 500 g are there; Easy has no hero (as before it has no hero prefs).
 - **UI:** the command/build panel is exactly as tall as the minimap (scrolls if needed); the Build tab has two pages of six buildings. Generated models `struct.championTent`, `struct.heroHall`.
+
+## 2026-12-11 Attacker build belt around the forest; ladders removed
+
+- User request: the attacker gets a build belt all around the **forest** (not around the castle), and ladders are removed.
+- **Build belt (`Zone.ATT_BELT`, bit 128):** free forest ground cells within `MAP.attBelt.width` (16 m) of the forest's inner edge (distance from the castle centre 84–100 m), so a ring on all four sides. Route corridors stay open (they are not forest), the east camp is unchanged. Supersedes the camp-only rule of v1.1 §5.1 for production and economy buildings: all ATT buildings (supply camp, lumber camp, armory, archery range, siege workshop, great workshop, sappers lodge, shrine, champion tent, watch tower) may stand in `ATT_BASE | ATT_BELT`; the War Camp keeps its fixed start cell. The belt width is the one tunable (`blackforest.ts` `attBelt`).
+- Belt buildings are not in the camp zone, so they do not get the camp damage reduction against DEF units (`camp.ts` is unchanged). Trees are visual only and are not cleared.
+- **Ladders removed:** unit `ladderBearer`, structure `ladder`, `LADDER` balance, ladder links and hero ladder climbing, the ladder order task and wave stages, the tutorial step, models (`unit.ladderBearer`, `struct.ladder`) and tests. The Armory now unlocks only the Shield Bearer. Walls are taken down with rams, catapults or sappers, or climbed with the **siege tower** (kept: the user named only ladders). Hero Fire Arrow bonus list loses ladders.
+- **Bot plan `ladder` renamed `flank`:** same build order and R1 ram attack; the R2 feint is now plain swordsmen. Protocol structure type table loses `ladder` (type codes shift: protocol-breaking, client and server ship together).
+- The weak west wall (`map_wall_weak`) stays as map data; it is now only a softer target for rams and catapults.

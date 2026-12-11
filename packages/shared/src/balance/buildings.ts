@@ -32,7 +32,8 @@ export interface BuildingDef {
   destructible: boolean;
 }
 
-const ATT_BASE = Zone.ATT_BASE;
+/** Where ATT production and economy buildings stand: the camp and the build belt around the forest. */
+const ATT_BASE = Zone.ATT_BASE | Zone.ATT_BELT;
 const DEF_PROD = Zone.COURTYARD | Zone.CORE;
 
 const b = {
@@ -92,7 +93,7 @@ const prod = (
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   // ---- economy (§3.2) ----
   supplyCamp: econ('ATT', 360, 0, 900, 6, 6, ATT_BASE),
-  lumberCamp: econ('ATT', 480, 0, 700, 10, 4, Zone.ATT_FORWARD | Zone.FOREST),
+  lumberCamp: econ('ATT', 480, 0, 700, 10, 4, Zone.ATT_FORWARD | Zone.FOREST | Zone.ATT_BELT),
   treasury: econ('DEF', 540, 0, 1200, 4, 3, Zone.COURTYARD),
   market: econ('DEF', 420, 0, 700, 6, 2, Zone.FOREGATE),
   // ---- attacker production (§4.1) ----
@@ -102,7 +103,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     startCell: { x: 237, z: 125 },
     destructible: false,
   },
-  armory: prod('ATT', 150, 0, 1000, 4, null, ['shieldbearer', 'ladderBearer']),
+  armory: prod('ATT', 150, 0, 1000, 4, null, ['shieldbearer']),
   archeryRange: prod('ATT', 160, 0, 900, 4, null, ['archer', 'sniper']),
   siegeWorkshop: prod('ATT', 250, 0, 1400, 6, 'armory', ['ram', 'catapult']),
   greatWorkshop: prod('ATT', 300, 0, 1600, 6, 'siegeWorkshop', ['siegeTower']),
@@ -139,7 +140,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     footprint: [2, 2],
     height: 7,
     limit: 8,
-    zones: Zone.ATT_BASE | Zone.ATT_FORWARD | Zone.FOREST,
+    zones: Zone.ATT_BASE | Zone.ATT_BELT | Zone.ATT_FORWARD | Zone.FOREST,
   },
 };
 

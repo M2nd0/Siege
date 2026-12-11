@@ -251,8 +251,6 @@ export type WaveStage =
   | 'wait'
   | 'climb'
   | 'descend'
-  | 'ladder'
-  | 'placing'
   | 'dock'
   | 'docked'
   | 'tunnel'
@@ -264,7 +262,7 @@ export type WaveStage =
 
 export interface WaveUnitState {
   stage: WaveStage;
-  /** Tick until which the current stage waits (ladder placement), or -1. */
+  /** Tick until which the current stage waits , or -1. */
   until: number;
   /** Wall segment chosen for a ladder or dock. */
   segmentId: EntityId | 0;

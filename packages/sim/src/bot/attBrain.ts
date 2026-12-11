@@ -115,7 +115,6 @@ const sameTemplate = (a: WaveTemplate | null | undefined, b: WaveTemplate): bool
 const BUY_ORDER: readonly AttUnitType[] = [
   'sapper',
   'ram',
-  'ladderBearer',
   'catapult',
   'siegeTower',
   'shieldbearer',
@@ -450,10 +449,7 @@ export class AttBrain implements Brain {
     const group = units.slice(0, GLOBAL.maxWaveSize);
     const ids = group.map((u) => u.id as EntityId);
     const needsWave =
-      route === 'R3' ||
-      group.some(
-        (u) => u.type === 'ladderBearer' || u.type === 'siegeTower' || u.type === 'sapper',
-      );
+      route === 'R3' || group.some((u) => u.type === 'siegeTower' || u.type === 'sapper');
     if (needsWave) return { t: 'sendWave', unitIds: ids, route, target: 'core' };
     this.wavesSent++;
     const legs = this.routeLegs(ctx, group, route);
@@ -744,20 +740,11 @@ export class AttBrain implements Brain {
         const rank: Partial<Record<string, number>> = {
           ram: 0,
           catapult: 0,
-          ladderBearer: 0,
           shieldbearer: 1,
           swordsman: 2,
           archer: 3,
         };
-        // Ladder bearers go as their own ladder wave: a wave with bearers waits for its ladders,
-        // the main wave breaks the weak wall meanwhile.
-        const bearers = staged.filter((u) => u.type === 'ladderBearer');
-        const group =
-          bearers.length > 0 && bearers.length < staged.length
-            ? bearers
-            : staged
-                .filter((u) => u.type !== 'ladderBearer' || bearers.length === staged.length)
-                .sort((a, b) => (rank[a.type] ?? 2) - (rank[b.type] ?? 2));
+        const group = [...staged].sort((a, b) => (rank[a.type] ?? 2) - (rank[b.type] ?? 2));
         this.launchWaves++;
         return this.send(ctx, group, plan.route);
       }

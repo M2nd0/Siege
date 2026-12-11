@@ -27,7 +27,7 @@ export function structureBox(s: StructureEntity): CollisionBox {
 
 /**
  * `HeroEnv` over the authoritative world: boxes from the blocking structures on both nav layers
- * and the static bastion masonry, links from the nav grid (stairs, ladders, ramps).
+ * and the static bastion masonry, links from the nav grid (stairs, ramps).
  */
 export function worldHeroEnv(world: World): HeroEnv {
   const nav = world.nav;

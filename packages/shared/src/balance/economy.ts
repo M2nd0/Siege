@@ -73,7 +73,6 @@ export const STRUCTURE_BOUNTY_CLASS: Record<StructureType, StructureBountyClass>
   stoneWall: 'wall',
   gate: 'gate',
   reinforcementGate: 'gate',
-  ladder: 'none',
   map_wall: 'wall',
   map_wall_weak: 'wall',
   map_gate: 'gate',

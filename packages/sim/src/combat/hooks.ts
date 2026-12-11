@@ -66,19 +66,10 @@ export function onStructureDestroyed(world: World, s: StructureEntity, killer: S
     earn(world, 'DEF', ECONOMY.attBuildingBounty, 'building');
   }
   clearQueueOf(world, s.id);
-  if (s.type === 'ladder') removeOwnedLinks(world, s.id);
-  if (s.wallWalk) {
-    // Ladders leaning on a breached segment lose their top.
-    for (const e of world.entities.values()) {
-      if (e.kind === 'Structure' && e.type === 'ladder' && e.alive && e.attachedTo === s.id) {
-        applyDamage(world, e, e.hp, { id: 0, side: null, x: e.pos.x, z: e.pos.z }, 'other');
-      }
-    }
-  }
 }
 
 /**
- * Removes the climb links of a ladder or siege tower. Units on them fall to the ground
+ * Removes the climb links of a siege tower. Units on them fall to the ground
  * below and take fall damage (TECH_PLAN §5.6).
  */
 export function removeOwnedLinks(world: World, ownerId: number): void {

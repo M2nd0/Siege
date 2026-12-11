@@ -153,7 +153,6 @@ export type UnitRole = 'melee' | 'ranged' | 'siege' | 'support';
 export const UNIT_ROLE: Record<UnitType, UnitRole> = {
   swordsman: 'melee',
   shieldbearer: 'melee',
-  ladderBearer: 'melee',
   sapper: 'melee',
   troll: 'melee',
   footman: 'melee',

@@ -14,7 +14,7 @@ import { HERO, HERO_ABILITIES, HERO_AI, HERO_CLASS_STATS } from './heroes';
 import { MOVEMENT } from './movement';
 import { NAV } from './nav';
 import { RANKED } from './ranked';
-import { LADDER, SIEGE_TOWER, TUNNEL, UNIT_RULES, WAVES } from './siege';
+import { SIEGE_TOWER, TUNNEL, UNIT_RULES, WAVES } from './siege';
 import {
   PLACEMENT_ZONES,
   REINFORCEMENTS,
@@ -64,7 +64,6 @@ export const BALANCE = {
   REINFORCEMENTS,
   ABILITIES,
   WAVES,
-  LADDER,
   SIEGE_TOWER,
   TUNNEL,
   UNIT_RULES,

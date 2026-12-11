@@ -3,7 +3,8 @@ import { HERO, HERO_CLASS_STATS, HeroButton, type HeroInput } from '@siege/share
 import { stepHeroBody, newHeroBody, type HeroEnv, cloneHeroBody } from '../hero/controller';
 import { worldHeroEnv } from '../hero/env';
 import { processHeroInput } from '../hero/update';
-import { createLadder } from '../waves/climb';
+import { spawnUnit } from '../units/spawn';
+import { dockTower } from '../waves/climb';
 import type { HeroEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { heroStub, mapStructure, newWorld, placeHero } from './helpers';
@@ -121,12 +122,12 @@ describe('hero controller (TECH_PLAN §7.1)', () => {
     expect(h.pos.z - z2).toBeCloseTo(ks.speed * 0.4, 1);
   });
 
-  it('ATT hero climbs a ladder (holding W); DEF hero cannot use it', () => {
+  it('ATT hero climbs a siege-tower ramp; DEF hero cannot use it', () => {
     const w = newWorld();
     const seg = mapStructure(w, 'outer_west_5');
-    const ladder = createLadder(w, seg)!;
-    expect(ladder).not.toBeNull();
-    const up = w.nav.links.find((l) => l && l.ownerId === ladder.id && l.from < w.nav.n)!;
+    const tower = spawnUnit(w, 'siegeTower', 'ATT', 40, 40);
+    expect(dockTower(w, tower, seg)).toBe(true);
+    const up = w.nav.links.find((l) => l && l.ownerId === tower.id && l.from < w.nav.n)!;
     const fx = w.nav.centerX(up.from);
     const fz = w.nav.centerZ(up.from);
     const tx = w.nav.centerX(up.to);
@@ -148,30 +149,6 @@ describe('hero controller (TECH_PLAN §7.1)', () => {
     expect(climbed).toBe(true);
     expect(att.layer).toBe(1);
     expect(att.pos.y).toBeCloseTo(w.nav.wallWalkHeight, 5);
-  });
-
-  it('climbing pauses when W is released', () => {
-    const w = newWorld();
-    const ladder = createLadder(w, mapStructure(w, 'outer_west_5'))!;
-    const up = w.nav.links.find((l) => l && l.ownerId === ladder.id && l.from < w.nav.n)!;
-    const yaw = yawTo(
-      w.nav.centerX(up.from),
-      w.nav.centerZ(up.from),
-      w.nav.centerX(up.to),
-      w.nav.centerZ(up.to),
-    );
-    const h = heroStub(
-      w,
-      'archer',
-      'ATT',
-      w.nav.centerX(up.from) - Math.sin(yaw) * 0.5,
-      w.nav.centerZ(up.from) - Math.cos(yaw) * 0.5,
-    );
-    drive(w, h, input(yaw), 40);
-    expect(h.body.climb).not.toBeNull();
-    const y = h.pos.y;
-    drive(w, h, input(yaw, { moveZ: 0 }), 30);
-    expect(h.pos.y).toBe(y);
   });
 
   it('is deterministic: replaying inputs from a cloned body gives the same state', () => {

@@ -70,15 +70,7 @@ describe('C2-1 start buildings and tech requirements (v1.1 §4)', () => {
   it('start buildings unlock the basic units and structures only', () => {
     const w = techWorld();
     expect(buyUnits(w, 'swordsman', 1)).toMatchObject({ ok: true });
-    for (const t of [
-      'archer',
-      'shieldbearer',
-      'ladderBearer',
-      'sniper',
-      'ram',
-      'siegeTower',
-      'sapper',
-    ])
+    for (const t of ['archer', 'shieldbearer', 'sniper', 'ram', 'siegeTower', 'sapper'])
       expect(buyUnits(w, t, 1), t).toEqual({ ok: false, reason: 'locked' });
     expect(buyGuards(w, 'footman', 1)).toMatchObject({ ok: true });
     expect(buyGuards(w, 'crossbowman', 1)).toEqual({ ok: false, reason: 'locked' });

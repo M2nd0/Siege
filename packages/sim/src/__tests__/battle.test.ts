@@ -47,7 +47,7 @@ function scriptedBattle(seed: number): { hash: number; msPerTick: number; w: Wor
     ...ids('ram', 1),
     ...ids('archer', 5),
   ];
-  const r2 = [...ids('ladderBearer', 2), ...ids('swordsman', 8), ...ids('catapult', 1)];
+  const r2 = [...ids('swordsman', 10), ...ids('catapult', 1)];
   const r3 = [...ids('sapper', 2), ...ids('swordsman', 4)];
   w.phase = 'BATTLE';
   const t0 = performance.now();

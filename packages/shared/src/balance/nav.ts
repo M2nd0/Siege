@@ -13,7 +13,7 @@ export const NAV = {
   destructibleHpPerCost: 150,
   /** FF_ATT_CORE recomputes at most once per this many ticks. */
   recomputeMinTicks: 5,
-  /** Extra path cost for using a link (stairs/ladder/ramp), on top of its length. */
+  /** Extra path cost for using a link (stairs/ramp), on top of its length. */
   linkExtraCost: 1,
   /** Uniform spatial hash cell size for separation (m). */
   separationCellSize: 4,

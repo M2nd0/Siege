@@ -143,24 +143,6 @@ test('P15-3: the tutorial is played to the completion screen with test hooks', a
   await t.skip(); // hero-enter
   await t.skip(); // hero-q (needs pointer lock and a real-time cast)
   await t.skip(); // hero-exit
-  await waitStep(page, 'ladder');
-  await t.dismiss();
-  await t.send({ t: 'buyUnits', unitType: 'ladderBearer', count: 1 });
-  await expect
-    .poll(
-      async () => {
-        const ids = await page.evaluate(() =>
-          [...window.__siege!.state.latest.values()]
-            .filter((e) => e.type === 'ladderBearer' && e.side === 'ATT')
-            .map((e) => e.id),
-        );
-        if (ids.length === 0) return false;
-        return (await t.send({ t: 'order', unitIds: ids, kind: 'move', point: { x: 200, z: 128 } }))
-          .ok;
-      },
-      { timeout: 90_000 },
-    )
-    .toBe(true);
   await waitStep(page, 'core');
   await page.evaluate(() => window.__siegeTest!.tutorial.winRound());
 

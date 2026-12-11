@@ -61,7 +61,6 @@ const STRUCTURES = new Set([
   'stoneWall',
   'gate',
   'reinforcementGate',
-  'ladder',
 ]);
 const isStructure = (t: string | undefined): boolean => !!t && STRUCTURES.has(t);
 
@@ -135,10 +134,9 @@ export function cuesForEvent(ev: SimEvent, ctx: EventCtx): CueRequest[] {
     }
     case 'wave_sent':
       return ctx.side === 'ATT' ? [{ cue: 'bark_charge' }] : [];
-    case 'ladder_placed':
     case 'tower_docked': {
       const p = ctx.posOf(ev.id);
-      return [{ cue: ev.t === 'ladder_placed' ? 'wood_creak' : 'tower_dock', x: p?.x, z: p?.z }];
+      return [{ cue: 'tower_dock', x: p?.x, z: p?.z }];
     }
     case 'tunnel_open':
       return [{ cue: 'tunnel_rumble' }];

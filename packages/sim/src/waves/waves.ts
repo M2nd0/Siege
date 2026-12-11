@@ -3,7 +3,6 @@ import {
   ATT_UNIT_TYPES,
   CellFlag,
   GLOBAL,
-  LADDER,
   ROUTE_IDS,
   SIEGE_TOWER,
   TUNNEL,
@@ -37,11 +36,9 @@ import type { StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { secondsToTicks } from '../time';
 import {
-  createLadder,
   dockSpot,
   dockTower,
   isOuterSegment,
-  ladderSpot,
   nearestClimbLink,
   nearestStairGround,
   pickSegment,
@@ -380,13 +377,10 @@ const preferredSegment = (world: World, wave: Wave): EntityId | 0 => {
   return s && s.kind === 'Structure' && isOuterSegment(s) ? s.id : 0;
 };
 
-/** The wave still has climbers on the way to a wall (bearers, siege towers). */
+/** The wave still has climbers on the way to a wall (siege towers). */
 function hasClimbersComing(units: readonly UnitEntity[]): boolean {
   return units.some(
-    (u) =>
-      ((u.type === 'ladderBearer' || u.type === 'siegeTower') &&
-        (u.wv.stage === 'route' || u.wv.stage === 'ladder' || u.wv.stage === 'placing')) ||
-      u.wv.stage === 'dock',
+    (u) => (u.type === 'siegeTower' && u.wv.stage === 'route') || u.wv.stage === 'dock',
   );
 }
 
@@ -442,19 +436,8 @@ function onRouteEnd(world: World, wave: Wave, u: UnitEntity, units: readonly Uni
   }
   const goal = targetPointOf(world, wave);
   const prefer = preferredSegment(world, wave);
-  if (u.type === 'ladderBearer' && (wave.route === 'R2' || prefer)) {
-    const seg = pickSegment(world, u, goal, prefer, false);
-    const spot = seg ? ladderSpot(world, seg) : null;
-    const nav = world.nav;
-    if (seg && spot && orderMove(world, u, nav.centerX(spot.bottom), nav.centerZ(spot.bottom))) {
-      u.wv.stage = 'ladder';
-      u.wv.segmentId = seg.id;
-      u.wv.spot = spot.bottom;
-      return;
-    }
-  }
   if (u.type === 'siegeTower') {
-    const seg = pickSegment(world, u, goal, prefer, true);
+    const seg = pickSegment(world, u, goal, prefer);
     const spot = seg ? dockSpot(world, seg, u.radius) : null;
     if (seg && spot && orderMove(world, u, spot.center.x, spot.center.z)) {
       u.wv.stage = 'dock';
@@ -486,36 +469,6 @@ function stepUnit(world: World, wave: Wave, u: UnitEntity, units: readonly UnitE
     case 'route':
       if (u.move.mode === 'arrived') onRouteEnd(world, wave, u, units);
       break;
-    case 'ladder': {
-      const seg = segmentAlive(world, w.segmentId);
-      if (!seg) {
-        w.segmentId = 0;
-        toTarget(world, u);
-        break;
-      }
-      const d = Math.hypot(nav.centerX(w.spot) - u.pos.x, nav.centerZ(w.spot) - u.pos.z);
-      const tol = LADDER.standTolerance;
-      if (d <= tol || (u.move.mode === 'idle' && d < 2 * tol)) {
-        orderHold(u);
-        w.stage = 'placing';
-        w.until = world.tick + secondsToTicks(LADDER.placeSeconds);
-      } else if (u.move.mode === 'idle') {
-        orderMove(world, u, nav.centerX(w.spot), nav.centerZ(w.spot));
-      }
-      break;
-    }
-    case 'placing': {
-      const seg = segmentAlive(world, w.segmentId);
-      if (!seg) {
-        w.segmentId = 0;
-        toTarget(world, u);
-      } else if (world.tick >= w.until) {
-        createLadder(world, seg);
-        w.segmentId = 0;
-        w.stage = 'wait';
-      }
-      break;
-    }
     case 'dock': {
       const seg = segmentAlive(world, w.segmentId);
       const spot = seg ? dockSpot(world, seg, u.radius) : null;
@@ -710,24 +663,6 @@ function updateOrderGroups(world: World): void {
   if (ws.groups.some((g) => g.done)) ws.groups = ws.groups.filter((g) => !g.done);
 }
 
-/** Outer wall segment whose footprint is within `LADDER.orderSnapDist` of the point. */
-function outerSegmentAt(world: World, p: Vec2): StructureEntity | null {
-  let best: StructureEntity | null = null;
-  let bestD: number = LADDER.orderSnapDist;
-  for (const e of world.entities.values()) {
-    if (e.kind !== 'Structure' || !isOuterSegment(e) || !e.alive || e.rubble) continue;
-    const r = e.rect;
-    const dx = Math.max(r.x0 - p.x, 0, p.x - r.x1);
-    const dz = Math.max(r.z0 - p.z, 0, p.z - r.z1);
-    const d = Math.hypot(dx, dz);
-    if (d <= bestD) {
-      bestD = d;
-      best = e;
-    }
-  }
-  return best;
-}
-
 /** Clears an order task (any new order on the unit). */
 export function clearOrderTask(u: UnitEntity): void {
   if (u.waveId !== 0 || u.underground) return;
@@ -735,58 +670,22 @@ export function clearOrderTask(u: UnitEntity): void {
 }
 
 /**
- * Move order of a human commander on a free ATT unit (TECH_PLAN §5.7): a ladder bearer sent to
- * an outer wall segment builds a ladder there; a sapper (or any unit once the tunnel exists)
+ * Move order of a human commander on a free ATT unit (TECH_PLAN §5.7): a sapper (or any unit once the tunnel exists)
  * sent to the tunnel entrance goes underground and digs.
  */
 export function assignOrderTask(world: World, u: UnitEntity, p: Vec2): void {
   clearOrderTask(u);
   if (u.waveId !== 0 || u.side !== 'ATT') return;
-  const nav = world.nav;
-  if (u.type === 'ladderBearer') {
-    const seg = outerSegmentAt(world, p);
-    const spot = seg ? ladderSpot(world, seg) : null;
-    if (seg && spot && orderMove(world, u, nav.centerX(spot.bottom), nav.centerZ(spot.bottom))) {
-      u.wv.stage = 'ladder';
-      u.wv.segmentId = seg.id;
-      u.wv.spot = spot.bottom;
-    }
-    return;
-  }
   const entry = world.map.def.tunnelPath[0]!;
   if (Math.hypot(p.x - entry.x, p.z - entry.z) > TUNNEL.orderSnapDist) return;
   if (u.type !== 'sapper' && !world.tunnel.started) return;
   if (orderMove(world, u, entry.x, entry.z)) u.wv.stage = 'dig';
 }
 
-/** Per-tick order task of a free ATT unit (ladder building, tunnel entry). */
+/** Per-tick order task of a free ATT unit (tunnel entry). */
 function stepTask(world: World, u: UnitEntity): void {
   const w = u.wv;
-  const nav = world.nav;
   switch (w.stage) {
-    case 'ladder': {
-      const seg = segmentAlive(world, w.segmentId);
-      if (!seg) return clearOrderTask(u);
-      const d = Math.hypot(nav.centerX(w.spot) - u.pos.x, nav.centerZ(w.spot) - u.pos.z);
-      const tol = LADDER.standTolerance;
-      if (d <= tol || (u.move.mode === 'idle' && d < 2 * tol)) {
-        orderHold(u);
-        w.stage = 'placing';
-        w.until = world.tick + secondsToTicks(LADDER.placeSeconds);
-      } else if (u.move.mode === 'idle' || u.move.mode === 'arrived') {
-        if (!orderMove(world, u, nav.centerX(w.spot), nav.centerZ(w.spot))) clearOrderTask(u);
-      }
-      return;
-    }
-    case 'placing': {
-      const seg = segmentAlive(world, w.segmentId);
-      if (!seg) return clearOrderTask(u);
-      if (world.tick >= w.until) {
-        createLadder(world, seg);
-        clearOrderTask(u);
-      }
-      return;
-    }
     case 'dig': {
       const entry = world.map.def.tunnelPath[0]!;
       const d = Math.hypot(entry.x - u.pos.x, entry.z - u.pos.z);

@@ -10,7 +10,7 @@ import {
 } from '@siege/shared';
 import type { Entity, StructureEntity } from '../world/entities';
 
-export type LinkKind = 'stairs' | 'ladder' | 'ramp';
+export type LinkKind = 'stairs' | 'ramp';
 
 /** Directed edge between nodes on different layers (TECH_PLAN §5.3). */
 export interface NavLink {
@@ -18,7 +18,7 @@ export interface NavLink {
   from: number;
   to: number;
   kind: LinkKind;
-  /** Ladders and ramps: attackers only. */
+  /** Ramps: attackers only. */
   attOnly: boolean;
   /** Straight distance between the cell centres (m). */
   length: number;
@@ -27,7 +27,7 @@ export interface NavLink {
   /** Units per second that may enter, 0 = unlimited. */
   capacityPerSec: number;
   nextFreeTick: number;
-  /** Structure that owns the link (ladder), 0 = map. */
+  /** Structure that owns the link (siege tower), 0 = map. */
   ownerId: EntityId | 0;
 }
 

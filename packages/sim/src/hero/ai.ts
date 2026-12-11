@@ -83,7 +83,7 @@ function pickTarget(world: World, h: HeroEntity): Combatant | null {
   return best;
 }
 
-/** Steering toward `goal` along an A* path on both layers (stairs, ladders for ATT). */
+/** Steering toward `goal` along an A* path on both layers (stairs). */
 function steer(
   world: World,
   h: HeroEntity,
@@ -215,7 +215,7 @@ export function heroAiThink(world: World, _env: HeroEnv, h: HeroEntity): HeroInp
   const ai = h.ai;
   const n = HERO.inputsPerTick;
   if (h.body.climb) {
-    // On stairs / a ladder: keep going (W held) and re-plan from the far end.
+    // On stairs: keep going and re-plan from the far end.
     ai.path = null;
     return frames(h, null, null, 0, n).map((f) => ({ ...f, moveZ: 1 }));
   }

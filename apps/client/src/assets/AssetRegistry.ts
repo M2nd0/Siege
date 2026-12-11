@@ -104,7 +104,7 @@ export function mat(color: number, o: MatOpts = {}): MeshStandardMaterial {
 
 const tintCache = new Map<string, Material>();
 
-/** Structures whose masonry follows the owner's wall style (traps, ladders and the core do not). */
+/** Structures whose masonry follows the owner's wall style (traps and the core do not). */
 const MASONRY_TYPES: ReadonlySet<string> = new Set([
   'map_wall',
   'map_wall_weak',
@@ -245,14 +245,6 @@ function unitPlaceholder(type: string, team: number): Object3D {
         humanoid(team),
         mesh(torus(0.55, 0.03), mat(C.wood), -0.35, 1.05, 0.15, 0, Math.PI / 2, Math.PI / 2),
         mesh(cyl(0.08, 0.08, 0.6, 6), mat(C.leather), 0.15, 1.2, -0.3, 0.3),
-      );
-    case 'ladderBearer':
-      return withParts(
-        humanoid(team),
-        mesh(box(0.06, 2.6, 0.06), mat(C.wood), -0.22, 1.4, -0.38, 0.25),
-        mesh(box(0.06, 2.6, 0.06), mat(C.wood), 0.22, 1.4, -0.38, 0.25),
-        mesh(box(0.5, 0.05, 0.05), mat(C.wood), 0, 1.4, -0.38, 0.25),
-        mesh(box(0.5, 0.05, 0.05), mat(C.wood), 0, 2.0, -0.53, 0.25),
       );
     case 'sapper':
       return withParts(
@@ -586,15 +578,6 @@ function structurePlaceholder(type: string, ctx: AssetCtx): Object3D {
       for (const s of [-1, 1]) {
         g.add(mesh(box(0.25, 3.6, 0.25), mat(C.wood), s * ctx.w * 0.25, 1.6, 0, 0, 0, s * 0.6));
       }
-      return g;
-    }
-    case 'ladder': {
-      const g = new Group();
-      const len = 9.5;
-      for (const x of [-0.35, 0.35]) g.add(mesh(box(0.1, len, 0.1), mat(C.wood), x, len / 2, 0));
-      for (let i = 1; i < 9; i++) g.add(mesh(box(0.7, 0.06, 0.06), mat(C.rope), 0, i, 0));
-      g.add(mesh(box(0.8, 0.2, 0.2), mat(ctx.team), 0, len, 0));
-      g.rotation.x = 0.35;
       return g;
     }
     default: {

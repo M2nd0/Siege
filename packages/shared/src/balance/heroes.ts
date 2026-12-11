@@ -33,8 +33,6 @@ export const HERO = {
   linkTriggerRadius: 0.75,
   /** cos of the max angle between the move direction and the link direction. */
   linkTriggerCos: 0.5,
-  /** Ladder climb speed (m/s, along the ladder); stairs and ramps use walk speed. */
-  ladderClimbSpeed: 3,
   /** Gold price of a hero, paid when it is recruited at the hero building (2026-12-09). */
   cost: 500,
   /** The building that recruits the side's hero; only one hero per side at a time. */
@@ -118,7 +116,7 @@ export const HERO_ABILITIES = {
       damage: 60,
       burnDps: 15,
       burnSeconds: 5,
-      /** ×3 vs wood walls, built gates, ladders, siege machines. */
+      /** ×3 vs wood walls, built gates, siege machines. */
       bonusMult: 3,
       cooldown: 12,
     },

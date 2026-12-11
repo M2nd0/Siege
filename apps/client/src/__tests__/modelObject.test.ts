@@ -20,7 +20,6 @@ describe('animation state from the snapshot (P12-4)', () => {
     expect(pickClip('Hero', 'mage', atk, all)).toBe('cast');
     expect(pickClip('Hero', 'archer', atk, all)).toBe('attack_ranged');
     expect(pickClip('Unit', 'shieldbearer', { ...base, state: UnitState.HOLD }, all)).toBe('block');
-    expect(pickClip('Unit', 'ladderBearer', { ...base, speed: 2 }, all)).toBe('carry');
   });
 
   it('plays the hit reaction right after damage and idles when stunned', () => {

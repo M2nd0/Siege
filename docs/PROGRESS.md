@@ -663,3 +663,8 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 
 - Hero pick at PREP removed; heroes are recruited at the new Champion Tent (ATT) / Hero Hall (DEF), one at a time, 500 g, +~15 % HP (DECISIONS 2026-12-09). Command panel is minimap-height; Build tab has two pages.
 - Checked: `pnpm check` passes (617 tests). Tests for the old pick rules updated. Not seen in a browser; `sim:balance` not re-run (heroes cost 500 and appear later for bots).
+
+### Change — attacker build belt around the forest, ladders removed (2026-12-11)
+
+- ATT production/economy buildings can now stand in a 16 m belt at the forest's inner edge on every side of the castle (`Zone.ATT_BELT`, `attBelt.width`), not only in the east camp. Ladder bearer, ladder structure, ladder links and the ladder tutorial step are gone; bot plan `ladder` is now `flank` (DECISIONS 2026-12-11).
+- Tests: new `beltZone.test.ts`; ladder tests removed or turned into siege-tower/ramp tests; balance snapshot updated.

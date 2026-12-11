@@ -47,7 +47,7 @@ e2e/              Playwright specs      assets-src/  raw CC0 packs, generated so
 
 | Path | What |
 |---|---|
-| `balance/` | **Every tunable number.** One file per topic: `units`, `structures`, `buildings` (economy/production/camp/watch tower), `economy`, `siege` (waves, ladder, siege tower, tunnel), `combat`, `movement`, `nav`, `fog`, `heroes`, `abilities`, `bot`, `global` (timings, limits), `ranked`, `client`, `audio`. Snapshot test `balance/__snapshots__` — update it when numbers change |
+| `balance/` | **Every tunable number.** One file per topic: `units`, `structures`, `buildings` (economy/production/camp/watch tower), `economy`, `siege` (waves, siege tower, tunnel), `combat`, `movement`, `nav`, `fog`, `heroes`, `abilities`, `bot`, `global` (timings, limits), `ranked`, `client`, `audio`. Snapshot test `balance/__snapshots__` — update it when numbers change |
 | `maps/blackforest.ts` | The only map: coordinates, zones, routes, stairs, wall segments. `placement.ts` = static placement validity (shared by sim and client ghost). `build.ts` builds grids from the map. `types.ts` has the `Zone` bits |
 | `entityTypes.ts` | Lists of unit, structure, building types (the "what exists" list) |
 | `commands.ts` | Command types a player can send (commander layer) |
@@ -68,7 +68,7 @@ Entry: `index.ts`. One tick = `world/step.ts: stepWorld()` which calls, in order
 | `combat/` | `targeting`, `attack`, `damage`, `projectiles`, `status`/`statusSystem`, `knockback`, `meleeSlots`, `hooks` |
 | `structures/` | `structures.ts` (HP, blocking, breach→rubble), `build.ts` (place/construct/sell/move/upgrade), `towers`, `traps`, `repair`, `camp` (ATT camp watch) |
 | `economy/` | `economy.ts` (income, bounties), `queue.ts` (unit purchase queues), `tech.ts` (what production buildings unlock) |
-| `waves/` | `waves.ts` (wave templates, send/redirect/cancel; bots use waves, humans use direct orders), `banner.ts`, `climb.ts` (ladder/siege-tower climbing) |
+| `waves/` | `waves.ts` (wave templates, send/redirect/cancel; bots use waves, humans use direct orders), `banner.ts`, `climb.ts` (siege-tower docking and ramp links) |
 | `tunnel/` | sapper tunnel digging and detection |
 | `hero/` | `controller.ts` (first-person kinematic controller, shared with client prediction), `abilities`, `update`, `ai` (hero AI when not player-controlled), `state`, `env` |
 | `abilities/` | ATT fantasy abilities (fire rain, freeze wall, summon troll), area effects |
@@ -113,7 +113,7 @@ Entry: `index.ts`. One tick = `world/step.ts: stepWorld()` which calls, in order
 | Structure HP/cost/damage | `balance/structures.ts` (`STRUCTURE_STATS`) |
 | Walls/gates breaking, rubble, repair | `sim/structures/structures.ts`, `repair.ts`, `units/breach.ts` |
 | Water/moat, forest speed | `balance/movement.ts`, `sim/units/movement.ts`, map in `blackforest.ts`, terrain in `render/world/terrain.ts` |
-| Ladders, siege tower, tunnel (ATT specials) | `balance/siege.ts`, `sim/waves/climb.ts`, `sim/tunnel/` |
+| Siege tower, tunnel (ATT specials) | `balance/siege.ts`, `sim/waves/climb.ts`, `sim/tunnel/` |
 | Hero classes and abilities | `balance/heroes.ts`, `sim/hero/` (see TECH_PLAN §7) |
 | Bot behaviour and difficulty | `sim/bot/`, `balance/bot.ts` |
 | Fog of war | `sim/fog/`, `balance/fog.ts`, client `render/fogOfWar.ts` |
@@ -136,7 +136,7 @@ Entry: `index.ts`. One tick = `world/step.ts: stepWorld()` which calls, in order
 
 - Phases P0–P16 and later change packs (v1.1 economy/tech, v1.2 unit control) are built; `docs/PROGRESS.md` ends with dated "Fix/Change/Feature" notes — read the last ~60 lines for recent work.
 - Known weak spots are listed as "Known issue" lines in PROGRESS.md (e.g. bots do not build watch towers; some unit-stuck edge cases).
-- **In flux when this map was written** (other work in progress; check DECISIONS/PROGRESS for the latest): the ATT build belt moving to the forest, removal of ladders and the siege tower (`ladderBearer`, `siegeTower`, `LADDER`, `SIEGE_TOWER`, `waves/climb.ts` still exist in code until removed), water killing units, new units later.
+- **In flux when this map was written** (other work in progress; check DECISIONS/PROGRESS for the latest): removal of the siege tower (`siegeTower`, `SIEGE_TOWER`, `waves/climb.ts` still exist; ladders and the ATT build belt `Zone.ATT_BELT` are done, DECISIONS 2026-12-11), water killing units, new units later.
 
 ## 8. Keeping this map true
 

@@ -26,8 +26,8 @@ test('C4-1: ATT places a Supply Camp in PREP from the Build tab', async ({ page 
   expect((await hud(page)).phase).toBe('PREP');
   // Locked unit buttons name the building they need.
   await page.getByTestId('tab-armory').click();
-  await expect(page.getByTestId('buy-ladderBearer')).toBeDisabled();
-  await expect(page.getByTestId('buy-ladderBearer')).toHaveAttribute('title', /Armory/);
+  await expect(page.getByTestId('buy-shieldbearer')).toBeDisabled();
+  await expect(page.getByTestId('buy-shieldbearer')).toHaveAttribute('title', /Armory/);
   const gold0 = (await hud(page)).gold;
   await page.getByTestId('tab-build').click();
   await page.evaluate(() => window.__siege!.setCam({ x: 242, z: 92, height: 45 }));

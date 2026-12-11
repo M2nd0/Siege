@@ -18,8 +18,6 @@ const G = {
   priest: '<path d="M10 2H14V9H21V13H14V22H10V13H3V9H10Z"/>',
   sword:
     '<path d="M12 2L14.5 4V14H9.5V4Z"/><path d="M7 14H17V16.5H7Z"/><path d="M10.8 16.5H13.2V22H10.8Z"/>',
-  ladder:
-    '<path d="M7 2H9.2V22H7Z"/><path d="M14.8 2H17V22H14.8Z"/><path d="M9 6H15V8H9Z"/><path d="M9 11H15V13H9Z"/><path d="M9 16H15V18H9Z"/>',
   ram: '<path d="M2 9H16V14H2Z"/><path d="M16 7L22 11.5L16 16Z"/><circle cx="5.5" cy="18" r="2.5"/><circle cx="13" cy="18" r="2.5"/>',
   catapult:
     '<path d="M5 18L13 5L15.5 6.5L8 18Z"/><circle cx="17" cy="5" r="3"/><path d="M3 18H21V21H3Z"/>',
@@ -56,7 +54,6 @@ const BY_TYPE: Record<string, IconName> = {
   swordsman: 'sword',
   shieldbearer: 'guard',
   archer: 'bow',
-  ladderBearer: 'ladder',
   ram: 'ram',
   catapult: 'catapult',
   siegeTower: 'sietower',

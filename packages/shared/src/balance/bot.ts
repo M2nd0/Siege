@@ -15,7 +15,7 @@ export interface BotWavePreset {
 /** An ATT plan (TECH_PLAN §12.2): a first wave (PREP units, sent at BATTLE + 2 s), the main
  * army gathered at a staging point and launched to arrive with the first wave, a feint on
  * another route and reinforcements on the main route. */
-export type BotPlanId = 'gate' | 'ladder' | 'tunnel';
+export type BotPlanId = 'gate' | 'flank' | 'tunnel';
 export interface BotPlan {
   /** Main route of the army. */
   route: RouteId;
@@ -175,7 +175,7 @@ export const BOT = {
       reinforceRoute: 'R1',
       loadout: ['freezeWall', 'summonTroll'],
     },
-    ladder: {
+    flank: {
       route: 'R1',
       first: { route: 'R1', units: { ram: 2, shieldbearer: 2 } },
       prepArmy: { swordsman: 4 },
@@ -185,7 +185,7 @@ export const BOT = {
       staging: { x: 186, z: 128 },
       launchWithFirst: 14,
       launchAt: 45,
-      feint: { route: 'R2', units: { ladderBearer: 1, swordsman: 2 }, at: 60 },
+      feint: { route: 'R2', units: { swordsman: 3 }, at: 60 },
       reinforce: { swordsman: 6, shieldbearer: 2 },
       reinforceRoute: 'R1',
       loadout: ['freezeWall', 'fireRain'],
@@ -313,10 +313,10 @@ export const BOT = {
       attPresets: [
         STANDARD,
         { units: { ram: 1, shieldbearer: 3, swordsman: 4 }, route: 'R1' },
-        { units: { ladderBearer: 3, swordsman: 6, archer: 2 }, route: 'R2' },
+        { units: { swordsman: 9, archer: 2 }, route: 'R2' },
       ],
       adaptive: false,
-      plans: { gate: 2, ladder: 1 },
+      plans: { gate: 2, flank: 1 },
       feints: true,
       micro: true,
       abilities: 'fireRain',
@@ -344,15 +344,15 @@ export const BOT = {
       attRoutes: ['R1', 'R2', 'R3'],
       attPresets: [
         // 0 tunnel wave (the mass, one sapper: slow dig), 1 infantry push, 2 ram push,
-        // 3 R2 ladder feint, 4 catapult push
+        // 3 R2 flank feint, 4 catapult push
         { units: { sapper: 1, swordsman: 18, shieldbearer: 4 }, route: 'R3' },
         { units: { shieldbearer: 4, swordsman: 8, archer: 2 }, route: 'R1' },
         { units: { ram: 2, shieldbearer: 4, swordsman: 6 }, route: 'R1' },
-        { units: { ladderBearer: 1, swordsman: 4 }, route: 'R2' },
+        { units: { swordsman: 5 }, route: 'R2' },
         { units: { catapult: 1, shieldbearer: 3, swordsman: 6 }, route: 'R1' },
       ],
       adaptive: true,
-      plans: { gate: 1, ladder: 1, tunnel: 2 },
+      plans: { gate: 1, flank: 1, tunnel: 2 },
       feints: true,
       micro: true,
       abilities: 'both',

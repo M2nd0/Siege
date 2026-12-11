@@ -1,9 +1,7 @@
 /** Soldiers, guards and the troll (TECH_PLAN §14.3): `humanoid_v1` bodies with per-type gear. */
-import { Vector3 } from 'three';
 import { humanoid, type Humanoid, type HumanoidSpec } from '../lib/humanoid';
 import {
   P,
-  bandana,
   cape,
   censer,
   crossbow,
@@ -25,7 +23,7 @@ import {
   trollTusks,
   robe,
 } from '../lib/gear';
-import { at, box, cyl, rope, ball, bevelBox } from '../lib/parts';
+import { at, box, cyl, ball, bevelBox } from '../lib/parts';
 import type { ModelDef } from '../types';
 
 const base = (o: Partial<HumanoidSpec> & Pick<HumanoidSpec, 'tunic' | 'pants'>): HumanoidSpec => ({
@@ -82,32 +80,6 @@ export const UNIT_MODELS: ModelDef[] = [
     place(h, 'hand_L', longbow(1.3), [0.0, 0.0, 0.1], [0, 0, 0]);
     place(h, 'chest', quiver(), [-0.08, 0.1, -0.16], [0, 0, 0]);
     return done(h, 'archer');
-  }),
-  unit('ladderBearer', 'Attacker support: carries a 3 m ladder on the shoulders, bandana', () => {
-    const h = humanoid('ladderBearer', base({ tunic: 0x7a6a4a, pants: 0x4a3f33, bulk: 1.0 }));
-    placeHead(h, bandana());
-    // Ladder along Z over the shoulders (rails + rungs).
-    const y = h.J.chest.y + 0.28;
-    for (const x of [-0.11, 0.11])
-      h.add(
-        'body',
-        rope(
-          new Vector3(x, y - 0.1, h.J.chest.z - 1.1),
-          new Vector3(x, y + 0.05, h.J.chest.z + 1.2),
-          0.025,
-          P.wood,
-        ),
-        'chest',
-      );
-    for (let i = 0; i < 7; i++) {
-      const z = h.J.chest.z - 1.0 + i * 0.35;
-      h.add(
-        'body',
-        at(box(0.26, 0.03, 0.03, P.rope), 0, y - 0.1 + ((z - (h.J.chest.z - 1.1)) / 2.3) * 0.15, z),
-        'chest',
-      );
-    }
-    return done(h);
   }),
   unit('sapper', 'Attacker sapper: mining helm with lamp, shovel, satchel', () => {
     const h = humanoid('sapper', base({ tunic: 0x6a5a3a, pants: 0x3a3a3a, bulk: 1.0 }));

@@ -1,7 +1,7 @@
 /**
  * `HeroEnv` for client prediction, built from the static map and the newest snapshot
  * (TECH_PLAN §8.4): terrain, wall-walk, bastion masonry and stairs from the map; boxes from the
- * visible structures; enemy units and heroes as blockers. Ladders and siege-tower ramps are
+ * visible structures; enemy units and heroes as blockers. Siege-tower ramps are
  * dynamic sim links the client does not know; server corrections cover them (DECISIONS P8).
  */
 import {

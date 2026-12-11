@@ -284,8 +284,16 @@ export function buildMap(def: MapDef): BuiltMap {
         occupancy[c] === -1 && (f & (CellFlag.STATIC_BLOCKED | CellFlag.MOAT)) === 0;
       if (!freeGround) continue;
       if (inRect(bz.foregate, x, z)) zones[c]! |= Zone.FOREGATE;
-      if ((f & CellFlag.FOREST) !== 0) zones[c]! |= Zone.FOREST;
       const p = { x: x + 0.5, z: z + 0.5 };
+      if ((f & CellFlag.FOREST) !== 0) {
+        zones[c]! |= Zone.FOREST;
+        if (
+          Math.hypot(p.x - def.castleCenter.x, p.z - def.castleCenter.z) <=
+          def.forest.minDistFromCenter + def.attBelt.width
+        ) {
+          zones[c]! |= Zone.ATT_BELT;
+        }
+      }
       const dHill = Math.hypot(p.x - def.hill.center.x, p.z - def.hill.center.z);
       if (
         inRect(def.attBase.rect, x, z) &&
