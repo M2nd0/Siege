@@ -1,5 +1,5 @@
 /**
- * Static castle geometry from the map data (TECH_PLAN §5.2): corner bastions, stairs, the
+ * Static castle geometry from the map data (TECH_PLAN §5.2): corner bastions, the
  * bridge, the tunnel entrance and cellar exit, and the route polylines as faint ground lines.
  * Wall segments, gates and the core are entities (they have HP) and come from the snapshot.
  */
@@ -92,38 +92,6 @@ export function buildStaticCastle(
       [b.x1 - 0.5, b.z1 - 0.5],
     ] as const)
       add(new BoxGeometry(1, 1.2, 1), stone, cx, H + 0.6, cz);
-  }
-  // Stairs: a sloped block from the ground cell up to the wall-walk cell.
-  const N = map.size;
-  for (const s of map.stairs) {
-    const gx = (s.ground % N) + 0.5;
-    const gz = Math.floor(s.ground / N) + 0.5;
-    const wx = (s.wall % N) + 0.5;
-    const wz = Math.floor(s.wall / N) + 0.5;
-    const flat = Math.hypot(wx - gx, wz - gz);
-    // Visual ramp: long enough to read as steps (the sim link is cell to cell); its top end
-    // meets the wall-walk cell and it runs back towards the ground cell.
-    const run = Math.max(3, flat + 1.5, H * RENDER.stairsRunPerHeight);
-    const ux = flat > 0 ? (wx - gx) / flat : 0;
-    const uz = flat > 0 ? (wz - gz) / flat : 1;
-    const cx = wx - ux * (run / 2 + 0.5);
-    const cz = wz - uz * (run / 2 + 0.5);
-    if (
-      addModel(
-        'castle.stairs',
-        2.4,
-        run,
-        H + 0.4,
-        cx,
-        sampleHeight(map, cx, cz) - RENDER.wallSinkM,
-        cz,
-        Math.atan2(ux, uz),
-      )
-    )
-      continue;
-    const len = Math.hypot(wx - gx, wz - gz, H);
-    const me = add(new BoxGeometry(1.2, 0.4, len), stone, (gx + wx) / 2, H / 2, (gz + wz) / 2);
-    me.lookAt(wx, H, wz);
   }
   // Bridge over the moat. The model is built at the sim size: its deck covers the whole
   // walkable rect (8 m) and the rails and side facings stand just outside it (0.2 m a side);

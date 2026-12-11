@@ -702,3 +702,10 @@ Presentation only, no gameplay or balance change.
 
 - User request: pontooner costs **1000 g**; the bridge **lasts until DEF destroys it** (the 75 s sinking and `PONTOON.seconds` are gone); only light units may cross: when a **siege machine or the troll** (any unit whose size class is not `infantry`) stands on the bridge, the bridge sinks at once and everyone on it drowns (that unit too). Heroes and infantry-sized units are fine.
 - The nav grid does not know about unit weight: heavy units still path over the bridge (waves may send a ram onto it and lose it). Supersedes the cost, duration and "everyone can cross" lines of the entry above.
+
+## 2026-12-11 Stairs at the walls removed
+
+- **User request:** remove the stairs at the walls; the walls stay as plain walls. Chosen reading: **the map has no stairs at all** (the six `stairs` entries in `blackforest.ts` are gone), so no unit or hero can walk from the courtyard onto the wall-walk. Ladders and the siege tower were removed earlier that day, so the wall-walk is now reached only by breaching walls (rams, catapults, infantry) or by the pontoon bridge's far side, which is not the wall-walk.
+- **Kept generic:** the nav grid still supports `stairs` links, `CellFlag.STAIR`, the hero climb code and the placement checks for stair cells. They do nothing while the map lists no stairs, so a future map or unit can use them.
+- **Removed:** the client stair block in `render/world/castle.ts`, the `castle.stairs` model (generator, manifest, GLB), balance `RENDER.stairsRunPerHeight`.
+- **Tests:** the stair-climb tests became "cannot reach the wall-walk" tests; manual links in nav/movement tests keep covering link behaviour. The west-wall ATT link test now drops into the courtyard instead of a second stair.

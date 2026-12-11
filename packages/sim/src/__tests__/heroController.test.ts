@@ -32,9 +32,6 @@ function drive(
   }
 }
 
-const yawTo = (fx: number, fz: number, tx: number, tz: number): number =>
-  Math.atan2(tx - fx, tz - fz);
-
 describe('hero controller (TECH_PLAN §7.1)', () => {
   it('cannot pass through a wall box', () => {
     const w = newWorld();
@@ -56,28 +53,6 @@ describe('hero controller (TECH_PLAN §7.1)', () => {
     const def = heroStub(w, 'knight', 'DEF', 146.5, 125.5);
     drive(w, def, input(Math.PI / 2), 60 * 3);
     expect(def.pos.x).toBeGreaterThan(153);
-  });
-
-  it('can climb stairs to layer 1 and walk back down', () => {
-    const w = newWorld();
-    const nav = w.nav;
-    const st = w.map.stairs.find(
-      (s) => nav.centerX(s.ground) === 148.5 && nav.centerZ(s.ground) === 120.5,
-    )!;
-    const gx = nav.centerX(st.ground);
-    const gz = nav.centerZ(st.ground);
-    const wx = nav.centerX(nav.n + st.wall);
-    const wz = nav.centerZ(nav.n + st.wall);
-    const yaw = yawTo(gx, gz, wx, wz);
-    const h = heroStub(w, 'archer', 'DEF', gx - Math.sin(yaw) * 2, gz - Math.cos(yaw) * 2);
-    drive(w, h, input(yaw), 60 * 3);
-    expect(h.layer).toBe(1);
-    expect(h.pos.y).toBeCloseTo(w.nav.wallWalkHeight, 5);
-    // Walking back toward the courtyard from the stair top descends.
-    placeHero(w, h, wx, wz, 1);
-    drive(w, h, input(yaw + Math.PI), 60 * 3);
-    expect(h.layer).toBe(0);
-    expect(h.pos.y).toBeLessThan(1);
   });
 
   it('jumps (6.5 m/s, gravity −20) and lands; dodges 4 m with a 4 s cooldown', () => {

@@ -717,22 +717,6 @@ export const CASTLE_MODELS: ModelDef[] = [
       return done(b);
     },
   ),
-  def(
-    'castle.stairs',
-    'castle',
-    'Stairs 3×4×4 m: stone steps up to the wall-walk with a side parapet',
-    () => {
-      const b = new ModelBuilder('stairs');
-      b.add(
-        'body',
-        Array.from({ length: 8 }, (_, i) =>
-          at(bevelBox(3, 0.5 * (i + 1), 0.5, 0.04, 0x8d8a83), 0, 0, -1.75 + i * 0.5),
-        ),
-      );
-      b.add('body', at(box(0.3, 4.4, 4.0, 0x7d7a72), 1.6, 0, 0, 0.0));
-      return done(b);
-    },
-  ),
 ];
 
 function extrude2(w: number, h: number): Geo {
