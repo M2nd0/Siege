@@ -98,16 +98,8 @@ describe('Black Forest map builder', () => {
     expect(flag(112, 128) & CellFlag.FOREST).toBe(0);
   });
 
-  it('links every stair ground cell to a wall-walk cell', () => {
-    expect(map.stairs.length).toBe(6);
-    for (const s of map.stairs) {
-      expect(map.cellFlags[s.ground]! & CellFlag.STAIR).not.toBe(0);
-      expect(map.wallWalkOwner[s.wall]).not.toBe(WALLWALK_NONE);
-      const d = Math.hypot(
-        (s.ground % N) - (s.wall % N),
-        Math.floor(s.ground / N) - Math.floor(s.wall / N),
-      );
-      expect(d).toBeLessThan(4);
-    }
+  it('has no stairs: the walls have no link to the wall-walk', () => {
+    expect(map.stairs.length).toBe(0);
+    expect(map.cellFlags.some((f) => (f & CellFlag.STAIR) !== 0)).toBe(false);
   });
 });

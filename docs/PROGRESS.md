@@ -686,3 +686,10 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - Defender buys one immortal archer per wall segment for 300 g (`buyWallArcher`, DECISIONS 2026-12-11 "Wall archer"). It dies only when its wall falls or is sold. Unit `wallArcher`, `UNIT_STATS.wallArcher`, `WALL_ARCHER_WALLS`; sim `units/wallArcher.ts`, `releaseWallArchers` in `structures/structures.ts`; client button `sel-wall-archer` on the wall panel.
 - Tests: `wallArcher.test.ts`, `commands.test.ts` case; balance snapshot updated. `pnpm check` passes.
 - Known issues: bots do not buy wall archers; the panel cannot show that a wall already has one (the purchase is refused instead); not yet seen in a browser.
+
+### Change — stairs at the walls removed (2026-12-11)
+
+- The map has no stairs any more: walls are plain walls and nothing walks onto the wall-walk (DECISIONS 2026-12-11, "Stairs at the walls removed"). Stair link code stays generic.
+- Removed: `castle.stairs` model (generator, manifest, GLB), its render block and `RENDER.stairsRunPerHeight`. Balance snapshot updated.
+- Tests: stair-climb tests changed to "cannot reach the wall-walk"; hero anchor test starts on the wall-walk directly.
+- Checked: `pnpm check:fast` passes (613 tests). Known issue: DEF archers and heroes have no way up to the wall-walk now; the bot's wall-walk plans may be idle.

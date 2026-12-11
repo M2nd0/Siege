@@ -150,20 +150,9 @@ describe('AI hold anchor keeps its layer', () => {
     m.heroPick = ['knight', 'archer'];
     setPhase(m, 'BATTLE');
     const h = heroOf(m.world, 1)!;
-    m.applyCommand(1, {
-      t: 'order',
-      unitIds: [h.id],
-      kind: 'move',
-      point: { x: 150.5, z: 110.5 },
-      layer: 1,
-    });
-    for (let i = 0; i < secondsToTicks(30) && h.ai.order; i++) m.step();
-    expect(h.ai.anchor).toEqual({ x: 150.5, z: 110.5, layer: 1 });
-    // Knocked down into the courtyard, 3 m from the anchor horizontally.
-    placeHero(m.world, h, 147.5, 110.5, 0);
+    // No stairs: the hero starts on the wall-walk (placed directly) and anchors there.
+    placeHero(m.world, h, 150.5, 110.5, 1);
     h.ai.anchor = { x: 150.5, z: 110.5, layer: 1 };
-    for (let i = 0; i < secondsToTicks(30) && h.layer === 0; i++) m.step();
-    expect(h.layer).toBe(1);
     for (let i = 0; i < secondsToTicks(10); i++) m.step();
     expect(h.layer).toBe(1);
     expect(Math.hypot(h.pos.x - 150.5, h.pos.z - 110.5)).toBeLessThanOrEqual(6.5);

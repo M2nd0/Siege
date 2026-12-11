@@ -61,7 +61,6 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `castle.bridge` | generated | Bridge 6.5×8.4 m at the sim size (x = across the moat): full-width plank deck 2.36 m above the base (the base sits under the moat floor), stone side facings, timber rails outside the 8 m walkway |
 | `castle.keep_tower` | generated | Inner keep tower 5×5×14 m: square stone tower, crenels, pointed team-colour roof |
 | `castle.keep_wall` | generated | Inner keep wall 6×2×6 m: thick stone wall with crenels and a walkway |
-| `castle.stairs` | generated | Stairs 3×4×4 m: stone steps up to the wall-walk with a side parapet |
 | `struct.supplyCamp` | pack: `kaykit-medieval-hexagon/building_home_A_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building supplyCamp 4×4 m: crates accent, team banner and trim |
 | `struct.lumberCamp` | pack: `kaykit-medieval-hexagon/building_lumbermill_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building lumberCamp 4×4 m: logs accent, team banner and trim |
 | `struct.treasury` | pack: `kaykit-medieval-hexagon/building_home_B_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building treasury 4×4 m: coins accent, team banner and trim |

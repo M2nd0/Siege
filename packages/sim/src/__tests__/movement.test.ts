@@ -88,15 +88,10 @@ describe('unit movement', () => {
     expect(b.pos.x).toBe(x);
   });
 
-  it('uses stairs: a DEF unit walks from the courtyard onto the wall-walk', () => {
+  it('a DEF unit in the courtyard cannot order onto the wall-walk (no stairs)', () => {
     const w = newWorld();
     const u = spawnUnit(w, 'footman', 'DEF', 140.5, 110.5);
-    expect(orderMove(w, u, 150.5, 100.5, 1)).toBe(true);
-    for (let t = 0; t < secondsToTicks(20) && u.layer === 0; t++) stepWorld(w);
-    for (let t = 0; t < secondsToTicks(10); t++) stepWorld(w);
-    expect(u.layer).toBe(1);
-    expect(u.pos.y).toBeCloseTo(8);
-    expect(Math.hypot(u.pos.x - 150.5, u.pos.z - 100.5)).toBeLessThan(1.5);
+    expect(orderMove(w, u, 150.5, 100.5, 1)).toBe(false);
   });
 
   it('ATT units use a capacity-limited link one per second onto layer 1', () => {
@@ -125,8 +120,8 @@ describe('unit movement', () => {
     for (const u of units) expect(u.pos.y).toBeCloseTo(8);
     // A DEF unit cannot path over the attacker-only link.
     const d = spawnUnit(w, 'footman', 'DEF', 60.5, 120.5);
-    expect(orderMove(w, d, 72.5, 120.5, 1)).toBe(true); // via the courtyard stairs instead
-    expect(d.move.path!.some((n) => n === top)).toBe(false);
+    expect(orderMove(w, d, 72.5, 120.5, 1)).toBe(false); // no path: the DEF side has no link
+    expect(d.move.path?.some((n) => n === top) ?? false).toBe(false);
   });
 
   it('never moves a unit into a blocked cell', () => {

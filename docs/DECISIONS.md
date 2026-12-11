@@ -717,3 +717,10 @@ Presentation only, no gameplay or balance change.
 - **Bots** do not buy wall archers (no change to their plans).
 - **Model:** generator `unit.wallArcher` (kettle helm, longbow, quiver) plus a placeholder (bow and team crest) in `AssetRegistry`.
 - Tests: `wallArcher.test.ts`; `commands.test.ts` has the `buyWallArcher` case; balance snapshot updated for `immortal` and `wallArcher`.
+
+## 2026-12-11 Stairs at the walls removed
+
+- **User request:** remove the stairs at the walls; the walls stay as plain walls. Chosen reading: **the map has no stairs at all** (the six `stairs` entries in `blackforest.ts` are gone), so no unit or hero can walk from the courtyard onto the wall-walk. Ladders and the siege tower were removed earlier that day, so the wall-walk is now reached only by breaching walls (rams, catapults, infantry) or by the pontoon bridge's far side, which is not the wall-walk.
+- **Kept generic:** the nav grid still supports `stairs` links, `CellFlag.STAIR`, the hero climb code and the placement checks for stair cells. They do nothing while the map lists no stairs, so a future map or unit can use them.
+- **Removed:** the client stair block in `render/world/castle.ts`, the `castle.stairs` model (generator, manifest, GLB), balance `RENDER.stairsRunPerHeight`.
+- **Tests:** the stair-climb tests became "cannot reach the wall-walk" tests; manual links in nav/movement tests keep covering link behaviour. The west-wall ATT link test now drops into the courtyard instead of a second stair.

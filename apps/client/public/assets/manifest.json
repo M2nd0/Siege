@@ -55,18 +55,6 @@
    ],
    "skinned": false
   },
-  "castle.stairs": {
-   "file": "models/castle.stairs.glb",
-   "source": "generated",
-   "tris": 236,
-   "bytes": 7472,
-   "clips": [],
-   "nodes": [
-    "root",
-    "root_body"
-   ],
-   "skinned": false
-  },
   "env.rock_a": {
    "file": "models/env.rock_a.glb",
    "source": "pack",

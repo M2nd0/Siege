@@ -26,14 +26,8 @@ export const BLACKFOREST: MapDef = {
   },
   core: { center: { x: 112, z: 128 }, radius: 2 },
   cellarExit: { x: 106, z: 134 },
-  stairs: [
-    { x: 76, z: 92 },
-    { x: 148, z: 92 },
-    { x: 76, z: 164 },
-    { x: 148, z: 164 },
-    { x: 148, z: 120 },
-    { x: 148, z: 136 },
-  ],
+  /** No stairs: the walls are only walls (DECISIONS 2026-12-11). The link code stays generic. */
+  stairs: [],
   deployZone: { x0: 228, z0: 96, x1: 252, z1: 160 },
   attBase: { rect: { x0: 204, z0: 84, x1: 252, z1: 172 }, routeClearance: 0 },
   attForward: { rect: { x0: 176, z0: 60, x1: 204, z1: 196 }, hillMaxHeight: 4 },

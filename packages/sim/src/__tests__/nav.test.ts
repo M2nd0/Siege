@@ -61,7 +61,9 @@ describe('nav: FF_ATT_CORE', () => {
     const foot = nav.node(0, 65, 128);
     const top = nav.node(1, 72, 128);
     const up = nav.addLink(foot, top, 'stairs', { attOnly: true, capacityPerSec: 1 });
-    const down = nav.addLink(top, foot, 'stairs', { attOnly: true, capacityPerSec: 1 });
+    // Down into the courtyard (the map has no stairs now).
+    const inside = nav.node(0, 77, 128);
+    const down = nav.addLink(top, inside, 'stairs', { attOnly: true, capacityPerSec: 1 });
     recomputeFlowFields(w);
     let changedWest = 0;
     for (let i = 0; i < before.length; i++) {
@@ -69,7 +71,7 @@ describe('nav: FF_ATT_CORE', () => {
     }
     expect(changedWest).toBeGreaterThan(0);
     // With the outer walls made very sturdy, the link becomes the cheapest way in: the foot
-    // points up the link and the path continues on the wall-walk and down a stair.
+    // points up the link, then the path runs over the wall-walk and down into the courtyard.
     for (const e of w.entities.values()) {
       if (
         e.kind === 'Structure' &&
@@ -82,7 +84,6 @@ describe('nav: FF_ATT_CORE', () => {
     expect(w.ffAttCore.nextLink[foot]).toBe(up.id);
     const path = tracePath(w, nav.node(0, 60, 128));
     expect(path).toContain(top);
-    expect(path.some((n) => n !== top && nav.layerOf(n) === 1)).toBe(true);
     expect(nav.layerOf(path[path.length - 1]!)).toBe(0);
     expect(w.ffAttCore.seed[path[path.length - 1]!]).toBe(1);
     // DEF can never use it.
@@ -142,12 +143,10 @@ describe('nav: A*', () => {
     expect(nav.isOpen(gate.cells[0]!, 'ATT')).toBe(false);
   });
 
-  it('uses stairs to reach the wall-walk', () => {
+  it('has no way onto the wall-walk from the courtyard (the walls have no stairs)', () => {
     const w = newWorld();
     const nav = w.nav;
-    const path = findPath(nav, nav.node(0, 140, 110), nav.node(1, 150, 100), 'DEF');
-    expect(path).not.toBeNull();
-    expect(nav.layerOf(path![path!.length - 1]!)).toBe(1);
+    expect(findPath(nav, nav.node(0, 140, 110), nav.node(1, 150, 100), 'DEF')).toBeNull();
   });
 
   it('returns null for an unreachable goal', () => {

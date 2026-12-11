@@ -1387,7 +1387,6 @@ exports[`balance config (TECH_PLAN §6) > has the expected shape 1`] = `
     "fogDensity": "number",
     "maxTorchLights": "number",
     "shadowMapSize": "number",
-    "stairsRunPerHeight": "number",
     "treeDensity": "number",
     "treeTypes": "number",
     "wallOverlapM": "number",

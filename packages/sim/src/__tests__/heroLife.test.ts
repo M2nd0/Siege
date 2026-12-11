@@ -181,22 +181,21 @@ describe('hero AI (TECH_PLAN §7.3)', () => {
     expect(h.ai.anchor).toEqual({ x: 220, z: 110, layer: 0 });
   });
 
-  it('a DEF AI hero walks up the stairs to a wall-walk order', () => {
+  it('a DEF AI hero cannot reach the wall-walk (the walls have no stairs)', () => {
     const m = createMatch({ seed: 4, firstAttacker: 0 });
     m.start();
     m.heroPick = ['knight', 'archer'];
     setPhase(m, 'BATTLE');
     const h = heroOf(m.world, 1)!;
-    const r = m.applyCommand(1, {
+    m.applyCommand(1, {
       t: 'order',
       unitIds: [h.id],
       kind: 'move',
       point: { x: 150.5, z: 110.5 },
       layer: 1,
     });
-    expect(r.ok).toBe(true);
-    for (let i = 0; i < secondsToTicks(30) && h.layer === 0; i++) m.step();
-    expect(h.layer).toBe(1);
+    for (let i = 0; i < secondsToTicks(30); i++) m.step();
+    expect(h.layer).toBe(0);
   });
 });
 
