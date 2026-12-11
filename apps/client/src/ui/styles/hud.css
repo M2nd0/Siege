@@ -197,7 +197,8 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
+  /* No scrolling: lists longer than two rows are split into pages (BuildTab). */
+  overflow: hidden;
 }
 .hud-pagebar {
   display: flex;
