@@ -9,7 +9,7 @@
 - packages/sim must not import three, react, DOM, or Cloudflare APIs.
 - The game must stay playable with placeholder assets.
 - If a 3D model is missing: CC0 pack, then Meshy (TECH_PLAN §14.4; ask the user once to approve the credit cost), then generate it yourself in code (§14.3). Never wait for the user to supply assets.
-- Before ending: pnpm check must pass; update docs/PROGRESS.md.
+- Before ending: pnpm check must pass; update docs/PROGRESS.md; if you added, moved, renamed or removed a major file, folder, command or mechanic, update docs/PROJECT_MAP.md in the same commit.
 - If something is unspecified, choose the simplest consistent option, implement it, log it in docs/DECISIONS.md. Do not stop to ask (sole exception: approving Meshy credit spending, §14.4).
 - Token budget: Tuning/optimization targets (balance %, performance numbers, "make it better"): max 3 attempts, then log as a known issue in PROGRESS.md and move on. Bugs and failing tests/DoD must be fixed; if 3 attempts fail, stop, re-read the relevant code and the plan, and pick a different approach instead of repeating variations.
 - Run only the relevant tests while working and the full `pnpm check` once at the end.
