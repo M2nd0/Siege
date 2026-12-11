@@ -697,3 +697,8 @@ Presentation only, no gameplay or balance change.
 - Protocol: unit and structure type tables grew (`pontooner`, `pontoon`): protocol-breaking, client and server ship together. No bot use yet (bots keep to the bridge).
 - **Models:** `unit.pontooner` is the CC0 KayKit "Adventurers" Engineer with the KayKit 1-handed axe attached (the sapper uses the same body with the wrench); a generated fallback is kept. `struct.pontoon` is generated in code (no CC0 bridge/pontoon piece fits the sim size, see assets-src README). Licences in `docs/CREDITS.md`.
 - Tests: `pontoon.test.ts` (deploy, far from water, sinking, destruction drowns, limit).
+
+### 2026-12-11 (later) Pontooner changed: 1000 g, permanent bridge, infantry only
+
+- User request: pontooner costs **1000 g**; the bridge **lasts until DEF destroys it** (the 75 s sinking and `PONTOON.seconds` are gone); only light units may cross: when a **siege machine or the troll** (any unit whose size class is not `infantry`) stands on the bridge, the bridge sinks at once and everyone on it drowns (that unit too). Heroes and infantry-sized units are fine.
+- The nav grid does not know about unit weight: heavy units still path over the bridge (waves may send a ram onto it and lose it). Supersedes the cost, duration and "everyone can cross" lines of the entry above.

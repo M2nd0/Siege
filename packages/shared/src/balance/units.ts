@@ -155,7 +155,7 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     damage: 0,
     interval: 1.0,
     range: 0,
-    cost: 100,
+    cost: 1000,
     size: 'infantry',
     attack: 'none',
   },

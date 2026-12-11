@@ -101,7 +101,7 @@ const UNIT_INFO: Record<UnitType, string> = {
   catapult: 'Siege machine that lobs stones at structures from afar.',
   sapper: 'Digs a tunnel under the wall.',
   pontooner:
-    'Unarmed. Send it to the water’s edge: it is used up and lays a pontoon bridge over the moat for a while. Everyone can cross, defenders can shoot it down.',
+    'Unarmed. Send it to the water’s edge: it is used up and lays a pontoon bridge over the moat until defenders destroy it. Only light units may cross; a siege machine sinks it.',
   sniper: 'Long-range marksman.',
   troll: 'Boss unit.',
   footman: 'Defender melee guard.',

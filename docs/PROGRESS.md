@@ -679,3 +679,4 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 
 - New ATT unit `pontooner` (Siege Workshop, 100 g): used up to lay a temporary pontoon bridge over the moat that every unit can cross (DECISIONS 2026-12-11, last entry). New structure type `pontoon`, balance `PONTOON` in `balance/siege.ts`, sim `structures/pontoon.ts`, models `unit.pontooner` (KayKit Engineer + axe, CC0) and `struct.pontoon` (generated).
 - Tests: `pontoon.test.ts`; balance snapshot updated. Known issues: bots do not use pontooners; the UI has no special button (use Move to the shore); not yet seen in a browser.
+- Change (2026-12-11, later): pontooner 1000 g, bridge permanent until destroyed, heavy units sink it (DECISIONS 2026-12-11 "Pontooner changed"). Test updated.

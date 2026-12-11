@@ -5,7 +5,6 @@ import { stepWorld } from '../world/step';
 import { spawnUnit } from '../units/spawn';
 import { destroyStructure } from '../structures/structures';
 import type { StructureEntity } from '../world/entities';
-import { secondsToTicks } from '../time';
 
 const pontoons = (w: ReturnType<typeof newWorld>): StructureEntity[] =>
   [...w.entities.values()].filter(
@@ -35,12 +34,25 @@ describe('pontooner lays a pontoon bridge over the moat', () => {
     expect(pontoons(w)).toHaveLength(0);
   });
 
-  it('the bridge sinks after its time and the moat is water again', () => {
+  it('the bridge stays until it is destroyed', () => {
     const w = newWorld(1, false, true);
     spawnUnit(w, 'pontooner', 'ATT', 65.3, 110.5);
     stepWorld(w);
-    for (let i = 0; i < secondsToTicks(PONTOON.seconds) + 2; i++) stepWorld(w);
+    for (let i = 0; i < 20 * 200; i++) stepWorld(w);
+    expect(pontoons(w)).toHaveLength(1);
+  });
+
+  it('a catapult driving onto it sinks it and drowns', () => {
+    const w = newWorld(1, false, true);
+    spawnUnit(w, 'pontooner', 'ATT', 65.3, 110.5);
+    stepWorld(w);
+    const cat = spawnUnit(w, 'catapult', 'ATT', 69.5, 110.5);
+    const inf = spawnUnit(w, 'swordsman', 'ATT', 69.5, 112.5);
+    stepWorld(w);
+    stepWorld(w);
     expect(pontoons(w)).toHaveLength(0);
+    expect(cat.alive).toBe(false);
+    expect(inf.alive).toBe(false);
     expect(w.nav.isMoat(w.nav.nodeAt(0, 69.5, 110.5))).toBe(true);
   });
 

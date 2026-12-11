@@ -1,6 +1,5 @@
-import { PONTOON } from '@siege/shared';
+import { PONTOON, UNIT_STATS } from '@siege/shared';
 import type { StructureEntity, UnitEntity } from '../world/entities';
-import { secondsToTicks } from '../time';
 import { TerrainFlag } from '../nav/grid';
 import type { World } from '../world/world';
 import { createStructure, destroyStructure } from './structures';
@@ -104,8 +103,7 @@ function layBridge(world: World, u: UnitEntity, cells: number[]): void {
     x1 = Math.max(x1, x + 1);
     z1 = Math.max(z1, z + 1);
   }
-  const s = createStructure(world, 'pontoon', u.side, cells, { x0, z0, x1, z1 });
-  s.readyTick = world.tick + secondsToTicks(PONTOON.seconds);
+  createStructure(world, 'pontoon', u.side, cells, { x0, z0, x1, z1 });
   for (const c of cells) world.nav.terrain[c]! &= ~TerrainFlag.MOAT;
   world.nav.terrainChanged();
   // The pontooner is used up: it is the bridge.
@@ -127,10 +125,19 @@ export function updatePontoons(world: World): void {
     layBridge(world, u, cells);
     max--;
   }
+  // Heavy units (siege machines, troll) sink a bridge they drive onto.
+  const N = world.nav.size;
   for (const e of world.entities.values()) {
     if (e.kind !== 'Structure' || e.type !== 'pontoon' || !e.alive) continue;
-    if (world.tick >= (e as StructureEntity).readyTick) {
-      destroyStructure(world, e as StructureEntity, null, 'other');
-    }
+    const bridge = e as StructureEntity;
+    const cells = new Set(bridge.cells);
+    const heavy = world.units.some(
+      (u) =>
+        u.alive &&
+        u.layer === 0 &&
+        UNIT_STATS[u.type].size !== 'infantry' &&
+        cells.has(Math.floor(u.pos.z) * N + Math.floor(u.pos.x)),
+    );
+    if (heavy) destroyStructure(world, bridge, null, 'other');
   }
 }
