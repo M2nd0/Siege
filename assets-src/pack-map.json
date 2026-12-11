@@ -360,6 +360,49 @@
       }
     ]
   },
+  "unit.pontooner": {
+    "file": "kaykit/characters/Engineer.glb",
+    "height": 1.8,
+    "simplify": 0.78,
+    "team": [
+      "Engineer_Backpack"
+    ],
+    "attach": [
+      {
+        "slot": "handslot.r",
+        "file": "kaykit/weapons/axe_1handed_Large.gltf"
+      }
+    ],
+    "anims": [
+      {
+        "file": "kaykit/anims/Rig_Medium_General.glb",
+        "clips": {
+          "idle": "Idle_A",
+          "hit": "Hit_A",
+          "death_fallback": "Death_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_MovementBasic.glb",
+        "clips": {
+          "walk": "Walking_A",
+          "run": "Running_A"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_CombatMelee.glb",
+        "clips": {
+          "block": "Melee_Blocking"
+        }
+      },
+      {
+        "file": "kaykit/anims/Rig_Medium_Tools.glb",
+        "clips": {
+          "attack_melee": "Pickaxing"
+        }
+      }
+    ]
+  },
   "unit.sniper": {
     "file": "kaykit/characters/Rogue_Hooded.glb",
     "height": 1.8,

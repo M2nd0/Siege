@@ -105,7 +105,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   },
   armory: prod('ATT', 150, 0, 1000, 4, null, ['shieldbearer']),
   archeryRange: prod('ATT', 160, 0, 900, 4, null, ['archer', 'sniper']),
-  siegeWorkshop: prod('ATT', 250, 0, 1400, 6, 'armory', ['ram', 'catapult']),
+  siegeWorkshop: prod('ATT', 250, 0, 1400, 6, 'armory', ['ram', 'catapult', 'pontooner']),
   sappersLodge: prod('ATT', 200, 0, 900, 4, 'armory', ['sapper']),
   shrine: prod('ATT', 250, 0, 1000, 4, 'archeryRange', ['fireRain', 'freezeWall', 'summonTroll']),
   // ---- defender production (§4.2) ----

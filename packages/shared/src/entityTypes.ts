@@ -7,6 +7,7 @@ export const ATT_UNIT_TYPES = [
   'ram',
   'catapult',
   'sapper',
+  'pontooner',
   'sniper',
   'troll',
 ] as const;
@@ -47,7 +48,7 @@ export const MAP_STRUCTURE_TYPES = [
 export type MapStructureType = (typeof MAP_STRUCTURE_TYPES)[number];
 
 /** Attacker-owned structures. */
-export type AttStructureType = never;
+export type AttStructureType = 'pontoon';
 
 /** Barricade in the gap of a destroyed main / inner gate (v1.1 §6). */
 export type BarricadeType = 'barricade';

@@ -153,6 +153,7 @@ export const UNIT_ROLE: Record<UnitType, UnitRole> = {
   swordsman: 'melee',
   shieldbearer: 'melee',
   sapper: 'melee',
+  pontooner: 'support',
   troll: 'melee',
   footman: 'melee',
   archer: 'ranged',

@@ -455,6 +455,7 @@ const WALL_LIKE: ReadonlySet<string> = new Set([
   'stoneWall',
   'gate',
   'reinforcementGate',
+  'pontoon',
 ]);
 
 const bodyBoxes = new WeakMap<ModelSource, { min: Vector3; max: Vector3; size: Vector3 }>();
@@ -560,6 +561,8 @@ export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
       const w = turn ? ctx.d : ctx.w;
       const d = turn ? ctx.w : ctx.d;
       fit = wrapFit(model, body, w / nw, ctx.h / nh, d / nd, turn ? Math.PI / 2 : 0);
+      // Pontoon: the floats stand in the water, the deck top is at ground level.
+      if (type === 'pontoon') fit.position.y = 0.08 - ctx.h;
     } else {
       // Buildings (4×4 / 6×6 m): uniform scale so the model's footprint fills the sim footprint.
       const s = Math.min(6, Math.max(0.4, Math.min(ctx.w / nw, ctx.d / nd)));

@@ -147,6 +147,18 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     size: 'infantry',
     attack: 'melee',
   },
+  // Pontooner (2026-12-11): unarmed bridge builder; deploys a pontoon bridge over the moat.
+  pontooner: {
+    ...base,
+    hp: 90,
+    speed: 2.8,
+    damage: 0,
+    interval: 1.0,
+    range: 0,
+    cost: 100,
+    size: 'infantry',
+    attack: 'none',
+  },
   sniper: {
     ...base,
     hp: 60,

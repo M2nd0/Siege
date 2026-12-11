@@ -31,6 +31,7 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `unit.shieldbearer` | pack: `kaykit/characters/Knight.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker tank: tower shield, kettle helm, short mace |
 | `unit.archer` | pack: `kaykit/characters/Rogue.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker archer: green hood, longbow, quiver |
 | `unit.sapper` | pack: `kaykit/characters/Engineer.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker sapper: mining helm with lamp, shovel, satchel |
+| `unit.pontooner` | pack: `kaykit/characters/Engineer.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker pontooner: carpenter with a plank on the back and an axe |
 | `unit.sniper` | pack: `kaykit/characters/Rogue_Hooded.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker sniper: hooded ghillie cloak, long heavy bow |
 | `unit.troll` | pack: `kaykit/characters/Barbarian_Large.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker monster: 3.2 m hunched green brute with a tree-trunk club |
 | `unit.footman` | pack: `kaykit/characters/Knight.glb` | Used instead of the generated model (kept in `generated/` as fallback): Defender guard: nasal helm, tabard, sword and round shield |
@@ -80,6 +81,7 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `struct.championTent` | generated | Building championTent 4×4 m: tower accent, team banner and trim |
 | `struct.heroHall` | generated | Building heroHall 4×4 m: tower accent, team banner and trim |
 | `struct.barricade` | generated | Barricade 4 m wide, 3 m high: plank wall with crossed stakes and a team trim |
+| `struct.pontoon` | generated | Pontoon bridge 6×3 m, 1.2 m high: plank deck on barrel floats, rope rails and a team stripe |
 | `struct.watchTower` | generated | Watch tower 2×2 m, 7 m high: four log legs with cross braces, plank platform, railing, pyramid roof, team banner |
 | `env.tree_pine` | pack: `kenney-nature-kit/tree_pineTallA.glb` | Used instead of the generated model (kept in `generated/` as fallback): Pine: tapered trunk and 4 stacked cones |
 | `env.tree_oak` | pack: `kenney-nature-kit/tree_oak.glb` | Used instead of the generated model (kept in `generated/` as fallback): Oak: thick trunk with forked limbs and a lumpy canopy |

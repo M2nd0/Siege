@@ -93,6 +93,17 @@ export const UNIT_MODELS: ModelDef[] = [
     );
     return done(h);
   }),
+  unit('pontooner', 'Attacker pontooner: carpenter with a plank on the back and an axe', () => {
+    const h = humanoid('pontooner', base({ tunic: 0x7a6a4a, pants: 0x4a3a2a, bulk: 1.0 }));
+    placeHead(h, hood(0x5a4a32));
+    holdRight(h, shovel(), 0.5);
+    h.add(
+      'body',
+      at(bevelBox(0.5, 0.06, 1.0, 0.01, P.wood), 0, h.J.chest.y + 0.05, -0.26, 0.5),
+      'chest',
+    );
+    return done(h);
+  }),
   unit('sniper', 'Attacker sniper: hooded ghillie cloak, long heavy bow', () => {
     const h = humanoid('sniper', base({ tunic: 0x39422e, pants: 0x2f3626, bulk: 0.9 }));
     placeHead(h, hood(0x2f3626));

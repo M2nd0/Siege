@@ -139,6 +139,7 @@ export function destroyStructure(
   updateStage(world, s);
   const nav = world.nav;
   if (s.blocks) nav.setStructureCells(s.layer, s.cells, 0);
+  if (s.type === 'pontoon') restoreMoat(world, s);
   world.events.push({
     t: 'death',
     id: s.id,
@@ -178,8 +179,15 @@ export function setGateOpen(world: World, s: StructureEntity, open: boolean): vo
 
 /** Removes a built structure without a death event (sell / move in PREP). */
 export function removeStructure(world: World, s: StructureEntity): void {
+  if (s.type === 'pontoon' && s.alive) restoreMoat(world, s);
   if (s.blocks && !s.rubble) world.nav.setStructureCells(s.layer, s.cells, 0);
   s.alive = false;
   world.techVersion++;
   world.nav.markDirty();
+}
+
+/** The moat cells of a sunk or destroyed pontoon bridge turn back into water. */
+function restoreMoat(world: World, s: StructureEntity): void {
+  for (const c of s.cells) world.nav.terrain[c]! |= TerrainFlag.MOAT;
+  world.nav.terrainChanged();
 }

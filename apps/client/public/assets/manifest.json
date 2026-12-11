@@ -1,5 +1,5 @@
 {
- "totalBytes": 8498592,
+ "totalBytes": 8535772,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -815,6 +815,19 @@
    ],
    "skinned": false
   },
+  "struct.pontoon": {
+   "file": "models/struct.pontoon.glb",
+   "source": "generated",
+   "tris": 676,
+   "bytes": 15772,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim"
+   ],
+   "skinned": false
+  },
   "struct.reinforcementGate": {
    "file": "models/struct.reinforcementGate.glb",
    "source": "generated",
@@ -1165,6 +1178,58 @@
     "Rig_Medium",
     "prop_sword_1handed",
     "prop_shield_badge_color",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.pontooner": {
+   "file": "models/unit.pontooner.glb",
+   "source": "pack",
+   "tris": 2645,
+   "bytes": 333684,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "block",
+    "attack_melee"
+   ],
+   "nodes": [
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "head",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "chest",
+    "spine",
+    "hips",
+    "root",
+    "Engineer_ArmLeft",
+    "Engineer_ArmRight",
+    "Engineer_Backpack",
+    "Engineer_Body",
+    "Engineer_Goggles",
+    "Engineer_Head",
+    "Engineer_LegLeft",
+    "Engineer_LegRight",
+    "Rig_Medium",
+    "prop_axe_1handed_Large",
     "root_fit"
    ],
    "skinned": true

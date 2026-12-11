@@ -80,6 +80,7 @@ export const STRUCTURE_BOUNTY_CLASS: Record<StructureType, StructureBountyClass>
   map_inner_gate: 'gate',
   core: 'none',
   barricade: 'wall',
+  pontoon: 'none',
   // v1.1 buildings pay `economyBuildingBounty` / `attBuildingBounty` instead.
   supplyCamp: 'none',
   lumberCamp: 'none',

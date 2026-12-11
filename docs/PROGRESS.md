@@ -674,3 +674,8 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 
 - Removed `siegeTower`, ramp links, `waves/climb.ts`, dock stages and the Great Workshop (DECISIONS 2026-12-11, second entry). Bots no longer build the Great Workshop. Models and manifest entries deleted.
 - Checked: `pnpm check` passes.
+
+### Feature — pontooner and pontoon bridge (2026-12-11)
+
+- New ATT unit `pontooner` (Siege Workshop, 100 g): used up to lay a temporary pontoon bridge over the moat that every unit can cross (DECISIONS 2026-12-11, last entry). New structure type `pontoon`, balance `PONTOON` in `balance/siege.ts`, sim `structures/pontoon.ts`, models `unit.pontooner` (KayKit Engineer + axe, CC0) and `struct.pontoon` (generated).
+- Tests: `pontoon.test.ts`; balance snapshot updated. Known issues: bots do not use pontooners; the UI has no special button (use Move to the shore); not yet seen in a browser.

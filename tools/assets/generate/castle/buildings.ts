@@ -146,6 +146,35 @@ const BARRICADE: ModelDef = {
   },
 };
 
+/**
+ * Pontoon bridge over the moat (DECISIONS 2026-12-11): 6 m long (X) × 3 m wide plank deck on
+ * a row of barrel floats. The client fits it to the footprint and sinks it so the deck top
+ * is at ground level while the floats stand in the water.
+ */
+const PONTOON: ModelDef = {
+  id: 'struct.pontoon',
+  category: 'struct',
+  note: 'Pontoon bridge 6×3 m, 1.2 m high: plank deck on barrel floats, rope rails and a team stripe',
+  build() {
+    const b = new ModelBuilder('pontoon');
+    const barrels = [-2.4, -0.8, 0.8, 2.4].flatMap((x) => [
+      at(cyl(0.5, 0.5, 2.8, 0x5a3f22, 10), x, 0.1, 1.4, Math.PI / 2, 0, 0),
+    ]);
+    b.add('body', [
+      ...barrels,
+      ...[-1.3, 1.3].map((z) => at(box(6, 0.2, 0.16, 0x4b3220), 0, 0.85, z)),
+      ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) =>
+        at(bevelBox(0.46, 0.12, 3, 0.02, i % 2 ? 0x8b6a3e : 0x7a5a38), -2.75 + i * 0.5, 1.08, 0),
+      ),
+      ...[-1.45, 1.45].flatMap((z) =>
+        [-2.8, 0, 2.8].map((x) => at(cyl(0.07, 0.07, 0.55, 0x4b3220, 6), x, 1.2, z)),
+      ),
+    ]);
+    b.add('team_trim', [at(box(6, 0.06, 0.1, 0xffffff, 0), 0, 1.22, -1.45)]);
+    return { root: b.build() };
+  },
+};
+
 /** ATT watch tower (DECISIONS 2026-12-08): 2×2 m timber lookout, platform at 5 m, roof. */
 const WATCH_TOWER: ModelDef = {
   id: 'struct.watchTower',
@@ -186,5 +215,6 @@ const WATCH_TOWER: ModelDef = {
 export const BUILDING_MODELS: ModelDef[] = [
   ...Object.entries(BUILDING_SPECS).map(([id, s]) => building(id, s)),
   BARRICADE,
+  PONTOON,
   WATCH_TOWER,
 ];

@@ -8,6 +8,7 @@ import { updateEconomy } from '../economy/economy';
 import { processQueues } from '../economy/queue';
 import { updateConstruction } from '../structures/build';
 import { updateVisibility } from '../fog/visibility';
+import { updatePontoons } from '../structures/pontoon';
 import { updateRepairs } from '../structures/repair';
 import { updateTowers } from '../structures/towers';
 import { updateCampWatch } from '../structures/camp';
@@ -39,6 +40,7 @@ export function stepWorld(world: World): void {
   world.grid.rebuild(world.units);
   updateVisibility(world);
   updateWaves(world);
+  updatePontoons(world);
   updateUnitSpecials(world);
   updateOrders(world);
   updateTargeting(world);

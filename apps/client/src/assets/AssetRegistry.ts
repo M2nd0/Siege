@@ -558,6 +558,31 @@ function structurePlaceholder(type: string, ctx: AssetCtx): Object3D {
       return trapPlate(ctx, 0x1d1712, [
         mesh(box(ctx.w * 0.7, 0.1, ctx.d * 0.7), mat(C.wood), 0, 0.09, 0),
       ]);
+    case 'pontoon': {
+      // 2026-12-11: plank deck on barrel floats; sized from the footprint (it spans the moat).
+      const g = new Group();
+      g.add(mesh(box(ctx.w, 0.18, ctx.d), mat(C.wood), 0, -0.1, 0));
+      const along = ctx.w >= ctx.d ? ctx.w : ctx.d;
+      const across = ctx.w >= ctx.d ? ctx.d : ctx.w;
+      const n = Math.max(2, Math.round(along / 1.5));
+      for (let i = 0; i < n; i++) {
+        const t = ((i + 0.5) / n - 0.5) * along;
+        const plank = mesh(box(0.14, 0.05, across), mat(C.darkWood), 0, 0, 0);
+        const barrel = mesh(cyl(0.45, 0.45, across * 0.9, 8), mat(C.darkWood), 0, -0.55, 0);
+        if (ctx.w >= ctx.d) {
+          plank.position.x = t;
+          barrel.position.x = t;
+          barrel.rotation.x = Math.PI / 2;
+        } else {
+          plank.position.z = t;
+          plank.rotation.y = Math.PI / 2;
+          barrel.position.z = t;
+          barrel.rotation.z = Math.PI / 2;
+        }
+        g.add(plank, barrel);
+      }
+      return g;
+    }
     case 'barricade': {
       // v1.1 §6: low timber barrier with crossed stakes in a destroyed gate's gap.
       const g = wallBox({ ...ctx, h: 3 }, C.darkWood);
