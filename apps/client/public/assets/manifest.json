@@ -1,5 +1,5 @@
 {
- "totalBytes": 8635808,
+ "totalBytes": 8498592,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -571,19 +571,6 @@
     "door_open",
     "door_open_body",
     "door_open_metal"
-   ],
-   "skinned": false
-  },
-  "struct.greatWorkshop": {
-   "file": "models/struct.greatWorkshop.glb",
-   "source": "pack",
-   "tris": 2653,
-   "bytes": 96560,
-   "clips": [],
-   "nodes": [
-    "building_windmill_top_fan_blue",
-    "building_windmill_top_blue",
-    "building_windmill_blue"
    ],
    "skinned": false
   },
@@ -1358,22 +1345,6 @@
     "root_fit"
    ],
    "skinned": true
-  },
-  "unit.siegeTower": {
-   "file": "models/unit.siegeTower.glb",
-   "source": "pack",
-   "tris": 1598,
-   "bytes": 40656,
-   "clips": [],
-   "nodes": [
-    "siege-tower",
-    "wheel_0",
-    "wheel_1",
-    "wheel_2",
-    "wheel_3",
-    "root"
-   ],
-   "skinned": false
   },
   "unit.sniper": {
    "file": "models/unit.sniper.glb",

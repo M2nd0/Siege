@@ -27,9 +27,9 @@ describe('generated models (TECH_PLAN §14.3, P12-2b)', () => {
 
   it('humanoids use the humanoid_v1 skeleton and the 11 shared clips', () => {
     const humanoids = ALL_MODELS.filter(
-      (m) => /^(hero\.|unit\.)/.test(m.id) && !/ram|catapult|siegeTower/.test(m.id),
+      (m) => /^(hero\.|unit\.)/.test(m.id) && !/ram|catapult/.test(m.id),
     );
-    expect(humanoids.length).toBe(HERO_CLASSES.length + UNIT_TYPES.length - 3);
+    expect(humanoids.length).toBe(HERO_CLASSES.length + UNIT_TYPES.length - 2);
     for (const m of humanoids) {
       const b = m.build();
       const names = (b.clips ?? []).map((c) => c.name).sort();

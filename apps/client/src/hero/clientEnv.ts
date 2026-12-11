@@ -1,8 +1,7 @@
 /**
  * `HeroEnv` for client prediction, built from the static map and the newest snapshot
  * (TECH_PLAN §8.4): terrain, wall-walk, bastion masonry and stairs from the map; boxes from the
- * visible structures; enemy units and heroes as blockers. Siege-tower ramps are
- * dynamic sim links the client does not know; server corrections cover them (DECISIONS P8).
+ * visible structures; enemy units and heroes as blockers.
  */
 import {
   CellFlag,
@@ -38,8 +37,6 @@ function radiusOf(e: ViewEntity): number {
       return 1.2;
     case 'catapult':
       return 1.4;
-    case 'siegeTower':
-      return 2;
     default:
       return 0.45;
   }

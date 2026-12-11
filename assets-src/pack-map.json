@@ -16,14 +16,6 @@
       "wheel": "wheel"
     }
   },
-  "unit.siegeTower": {
-    "file": "kenney-castle-kit/siege-tower.glb",
-    "scale": 3.4,
-    "yaw": 90,
-    "renameSeq": {
-      "wheel": "wheel"
-    }
-  },
   "env.tree_pine": "kenney-nature-kit/tree_pineTallA.glb",
   "env.tree_oak": "kenney-nature-kit/tree_oak.glb",
   "env.tree_birch": "kenney-nature-kit/tree_default.glb",
@@ -600,7 +592,6 @@
   "struct.armory": "kaykit-medieval-hexagon/building_blacksmith_blue.gltf",
   "struct.archeryRange": "kaykit-medieval-hexagon/building_archeryrange_blue.gltf",
   "struct.siegeWorkshop": "kaykit-medieval-hexagon/building_tower_catapult_blue.gltf",
-  "struct.greatWorkshop": "kaykit-medieval-hexagon/building_windmill_blue.gltf",
   "struct.sappersLodge": "kaykit-medieval-hexagon/building_mine_blue.gltf",
   "struct.shrine": "kaykit-medieval-hexagon/building_well_blue.gltf",
   "struct.guardhouse": "kaykit-medieval-hexagon/building_tower_A_blue.gltf",

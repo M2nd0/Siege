@@ -13,7 +13,7 @@ export const NAV = {
   destructibleHpPerCost: 150,
   /** FF_ATT_CORE recomputes at most once per this many ticks. */
   recomputeMinTicks: 5,
-  /** Extra path cost for using a link (stairs/ramp), on top of its length. */
+  /** Extra path cost for using a link (stairs), on top of its length. */
   linkExtraCost: 1,
   /** Uniform spatial hash cell size for separation (m). */
   separationCellSize: 4,
@@ -23,7 +23,6 @@ export const NAV = {
     troll: 1.2,
     ram: 1.6,
     catapult: 1.8,
-    siegeTower: 2.5,
     hero: 0.4,
   } satisfies Record<SizeClass, number>,
   /** Position-relaxation iterations per tick (separation + static collision). */

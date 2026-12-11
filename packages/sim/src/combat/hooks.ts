@@ -1,7 +1,6 @@
 import {
   BUILDINGS,
   ECONOMY,
-  SIEGE_TOWER,
   STRUCTURE_BOUNTY_CLASS,
   isBuildingType as isBuilding,
   type Side,
@@ -12,7 +11,6 @@ import type { HeroEntity, StructureEntity, UnitEntity } from '../world/entities'
 import type { World } from '../world/world';
 import { earn } from '../economy/economy';
 import { secondsToTicks } from '../time';
-import { applyDamage } from './damage';
 import { onHeroKilled } from '../hero/state';
 
 /**
@@ -35,7 +33,6 @@ export function onUnitKilled(world: World, u: UnitEntity | HeroEntity, killer: S
     }
   }
   if (u.kind === 'Hero') onHeroKilled(world, u);
-  if (u.kind === 'Unit' && u.type === 'siegeTower') removeOwnedLinks(world, u.id);
 }
 
 /** An enemy hit pauses a running repair (TECH_PLAN §5.5). */
@@ -66,36 +63,4 @@ export function onStructureDestroyed(world: World, s: StructureEntity, killer: S
     earn(world, 'DEF', ECONOMY.attBuildingBounty, 'building');
   }
   clearQueueOf(world, s.id);
-}
-
-/**
- * Removes the climb links of a siege tower. Units on them fall to the ground
- * below and take fall damage (TECH_PLAN §5.6).
- */
-export function removeOwnedLinks(world: World, ownerId: number): void {
-  const nav = world.nav;
-  const removed = new Set<number>();
-  for (const l of nav.links) {
-    if (l && l.ownerId === ownerId) {
-      removed.add(l.id);
-      nav.removeLink(l.id);
-    }
-  }
-  if (removed.size === 0) return;
-  for (const e of world.entities.values()) {
-    if (e.kind !== 'Unit' || !e.alive || !e.move.link || !removed.has(e.move.link.linkId)) {
-      continue;
-    }
-    e.move.link = null;
-    e.layer = 0;
-    e.move.path = null;
-    if (e.move.mode === 'path' || e.move.mode === 'goal') e.move.mode = 'idle';
-    applyDamage(
-      world,
-      e,
-      SIEGE_TOWER.fallDamage,
-      { id: 0, side: null, x: e.pos.x, z: e.pos.z },
-      'fall',
-    );
-  }
 }

@@ -38,7 +38,6 @@ export * from './units/guards';
 export * from './units/specials';
 export * from './tunnel/tunnel';
 export * from './waves/waves';
-export * from './waves/climb';
 export { bannersFor, updateBanner } from './waves/banner';
 export * from './abilities/abilities';
 export * from './abilities/areaEffects';

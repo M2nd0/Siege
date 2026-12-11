@@ -215,7 +215,7 @@ export function heroAiThink(world: World, _env: HeroEnv, h: HeroEntity): HeroInp
   const ai = h.ai;
   const n = HERO.inputsPerTick;
   if (h.body.climb) {
-    // On stairs: keep going and re-plan from the far end.
+    // On stairs: keep going (W held) and re-plan from the far end.
     ai.path = null;
     return frames(h, null, null, 0, n).map((f) => ({ ...f, moveZ: 1 }));
   }

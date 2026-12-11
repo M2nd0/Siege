@@ -135,7 +135,7 @@ export interface GoalOrder {
   aimTick: number;
 }
 
-/** Stuck-ladder state (M8). */
+/** Stuck-progress state (M8). */
 export interface Progress {
   x: number;
   z: number;
@@ -248,11 +248,6 @@ export interface Knockback {
 export type WaveStage =
   | 'route'
   | 'paused'
-  | 'wait'
-  | 'climb'
-  | 'descend'
-  | 'dock'
-  | 'docked'
   | 'tunnel'
   /** Free unit ordered to the tunnel entrance (human order task). */
   | 'dig'
@@ -262,14 +257,6 @@ export type WaveStage =
 
 export interface WaveUnitState {
   stage: WaveStage;
-  /** Tick until which the current stage waits , or -1. */
-  until: number;
-  /** Wall segment chosen for a ladder or dock. */
-  segmentId: EntityId | 0;
-  /** Stand point for the ladder / dock (cell index). */
-  spot: number;
-  /** Climb link id (ladder / ramp) for climbers. */
-  linkId: number;
 }
 
 /** A unit inside the tunnel (TECH_PLAN §5.6): not targetable, not on the nav grid. */
@@ -432,7 +419,7 @@ export interface StructureEntity extends EntityBase {
   trap: TrapState | null;
   repair: RepairState | null;
   rebuild: RebuildState | null;
-  /** Ladder: the wall segment it leans on; 0 otherwise. */
+  /** Gate: the barricade built in its gap; 0 otherwise. */
   attachedTo: EntityId | 0;
   /** Production building: order given to units it spawns (§7 rally point), null = none. */
   rally: { kind: 'move' | 'fight'; x: number; z: number } | null;

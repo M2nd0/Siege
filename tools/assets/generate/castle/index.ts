@@ -1,5 +1,5 @@
 /**
- * Castle pieces, towers, traps, gates, ladder and the core crystal (TECH_PLAN §14.3).
+ * Castle pieces, towers, traps, gates and the core crystal (TECH_PLAN §14.3).
  * Sizes follow the sim footprints (1 cell = 1 m); walls have 3 damage stages + rubble.
  */
 import { Vector3, type Group } from 'three';

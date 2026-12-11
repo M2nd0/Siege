@@ -8,7 +8,6 @@ import { ANIM_LOD, CLIENT, ViewFlag, type ViewEntity } from '@siege/shared';
 const ALWAYS: ReadonlySet<string> = new Set([
   'ram',
   'catapult',
-  'siegeTower',
   'map_gate',
   'map_inner_gate',
   'gate',

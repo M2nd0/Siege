@@ -39,8 +39,8 @@ Every item maps a rule of `docs/SIEGE_game_design.md` §3–18 (with the TECH_PL
 
 ## §8 Attacker
 
-- [x] 8.1 Infantry, siege (ram, catapult, siege tower), sapper/sniper, fantasy abilities (fire rain, freeze wall, troll) — unit/ability tests
-- [x] 8.2 Three routes (gate, west wall with ladders, tunnel); human orders, ladder/tunnel order tasks — `humanOrders.test`, bot route tests
+- [x] 8.1 Infantry, siege (ram, catapult), sapper/sniper, fantasy abilities (fire rain, freeze wall, troll) — unit/ability tests
+- [x] 8.2 Three routes (gate, west wall, tunnel); human orders, tunnel order task — `humanOrders.test`, bot route tests
 - [x] 8.3 Bot waves: cooldown, cancel/redirect with delay — wave tests (bot only after the rule change)
 
 ## §9 Heroes

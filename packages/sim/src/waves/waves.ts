@@ -4,7 +4,6 @@ import {
   CellFlag,
   GLOBAL,
   ROUTE_IDS,
-  SIEGE_TOWER,
   TUNNEL,
   UNIT_STATS,
   WAVES,
@@ -35,14 +34,6 @@ import {
 import type { StructureEntity, UnitEntity } from '../world/entities';
 import type { World } from '../world/world';
 import { secondsToTicks } from '../time';
-import {
-  dockSpot,
-  dockTower,
-  isOuterSegment,
-  nearestClimbLink,
-  nearestStairGround,
-  pickSegment,
-} from './climb';
 import { updateBanner } from './banner';
 
 export type { WaveTarget, WaveTemplate };
@@ -250,7 +241,7 @@ export function sendWave(world: World, args: SendWaveArgs): CommandResult {
   ws.lastSendTick = world.tick;
   for (const u of units) {
     u.waveId = wave.id;
-    u.wv = { stage: 'route', until: -1, segmentId: 0, spot: -1, linkId: -1 };
+    u.wv = { stage: 'route' };
     u.combat.forced = false;
     u.combat.targetId = 0;
     // Units staged in the deploy zone start at the route's first point; units sent from
@@ -275,7 +266,6 @@ export function detachFromWave(world: World, u: UnitEntity): void {
   }
   u.waveId = 0;
   u.wv.stage = 'route';
-  u.wv.segmentId = 0;
 }
 
 export function getWave(world: World, waveId: number): Wave | null {
@@ -297,7 +287,6 @@ function pauseWave(world: World, wave: Wave, pending: NonNullable<Wave['pending'
   for (const u of waveUnits(world, wave)) {
     orderHold(u);
     u.wv.stage = 'paused';
-    u.wv.segmentId = 0;
   }
 }
 
@@ -354,7 +343,7 @@ function applyPending(world: World, wave: Wave, units: UnitEntity[]): void {
   wave.target = p.target;
   wave.focusId = 0;
   for (const u of units) {
-    u.wv = { stage: 'route', until: -1, segmentId: 0, spot: -1, linkId: -1 };
+    u.wv = { stage: 'route' };
     sendAlongRouteFromHere(world, u, p.route);
   }
 }
@@ -362,34 +351,6 @@ function applyPending(world: World, wave: Wave, units: UnitEntity[]): void {
 // ---------------------------------------------------------------------------------------
 // Per-unit stage machine
 // ---------------------------------------------------------------------------------------
-
-function targetPointOf(world: World, wave: Wave): Vec2 {
-  if (typeof wave.target === 'object') {
-    const s = world.entities.get(wave.target.structureId);
-    if (s) return { x: s.pos.x, z: s.pos.z };
-  }
-  return world.map.def.core.center;
-}
-
-const preferredSegment = (world: World, wave: Wave): EntityId | 0 => {
-  if (typeof wave.target !== 'object') return 0;
-  const s = world.entities.get(wave.target.structureId);
-  return s && s.kind === 'Structure' && isOuterSegment(s) ? s.id : 0;
-};
-
-/** The wave still has climbers on the way to a wall (siege towers). */
-function hasClimbersComing(units: readonly UnitEntity[]): boolean {
-  return units.some(
-    (u) => (u.type === 'siegeTower' && u.wv.stage === 'route') || u.wv.stage === 'dock',
-  );
-}
-
-function startDescend(world: World, u: UnitEntity): void {
-  const nav = world.nav;
-  const g = nearestStairGround(world, u.pos.x, u.pos.z);
-  if (orderMove(world, u, nav.centerX(g), nav.centerZ(g), 0, true)) u.wv.stage = 'descend';
-  else toTarget(world, u);
-}
 
 function toTarget(world: World, u: UnitEntity): void {
   const wave = getWave(world, u.waveId);
@@ -429,33 +390,12 @@ function focusOf(world: World, wave: Wave, leader: UnitEntity): StructureEntity 
   return f && f.kind === 'Structure' ? f : null;
 }
 
-function onRouteEnd(world: World, wave: Wave, u: UnitEntity, units: readonly UnitEntity[]): void {
+function onRouteEnd(world: World, wave: Wave, u: UnitEntity): void {
   if (wave.route === 'R3') {
     enterTunnel(world, u);
     return;
   }
-  const goal = targetPointOf(world, wave);
-  const prefer = preferredSegment(world, wave);
-  if (u.type === 'siegeTower') {
-    const seg = pickSegment(world, u, goal, prefer);
-    const spot = seg ? dockSpot(world, seg, u.radius) : null;
-    if (seg && spot && orderMove(world, u, spot.center.x, spot.center.z)) {
-      u.wv.stage = 'dock';
-      u.wv.segmentId = seg.id;
-      return;
-    }
-  }
-  if (u.type !== 'siegeTower' && (hasClimbersComing(units) || nearestClimbLink(world, u))) {
-    u.wv.stage = 'wait';
-    orderHold(u);
-    return;
-  }
   toTarget(world, u);
-}
-
-function segmentAlive(world: World, id: EntityId | 0): StructureEntity | null {
-  const s = id ? world.entities.get(id) : undefined;
-  return s && s.kind === 'Structure' && s.alive && !s.rubble ? s : null;
 }
 
 function stepUnit(world: World, wave: Wave, u: UnitEntity, units: readonly UnitEntity[]): void {
@@ -467,53 +407,7 @@ function stepUnit(world: World, wave: Wave, u: UnitEntity, units: readonly UnitE
       w.stage = 'route';
       break;
     case 'route':
-      if (u.move.mode === 'arrived') onRouteEnd(world, wave, u, units);
-      break;
-    case 'dock': {
-      const seg = segmentAlive(world, w.segmentId);
-      const spot = seg ? dockSpot(world, seg, u.radius) : null;
-      if (!seg || !spot) {
-        w.segmentId = 0;
-        toTarget(world, u);
-        break;
-      }
-      const d = Math.hypot(spot.center.x - u.pos.x, spot.center.z - u.pos.z);
-      const tol = SIEGE_TOWER.dockTolerance;
-      if (d <= tol || (u.move.mode === 'idle' && d < 3 * tol)) {
-        if (dockTower(world, u, seg)) {
-          orderHold(u);
-          w.stage = 'docked';
-        } else toTarget(world, u);
-      } else if (u.move.mode === 'idle') {
-        orderMove(world, u, spot.center.x, spot.center.z);
-      }
-      break;
-    }
-    case 'docked':
-      break;
-    case 'wait': {
-      const link = nearestClimbLink(world, u);
-      if (link) {
-        if (orderMove(world, u, nav.centerX(link.to), nav.centerZ(link.to), 1, true)) {
-          w.stage = 'climb';
-          w.linkId = link.id;
-        }
-      } else if (!hasClimbersComing(units)) {
-        toTarget(world, u);
-      }
-      break;
-    }
-    case 'climb':
-      if (u.move.link) break;
-      if (u.layer === 1) startDescend(world, u);
-      else if (u.move.mode !== 'path') w.stage = 'wait';
-      break;
-    case 'descend':
-      if (u.move.link) break;
-      if (u.move.mode !== 'path') {
-        if (u.layer === 0) toTarget(world, u);
-        else startDescend(world, u);
-      }
+      if (u.move.mode === 'arrived') onRouteEnd(world, wave, u);
       break;
     case 'tunnel':
       if (!u.underground) {
@@ -568,7 +462,7 @@ function insideCastle(world: World, u: UnitEntity): boolean {
 
 /**
  * Wave controller (TECH_PLAN §5.6, §5.7), every tick: delays, per-unit stages (route end →
- * ladders / docking / climbing / tunnel / target), the banner rule and the repel bounty.
+ * tunnel / target), the banner rule and the repel bounty.
  */
 export function updateWaves(world: World): void {
   const ws = world.waves;
@@ -603,7 +497,7 @@ export function updateWaves(world: World): void {
 }
 
 // ---------------------------------------------------------------------------------------
-// Human commander orders: order groups (banner) and order tasks (ladder, tunnel)
+// Human commander orders: order groups (banner) and order tasks (tunnel)
 // ---------------------------------------------------------------------------------------
 
 function nearestRoute(world: World, p: Vec2): RouteId {
@@ -666,12 +560,12 @@ function updateOrderGroups(world: World): void {
 /** Clears an order task (any new order on the unit). */
 export function clearOrderTask(u: UnitEntity): void {
   if (u.waveId !== 0 || u.underground) return;
-  u.wv = { stage: 'route', until: -1, segmentId: 0, spot: -1, linkId: -1 };
+  u.wv = { stage: 'route' };
 }
 
 /**
- * Move order of a human commander on a free ATT unit (TECH_PLAN §5.7): a sapper (or any unit once the tunnel exists)
- * sent to the tunnel entrance goes underground and digs.
+ * Move order of a human commander on a free ATT unit (TECH_PLAN §5.7): a sapper (or any unit
+ * once the tunnel exists) sent to the tunnel entrance goes underground and digs.
  */
 export function assignOrderTask(world: World, u: UnitEntity, p: Vec2): void {
   clearOrderTask(u);

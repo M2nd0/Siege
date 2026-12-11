@@ -2,7 +2,7 @@
 import { Vector3, type Group } from 'three';
 import { ModelBuilder } from '../lib/builder';
 import { P } from '../lib/gear';
-import { DEG, at, ball, bevelBox, box, cyl, plank, rope, banner, extrude } from '../lib/parts';
+import { at, bevelBox, box, cyl, rope } from '../lib/parts';
 import type { Geo } from '../lib/parts';
 import type { ModelDef } from '../types';
 
@@ -141,92 +141,6 @@ export const SIEGE_MODELS: ModelDef[] = [
         0.42,
         0.16,
       );
-      return done(b);
-    },
-  ),
-  def(
-    'unit.siegeTower',
-    'Siege tower: 9 m wooden tower with plank walls, arrow slits, drop ramp (node ramp), banner, 4 wheels',
-    () => {
-      const b = new ModelBuilder('siegeTower');
-      const W = 3.4;
-      const H = 9.0;
-      const posts: Geo[] = [];
-      for (const x of [-1, 1])
-        for (const z of [-1, 1])
-          posts.push(at(box(0.3, H, 0.3, P.darkWood), x * (W / 2 - 0.15), 0.6, z * (W / 2 - 0.15)));
-      b.add('body', posts);
-      // Plank cladding per storey with gaps for slits.
-      const clad: Geo[] = [];
-      for (let s = 0; s < 4; s++) {
-        const y = 1.0 + s * 2.1;
-        clad.push(at(box(W, 1.7, 0.12, P.wood), 0, y, -W / 2 + 0.06));
-        clad.push(at(box(0.12, 1.7, W - 0.2, P.wood), -W / 2 + 0.06, y, 0));
-        clad.push(at(box(0.12, 1.7, W - 0.2, P.wood), W / 2 - 0.06, y, 0));
-        clad.push(at(box(W * 0.38, 1.7, 0.12, P.wood), -W * 0.31, y, W / 2 - 0.06));
-        clad.push(at(box(W * 0.38, 1.7, 0.12, P.wood), W * 0.31, y, W / 2 - 0.06));
-        clad.push(at(box(W, 0.18, W, P.darkWood), 0, y - 0.1, 0));
-      }
-      b.add('body', clad);
-      b.add(
-        'metal',
-        [0, 1, 2].map((s) => at(box(W + 0.1, 0.08, W + 0.1, P.iron), 0, 2.0 + s * 2.1, 0)),
-      );
-      b.add('team_primary', [
-        at(box(W + 0.3, 0.5, W + 0.3, 0xffffff, 0), 0, 9.6, 0),
-        at(banner(1.4, 2.4, 0xffffff), 0, 11.4, -W / 2 - 0.1),
-      ]);
-      b.add('team_trim', at(box(W + 0.34, 0.12, W + 0.34, 0xffffff, 0), 0, 10.1, 0));
-      b.add('body', at(cyl(0.05, 0.05, 2.0, P.darkWood, 5), 0, 9.6, -W / 2 - 0.1));
-      // Drop ramp hinged at the front top of the 4th storey
-      b.node('ramp', 'root', [0, 8.2, W / 2]);
-      b.add(
-        'body',
-        [
-          at(box(2.4, 0.14, 3.4, P.wood), 0, 8.2, W / 2 + 1.7),
-          ...[-1.1, 1.1].map((x) => at(box(0.1, 0.5, 3.4, P.darkWood), x, 8.2, W / 2 + 1.7)),
-        ],
-        'ramp',
-      );
-      b.add(
-        'cloth',
-        [-1, 1].map((x) =>
-          rope(new Vector3(x, 8.8, W / 2 + 0.05), new Vector3(x, 8.0, W / 2 + 1.5), 0.03, P.rope),
-        ),
-        'ramp',
-      );
-      // Ladder inside is visible through the open front
-      addWheels(
-        b,
-        [
-          [-1.5, 0.5, -1.3],
-          [1.5, 0.5, -1.3],
-          [-1.5, 0.5, 1.3],
-          [1.5, 0.5, 1.3],
-        ],
-        0.5,
-        0.2,
-      );
-      b.add('body', [
-        at(
-          extrude(
-            [
-              [-0.12, 0],
-              [0.12, 0],
-              [0.12, 0.3],
-              [-0.12, 0.3],
-            ],
-            0.1,
-            P.darkWood,
-          ),
-          0,
-          0.1,
-          W / 2,
-        ),
-      ]);
-      void DEG;
-      void plank;
-      void ball;
       return done(b);
     },
   ),

@@ -126,7 +126,7 @@ export function spawnUnit(
     },
     knock: null,
     waveId: 0,
-    wv: { stage: 'route', until: -1, segmentId: 0, spot: -1, linkId: -1 },
+    wv: { stage: 'route' },
     underground: null,
     orders: [],
     stance: { fire: 'fireAtWill', move: 'maneuver' },

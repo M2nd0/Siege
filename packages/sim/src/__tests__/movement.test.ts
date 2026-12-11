@@ -99,12 +99,12 @@ describe('unit movement', () => {
     expect(Math.hypot(u.pos.x - 150.5, u.pos.z - 100.5)).toBeLessThan(1.5);
   });
 
-  it('ATT units climb a ramp link one per second onto layer 1', () => {
+  it('ATT units use a capacity-limited link one per second onto layer 1', () => {
     const w = newWorld(11);
     const nav = w.nav;
     const foot = nav.node(0, 65, 128);
     const top = nav.node(1, 72, 128);
-    nav.addLink(foot, top, 'ramp', { attOnly: true, capacityPerSec: 1 });
+    nav.addLink(foot, top, 'stairs', { attOnly: true, capacityPerSec: 1 });
     const units = spawnBlock(w, 5, 58, 126);
     for (const u of units) expect(orderMove(w, u, 72.5, 120.5, 1)).toBe(true);
     const arrivals: number[] = [];
@@ -123,7 +123,7 @@ describe('unit movement', () => {
       expect(arrivalTicks[i]! - arrivalTicks[i - 1]!).toBeGreaterThanOrEqual(secondsToTicks(1));
     }
     for (const u of units) expect(u.pos.y).toBeCloseTo(8);
-    // A DEF unit cannot path over the attacker-only ramp.
+    // A DEF unit cannot path over the attacker-only link.
     const d = spawnUnit(w, 'footman', 'DEF', 60.5, 120.5);
     expect(orderMove(w, d, 72.5, 120.5, 1)).toBe(true); // via the courtyard stairs instead
     expect(d.move.path!.some((n) => n === top)).toBe(false);

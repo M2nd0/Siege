@@ -136,19 +136,6 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     pop: 3,
     knockbackImmune: true,
   },
-  siegeTower: {
-    ...base,
-    hp: 1400,
-    speed: 1.0,
-    damage: 0,
-    interval: 0,
-    range: 0,
-    cost: 350,
-    size: 'siegeTower',
-    attack: 'none',
-    pop: 3,
-    knockbackImmune: true,
-  },
   sapper: {
     ...base,
     hp: 80,
@@ -245,5 +232,5 @@ export const VS_TYPE_MULT: Partial<Record<Attacker, Partial<Record<Victim, numbe
   crossbowman: { ram: 0.3 },
   arrowTower: { ram: 0.3 },
   catapult: { core: 0.8 },
-  ballista: vs(['ram', 'catapult', 'siegeTower', 'troll'], 2),
+  ballista: vs(['ram', 'catapult', 'troll'], 2),
 };

@@ -8,7 +8,7 @@ export const TEXTURE_LOW_PX = 512;
 export function triBudget(id: string): number {
   if (id.startsWith('hero.')) return 8000;
   if (id === 'unit.troll') return 8000;
-  if (id === 'unit.ram' || id === 'unit.catapult' || id === 'unit.siegeTower') return 6000;
+  if (id === 'unit.ram' || id === 'unit.catapult') return 6000;
   if (id.startsWith('unit.')) return 3000;
   if (
     /^struct\.(map_wall|map_wall_weak|map_inner_wall|map_gate|map_inner_gate|stoneWall|woodWall|gate)$/.test(

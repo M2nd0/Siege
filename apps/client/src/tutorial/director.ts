@@ -22,7 +22,7 @@ export interface TutorialStep {
 }
 
 export interface StepCtx {
-  /** Unit type of an entity id (ladder-bearer check). */
+  /** Unit type of an entity id (unit-type check). */
   typeOf: (id: number) => string | undefined;
 }
 

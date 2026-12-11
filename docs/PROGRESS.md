@@ -669,3 +669,8 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - ATT production/economy buildings can now stand in a 16 m belt at the forest's inner edge on every side of the castle (`Zone.ATT_BELT`, `attBelt.width`), not only in the east camp. Ladder bearer, ladder structure, ladder links and the ladder tutorial step are gone; bot plan `ladder` is now `flank` (DECISIONS 2026-12-11).
 - Tests: new `beltZone.test.ts`; ladder tests removed or turned into siege-tower/ramp tests; balance snapshot updated.
 - P-change (2026-12-11): water kills units (`units/drowning.ts`), moat path cost 40; DECISIONS entry added. `pnpm check` passes.
+
+### Change — siege tower and Great Workshop removed (2026-12-11)
+
+- Removed `siegeTower`, ramp links, `waves/climb.ts`, dock stages and the Great Workshop (DECISIONS 2026-12-11, second entry). Bots no longer build the Great Workshop. Models and manifest entries deleted.
+- Checked: `pnpm check` passes.

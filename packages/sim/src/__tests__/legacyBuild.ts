@@ -13,7 +13,6 @@ const OLD: Partial<Record<BuildingType, number>> = {
   armory: 12,
   archeryRange: 12,
   siegeWorkshop: 18,
-  greatWorkshop: 20,
   sappersLodge: 15,
   shrine: 15,
   barracks: 12,

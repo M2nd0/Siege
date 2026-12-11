@@ -184,7 +184,7 @@ match.viewFor(playerIdx): PlayerView               // fog-filtered state
 match.drainEvents(): SimEvent[]
 ```
 
-> **2026-12-11:** ladders and the ladder bearer were removed and the attacker has a build belt around the forest (`Zone.ATT_BELT`); see DECISIONS 2026-12-11. Ladder text below is historical.
+> **2026-12-11:** ladders, the ladder bearer, the siege tower and the Great Workshop were removed and the attacker has a build belt around the forest (`Zone.ATT_BELT`); see DECISIONS 2026-12-11. Ladder, siege-tower and Great Workshop text below is historical.
 
 ### 5.2 Map: "Black Forest Castle" (`packages/shared/src/maps/blackforest.ts`)
 The map is **data** written as code. Geometry used by the simulation:

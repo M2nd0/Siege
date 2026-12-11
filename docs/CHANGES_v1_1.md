@@ -112,15 +112,14 @@ These numbers already contain the **attacker boost**: the attacker's buildings a
 
 ### 4.1 Attacker
 
-| Building                                   | Cost | Time | HP   | Footprint        | Requires       | Unlocks                                        |
-| ------------------------------------------ | ---- | ---- | ---- | ---------------- | -------------- | ---------------------------------------------- |
-| **War Camp** (start, free, indestructible) | –    | –    | –    | 6×6 at (240,128) | –              | swordsman, archer                              |
-| Armory                                     | 150  | 12 s | 1000 | 4×4              | –              | shieldbearer, ladder bearer                    |
-| Archery Range                              | 160  | 12 s | 900  | 4×4              | –              | sniper                                         |
-| Siege Workshop                             | 250  | 18 s | 1400 | 6×6              | Armory         | ram, catapult                                  |
-| Great Workshop                             | 300  | 20 s | 1600 | 6×6              | Siege Workshop | siege tower                                    |
-| Sappers' Lodge                             | 200  | 15 s | 900  | 4×4              | Armory         | sapper                                         |
-| Shrine                                     | 250  | 15 s | 1000 | 4×4              | Archery Range  | the 3 fantasy abilities (loadout still 2 of 3) |
+| Building                                   | Cost | Time | HP   | Footprint        | Requires      | Unlocks                                        |
+| ------------------------------------------ | ---- | ---- | ---- | ---------------- | ------------- | ---------------------------------------------- |
+| **War Camp** (start, free, indestructible) | –    | –    | –    | 6×6 at (240,128) | –             | swordsman, archer                              |
+| Armory                                     | 150  | 12 s | 1000 | 4×4              | –             | shieldbearer                                   |
+| Archery Range                              | 160  | 12 s | 900  | 4×4              | –             | sniper                                         |
+| Siege Workshop                             | 250  | 18 s | 1400 | 6×6              | Armory        | ram, catapult                                  |
+| Sappers' Lodge                             | 200  | 15 s | 900  | 4×4              | Armory        | sapper                                         |
+| Shrine                                     | 250  | 15 s | 1000 | 4×4              | Archery Range | the 3 fantasy abilities (loadout still 2 of 3) |
 
 ### 4.2 Defender
 
@@ -184,13 +183,13 @@ The defender **may** attack the camp, but it should rarely pay off:
 
 The bot must play the new economy at all difficulties.
 
-|                       | Easy                                 | Medium                           | Hard                                                                 |
-| --------------------- | ------------------------------------ | -------------------------------- | -------------------------------------------------------------------- |
-| economy buildings     | builds 2, slowly                     | builds toward ~70 % of limits    | builds toward limits, defends them                                   |
-| tech                  | fixed order, stops at Siege Workshop | fixed order incl. Great Workshop | adapts tech to revealed defense (e.g. Forge seen → more catapults)   |
-| ATT raid response     | none                                 | sends nearby units back          | pulls the hero and units back, rebuilds                              |
-| DEF raids on ATT camp | never                                | never                            | rarely: a hero raid on a forward Lumber Camp when ATT units are away |
-| queue use             | buys only with gold available        | uses the queue                   | uses the queue and keeps gold for planned buildings                  |
+|                       | Easy                                 | Medium                        | Hard                                                                 |
+| --------------------- | ------------------------------------ | ----------------------------- | -------------------------------------------------------------------- |
+| economy buildings     | builds 2, slowly                     | builds toward ~70 % of limits | builds toward limits, defends them                                   |
+| tech                  | fixed order, stops at Siege Workshop | fixed order                   | adapts tech to revealed defense (e.g. Forge seen → more catapults)   |
+| ATT raid response     | none                                 | sends nearby units back       | pulls the hero and units back, rebuilds                              |
+| DEF raids on ATT camp | never                                | never                         | rarely: a hero raid on a forward Lumber Camp when ATT units are away |
+| queue use             | buys only with gold available        | uses the queue                | uses the queue and keeps gold for planned buildings                  |
 
 - **Layouts:** bot build orders are data files (`bot/buildOrders.ts`), like the DEF layouts.
 - **Waves:** bots still use waves internally.

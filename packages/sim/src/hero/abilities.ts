@@ -590,7 +590,7 @@ function dirTo(h: HeroEntity, p: Vec3): Vec3 {
   return { x: dx / l, y: dy / l, z: dz / l };
 }
 
-/** Fire Arrow: 60 + burn 15/s 5 s; ×3 vs wood walls, built gates, siege; cd 12. */
+/** Fire Arrow: 60 + burn 15/s 5 s; ×3 vs wood walls, built gates, siege machines; cd 12. */
 function fireArrow(world: World, h: HeroEntity, aim: Vec3): boolean {
   const f = A.fireArrow;
   const src = heroSource(world, h, f.damage, true);
@@ -600,7 +600,6 @@ function fireArrow(world: World, h: HeroEntity, aim: Vec3): boolean {
     gate: f.bonusMult,
     ram: f.bonusMult,
     catapult: f.bonusMult,
-    siegeTower: f.bonusMult,
   };
   const p = shoot(world, h, 'arrow', A.bow.speed, src, {
     gravity: A.bow.gravity,

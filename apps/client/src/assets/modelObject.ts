@@ -4,7 +4,6 @@
  * state (`state`, `flags`, damage stage) to animation clips, damage-stage nodes and moving
  * parts. Returns null when the model is not loaded so the caller can use the placeholder.
  */
-import type { MeshStandardMaterial } from 'three';
 import {
   AnimationMixer,
   Color,
@@ -13,6 +12,7 @@ import {
   Quaternion,
   Vector3,
   type Bone,
+  type MeshStandardMaterial,
   Mesh,
   Box3,
   Group,
@@ -88,8 +88,9 @@ export function pickClip(
     const cast = kind === 'Hero' ? type === 'mage' : CASTERS.has(type);
     clip = cast ? 'cast' : ranged ? 'attack_ranged' : 'attack_melee';
   } else if (f.state === UnitState.HOLD) clip = type === 'shieldbearer' ? 'block' : 'idle';
-  else if (f.speed > 0.25) clip = f.speed > RUN_SPEED ? 'run' : 'walk';
-  else clip = 'idle';
+  else if (f.speed > 0.25) {
+    clip = f.speed > RUN_SPEED ? 'run' : 'walk';
+  } else clip = 'idle';
   return has(clip) ? clip : 'idle';
 }
 
@@ -517,7 +518,7 @@ export function createModelObject(id: string, ctx: ModelCtx): Object3D | null {
       const kind = prefix === 'hero' ? 'Hero' : 'Unit';
       out.userData.rig = new HumanoidRig(model, src, kind);
       out.userData.model = model;
-    } else if (type === 'ram' || type === 'catapult' || type === 'siegeTower') {
+    } else if (type === 'ram' || type === 'catapult') {
       out.userData.rig = new SiegeRig(model);
     }
     // Pack models have no team-coloured slots: mark the team with a flat ring on the ground.

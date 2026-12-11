@@ -326,20 +326,6 @@ function unitPlaceholder(type: string, team: number): Object3D {
         g.add(mesh(cyl(0.42, 0.42, 0.15, 12), mat(C.darkWood), x, 0.42, z, 0, 0, Math.PI / 2));
       return g;
     }
-    case 'siegeTower': {
-      const g = new Group();
-      g.add(mesh(box(3.6, 9.0, 3.6), mat(C.wood), 0, 4.8, 0));
-      g.add(mesh(box(3.8, 0.4, 3.8), mat(team), 0, 9.4, 0));
-      g.add(mesh(box(3.0, 0.15, 2.2), mat(C.darkWood), 0, 8.4, 2.6, -0.9));
-      for (const [x, z] of [
-        [-1.6, -1.4],
-        [1.6, -1.4],
-        [-1.6, 1.4],
-        [1.6, 1.4],
-      ] as const)
-        g.add(mesh(cyl(0.5, 0.5, 0.2, 12), mat(C.darkWood), x, 0.5, z, 0, 0, Math.PI / 2));
-      return g;
-    }
     default:
       return humanoid(team);
   }
@@ -597,7 +583,6 @@ const BUILDING_LOOK: Record<string, [number, number, number]> = {
   armory: [0x77736c, 0x3b3f46, 0xb9c1c9],
   archeryRange: [0x7d6a4a, 0x5a3f22, 0xe8e4da],
   siegeWorkshop: [0x7a5a38, 0x4b3220, 0x6c727a],
-  greatWorkshop: [0x6e6a64, 0x2f2f3a, 0xd4a53a],
   sappersLodge: [0x5a4a38, 0x3a3026, 0xb85a22],
   shrine: [0xcfc8e0, 0x3b2d6b, 0x8a6fe0],
   guardhouse: [0x8d8a83, 0x5a3a22, 0x4a6fa5],
@@ -671,11 +656,6 @@ const BUILDING_FEATURE: Record<string, (g: Group, w: number, d: number, h: numbe
   siegeWorkshop: (g, w, d, h) => {
     g.add(mesh(box(0.3, 4, 0.3), mat(0x6c727a), w * 0.3, h + 2.4, 0));
     g.add(mesh(box(3.6, 0.3, 0.3), mat(0x6c727a), w * 0.3 - 1.4, h + 4.3, 0, 0, 0, 0.35));
-  },
-  greatWorkshop: (g, w, d, h) => {
-    for (const x of [-1, 1])
-      g.add(mesh(cyl(0.7, 0.9, 3.2, 8), mat(0x3a3a46), x * w * 0.3, h + 2, x * d * 0.3));
-    g.add(mesh(box(1.2, 4.4, 1.2), mat(0xd4a53a), 0, h + 2.6, 0));
   },
   sappersLodge: (g, w, d, h) => {
     g.add(mesh(box(w * 0.5, 1.2, 1.2), mat(0x3a3026), 0, 0.6, d * 0.6));

@@ -1,4 +1,4 @@
-/** Attacker special mechanics: waves, siege towers, tunnel (TECH_PLAN §5.6, §5.7). */
+/** Attacker special mechanics: waves, tunnel (TECH_PLAN §5.6, §5.7). */
 export const WAVES = {
   templateSlots: 6,
   /** Banner shows while the leader is within this many seconds of DEF-visible cells. */
@@ -7,21 +7,8 @@ export const WAVES = {
   bannerSampleStep: 0.25,
   /** Spread of units spawned in the deploy zone around the staging point (m). */
   stagingSpread: 6,
-  /** Waves use ramps within this distance of a unit at its route end (m). */
+  /** Waves look for stairs within this distance of a unit at its route end (m). */
   climbSearchRadius: 40,
-} as const;
-
-export const SIEGE_TOWER = {
-  /** Ramp throughput (units per second). */
-  rampThroughput: 2,
-  /** Damage to units on a ramp when it is destroyed. */
-  fallDamage: 30,
-  /** Ramp entry point behind the tower, from the tower centre (m). */
-  rampEntryOffset: 3.2,
-  /** Docked when within this distance of the dock point (m). */
-  dockTolerance: 0.8,
-  /** Gap between the tower body and the moat edge when docked (m). */
-  dockGap: 0.2,
 } as const;
 
 export const TUNNEL = {

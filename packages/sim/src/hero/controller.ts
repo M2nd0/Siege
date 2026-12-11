@@ -3,8 +3,8 @@ import { HERO, HeroButton, type HeroInput, type Layer, type Side } from '@siege/
 /**
  * Kinematic hero controller (TECH_PLAN §7.1), shared by the server and client prediction.
  * A vertical capsule (radius 0.4 m, height 1.8 m) on the heightfield and the wall-walk, colliding
- * with axis-aligned boxes built from blocking structure footprints and heights. Stairs,
- * and siege-tower ramps are nav links traversed by walking into them. Pure: everything it reads
+ * with axis-aligned boxes built from blocking structure footprints and heights. Stairs
+ * are nav links traversed by walking into them. Pure: everything it reads
  * comes through `HeroEnv`, and its timers run on the body's own input time, so replaying the same
  * inputs from the same body state gives the same result.
  */
@@ -33,10 +33,10 @@ export interface CollisionCircle {
   y1: number;
 }
 
-/** A layer change the hero can walk into (stairs) or climb (ramp). */
+/** A layer change the hero can walk into (stairs). */
 export interface HeroLink {
   id: number;
-  kind: 'stairs' | 'ramp';
+  kind: 'stairs';
   attOnly: boolean;
   /** Start and end points (cell centres at their surface height). */
   from: { x: number; y: number; z: number };
@@ -352,7 +352,7 @@ export function stepHeroBody(
   body.yaw = inp.yaw;
   body.pitch = inp.pitch;
 
-  // Link traversal: stairs and ramps at walk speed.
+  // Link traversal: stairs at walk speed.
   const c = body.climb;
   if (c) {
     const speed = p.speed * p.speedMult;

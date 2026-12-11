@@ -89,7 +89,6 @@ export const STRUCTURE_BOUNTY_CLASS: Record<StructureType, StructureBountyClass>
   armory: 'none',
   archeryRange: 'none',
   siegeWorkshop: 'none',
-  greatWorkshop: 'none',
   sappersLodge: 'none',
   shrine: 'none',
   guardhouse: 'none',

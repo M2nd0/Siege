@@ -6,7 +6,6 @@ export const ATT_UNIT_TYPES = [
   'archer',
   'ram',
   'catapult',
-  'siegeTower',
   'sapper',
   'sniper',
   'troll',
@@ -47,6 +46,9 @@ export const MAP_STRUCTURE_TYPES = [
 ] as const;
 export type MapStructureType = (typeof MAP_STRUCTURE_TYPES)[number];
 
+/** Attacker-owned structures. */
+export type AttStructureType = never;
+
 /** Barricade in the gap of a destroyed main / inner gate (v1.1 §6). */
 export type BarricadeType = 'barricade';
 
@@ -60,7 +62,6 @@ export const PRODUCTION_BUILDING_TYPES = [
   'armory',
   'archeryRange',
   'siegeWorkshop',
-  'greatWorkshop',
   'sappersLodge',
   'shrine',
   'guardhouse',
@@ -87,15 +88,16 @@ export const isBuildingType = (t: string): t is BuildingType => BUILDING_SET.has
 /** Everything a `place` command can name. */
 export type PlaceableType = BuiltStructureType | BuildingType;
 
-export type StructureType = BuiltStructureType | MapStructureType | BarricadeType | BuildingType;
+export type StructureType =
+  BuiltStructureType | MapStructureType | AttStructureType | BarricadeType | BuildingType;
 
 export type ProjectileType = 'arrow' | 'bolt' | 'stone' | 'magic';
 
 /** Size classes used for collision radii (TECH_PLAN §5.3). */
-export type SizeClass = 'infantry' | 'troll' | 'ram' | 'catapult' | 'siegeTower' | 'hero';
+export type SizeClass = 'infantry' | 'troll' | 'ram' | 'catapult' | 'hero';
 
 /** Siege machines (pop 3, knockback immune, ballista ×2). */
-export const SIEGE_UNIT_TYPES = ['ram', 'catapult', 'siegeTower'] as const;
+export const SIEGE_UNIT_TYPES = ['ram', 'catapult'] as const;
 
 /** Target preference entries for priority lists (TECH_PLAN §5.4, §6). */
 export type TargetCategory = 'hero' | 'infantry' | 'siege' | 'troll';

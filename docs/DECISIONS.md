@@ -682,3 +682,8 @@ Presentation only, no gameplay or balance change.
 - **Rule (user request):** any unit on the ground layer standing on a moat cell dies at once (`units/drowning.ts`, death cause `drown`, runs right after `updateMovement`). The bridge deck is not moat, so it is safe. Units on a link (stairs/ladder/ramp) or underground are not affected. Heroes drown too (user confirmed; dodge i-frames do not save them, they respawn as after any death).
 - **Pathing:** moat path cost raised 2.5 → 40 (`NAV.costMult.moat`) so flow fields and A* use the bridge instead of walking into the water. Speed multiplier 0.4 stays (irrelevant now).
 - **Tests:** `createWorld({ drowning })` defaults on; the test helper `newWorld` turns it off so legacy tests that wade through the moat still run. `drowning.test.ts` covers the rule; two wall-breaking tests set the moat cost back to 2.5 locally.
+
+## 2026-12-11 Siege tower and Great Workshop removed too
+
+- The first change that day kept the siege tower; the owner's task named it as well, so it is gone now: unit `siegeTower`, `SIEGE_TOWER` balance, ramp links (the nav grid keeps stairs only, plus the generic ATT-only link support for future units), `waves/climb.ts`, the dock wave stages, `tower_docked`, the Great Workshop building (it only unlocked the tower), models, icons, bot build steps and docs. Ballista, Fire Arrow and size tables no longer list it.
+- The west wall (R2) is now only breached with rams, catapults or infantry (a weaker wall, gameplay intent unchanged). New attacker units will be added later.

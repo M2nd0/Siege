@@ -116,13 +116,12 @@ const BUY_ORDER: readonly AttUnitType[] = [
   'sapper',
   'ram',
   'catapult',
-  'siegeTower',
   'shieldbearer',
   'archer',
   'sniper',
   'swordsman',
 ];
-const isKey = (t: AttUnitType): boolean => BUY_ORDER.indexOf(t) <= BUY_ORDER.indexOf('siegeTower');
+const isKey = (t: AttUnitType): boolean => BUY_ORDER.indexOf(t) <= BUY_ORDER.indexOf('catapult');
 
 /**
  * Starting forces for ≈ `prepSpendFraction` of the budget (TECH_PLAN §12.2): the preset's
@@ -441,15 +440,14 @@ export class AttBrain implements Brain {
   /**
    * Launches `units` on `route` (UNIT_CONTROL v1.2 O7). Ground groups get Fight orders along
    * the route (the first replaces the queue, the rest are queued); the bot has no movement
-   * code of its own. Only groups that need a wave mechanic (ladders, siege towers, the tunnel
+   * code of its own. Only groups that need a wave mechanic (the tunnel
    * with its sapper) still go as `sendWave`.
    */
   private send(ctx: BotContext, units: readonly ViewEntity[], route: RouteId): Command {
     this.lastWaveTick = ctx.tick;
     const group = units.slice(0, GLOBAL.maxWaveSize);
     const ids = group.map((u) => u.id as EntityId);
-    const needsWave =
-      route === 'R3' || group.some((u) => u.type === 'siegeTower' || u.type === 'sapper');
+    const needsWave = route === 'R3' || group.some((u) => u.type === 'sapper');
     if (needsWave) return { t: 'sendWave', unitIds: ids, route, target: 'core' };
     this.wavesSent++;
     const legs = this.routeLegs(ctx, group, route);

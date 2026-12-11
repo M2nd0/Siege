@@ -3,11 +3,9 @@ import { HERO, HERO_CLASS_STATS, HeroButton, type HeroInput } from '@siege/share
 import { stepHeroBody, newHeroBody, type HeroEnv, cloneHeroBody } from '../hero/controller';
 import { worldHeroEnv } from '../hero/env';
 import { processHeroInput } from '../hero/update';
-import { spawnUnit } from '../units/spawn';
-import { dockTower } from '../waves/climb';
 import type { HeroEntity } from '../world/entities';
 import type { World } from '../world/world';
-import { heroStub, mapStructure, newWorld, placeHero } from './helpers';
+import { heroStub, newWorld, placeHero } from './helpers';
 
 const input = (yaw: number, over: Partial<HeroInput> = {}): HeroInput => ({
   seq: 0,
@@ -120,35 +118,6 @@ describe('hero controller (TECH_PLAN §7.1)', () => {
     const z2 = h.pos.z;
     drive(w, h, input(0), 60);
     expect(h.pos.z - z2).toBeCloseTo(ks.speed * 0.4, 1);
-  });
-
-  it('ATT hero climbs a siege-tower ramp; DEF hero cannot use it', () => {
-    const w = newWorld();
-    const seg = mapStructure(w, 'outer_west_5');
-    const tower = spawnUnit(w, 'siegeTower', 'ATT', 40, 40);
-    expect(dockTower(w, tower, seg)).toBe(true);
-    const up = w.nav.links.find((l) => l && l.ownerId === tower.id && l.from < w.nav.n)!;
-    const fx = w.nav.centerX(up.from);
-    const fz = w.nav.centerZ(up.from);
-    const tx = w.nav.centerX(up.to);
-    const tz = w.nav.centerZ(up.to);
-    const yaw = yawTo(fx, fz, tx, tz);
-    const start = { x: fx - Math.sin(yaw) * 1.5, z: fz - Math.cos(yaw) * 1.5 };
-
-    const def = heroStub(w, 'thief', 'DEF', start.x, start.z);
-    drive(w, def, input(yaw), 60 * 6);
-    expect(def.layer).toBe(0);
-    expect(def.pos.y).toBeLessThan(1);
-
-    const att = heroStub(w, 'thief', 'ATT', start.x, start.z);
-    let climbed = false;
-    for (let i = 0; i < 60 * 8 && att.layer === 0; i++) {
-      drive(w, att, input(yaw), 1);
-      climbed ||= att.body.climb !== null;
-    }
-    expect(climbed).toBe(true);
-    expect(att.layer).toBe(1);
-    expect(att.pos.y).toBeCloseTo(w.nav.wallWalkHeight, 5);
   });
 
   it('is deterministic: replaying inputs from a cloned body gives the same state', () => {

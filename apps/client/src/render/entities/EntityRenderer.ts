@@ -304,7 +304,6 @@ export class EntityRenderer implements FxEntities {
     } else if (e.kind === 'Unit') {
       if (e.type === 'troll') top = 4.2;
       else if (e.type === 'ram' || e.type === 'catapult') top = 3.6;
-      else if (e.type === 'siegeTower') top = 10.6;
       if (top > 3) barWidth = 2.4;
     }
     const obj = AssetRegistry.create(id, ctx);

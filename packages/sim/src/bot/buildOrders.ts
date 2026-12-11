@@ -45,7 +45,6 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('lumberCamp', 170),
       s('sappersLodge', 200),
       s('lumberCamp', 230),
-      s('greatWorkshop', 270),
       s('championTent', 300),
     ],
     flank: [
@@ -60,7 +59,6 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('lumberCamp', 170),
       s('sappersLodge', 200),
       s('lumberCamp', 230),
-      s('greatWorkshop', 270),
       s('championTent', 300),
     ],
   },
@@ -79,7 +77,6 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('lumberCamp', 160),
       s('supplyCamp', 180),
       s('shrine', 220),
-      s('greatWorkshop', 260),
       s('championTent', 140),
     ],
     flank: [
@@ -95,7 +92,6 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('lumberCamp', 160),
       s('supplyCamp', 180),
       s('shrine', 220),
-      s('greatWorkshop', 260),
       s('championTent', 140),
     ],
     tunnel: [
@@ -110,7 +106,6 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
       s('supplyCamp', 140),
       s('shrine', 180),
       s('supplyCamp', 200),
-      s('greatWorkshop', 240),
       s('championTent', 150),
     ],
   },

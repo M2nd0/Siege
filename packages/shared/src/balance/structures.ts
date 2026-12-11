@@ -290,7 +290,6 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   armory: buildingStats('armory'),
   archeryRange: buildingStats('archeryRange'),
   siegeWorkshop: buildingStats('siegeWorkshop'),
-  greatWorkshop: buildingStats('greatWorkshop'),
   sappersLodge: buildingStats('sappersLodge'),
   shrine: buildingStats('shrine'),
   guardhouse: buildingStats('guardhouse'),

@@ -8,7 +8,7 @@ import { BLACKFOREST, ViewFlag, type PlayerView, type ViewEntity } from '@siege/
 export const MAP = BLACKFOREST;
 
 const GUARD_TYPES: ReadonlySet<string> = new Set(['footman', 'crossbowman', 'priest']);
-const SIEGE_TYPES: ReadonlySet<string> = new Set(['ram', 'catapult', 'siegeTower']);
+const SIEGE_TYPES: ReadonlySet<string> = new Set(['ram', 'catapult']);
 const TOWER_TYPES: ReadonlySet<string> = new Set([
   'arrowTower',
   'ballista',

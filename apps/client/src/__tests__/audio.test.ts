@@ -156,7 +156,6 @@ const EVENTS = [
   },
   { ev: { t: 'structure_stage', id: 4, stage: 1 }, cue: 'wall_crumble' },
   { ev: { t: 'breach', id: 4 }, cue: 'gate_breach' },
-  { ev: { t: 'tower_docked', id: 9, segmentId: 4 }, cue: 'tower_dock' },
   { ev: { t: 'tunnel_open' }, cue: 'tunnel_rumble' },
   { ev: { t: 'trap_triggered', id: 5 }, cue: 'trap_spikes' },
   { ev: { t: 'ability', ability: 'fireRain', x: 1, z: 1, targetId: 0 }, cue: 'spell_fire' },

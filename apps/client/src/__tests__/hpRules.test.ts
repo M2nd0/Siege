@@ -17,7 +17,6 @@ describe('HP bar rules (TECH_PLAN §11.3)', () => {
       e('Hero', 'knight'),
       e('Unit', 'ram'),
       e('Unit', 'catapult'),
-      e('Unit', 'siegeTower'),
       e('Structure', 'map_gate'),
       e('Structure', 'arrowTower'),
       e('Structure', 'core'),

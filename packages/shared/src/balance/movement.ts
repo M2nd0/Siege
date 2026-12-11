@@ -24,7 +24,6 @@ export const MOVEMENT = {
     troll: { accel: 14, decel: 24, turnRate: 6, mass: 7, pushPriority: 3 },
     ram: { accel: 8, decel: 14, turnRate: 3, mass: 13, pushPriority: 4 },
     catapult: { accel: 8, decel: 14, turnRate: 3, mass: 16, pushPriority: 4 },
-    siegeTower: { accel: 5, decel: 10, turnRate: 2, mass: 31, pushPriority: 5 },
     hero: { accel: 30, decel: 45, turnRate: 12, mass: 2, pushPriority: 2 },
   } satisfies Record<SizeClass, MovePhysics>,
 
@@ -161,7 +160,6 @@ export const UNIT_ROLE: Record<UnitType, UnitRole> = {
   crossbowman: 'ranged',
   ram: 'siege',
   catapult: 'siege',
-  siegeTower: 'siege',
   priest: 'support',
 };
 

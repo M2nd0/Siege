@@ -134,10 +134,6 @@ export function cuesForEvent(ev: SimEvent, ctx: EventCtx): CueRequest[] {
     }
     case 'wave_sent':
       return ctx.side === 'ATT' ? [{ cue: 'bark_charge' }] : [];
-    case 'tower_docked': {
-      const p = ctx.posOf(ev.id);
-      return [{ cue: 'tower_dock', x: p?.x, z: p?.z }];
-    }
     case 'tunnel_open':
       return [{ cue: 'tunnel_rumble' }];
     case 'trap_triggered': {

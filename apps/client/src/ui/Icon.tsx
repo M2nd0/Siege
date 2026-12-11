@@ -21,7 +21,6 @@ const G = {
   ram: '<path d="M2 9H16V14H2Z"/><path d="M16 7L22 11.5L16 16Z"/><circle cx="5.5" cy="18" r="2.5"/><circle cx="13" cy="18" r="2.5"/>',
   catapult:
     '<path d="M5 18L13 5L15.5 6.5L8 18Z"/><circle cx="17" cy="5" r="3"/><path d="M3 18H21V21H3Z"/>',
-  sietower: '<path d="M6 3H18V21H6Z"/><path d="M6 9H18"/><path d="M6 15H18"/><path d="M11 15V21"/>',
   tunnel: '<path d="M3 20V14A9 7 0 0121 14V20Z"/><path d="M8 20V15A4 3.2 0 0116 15V20Z"/>',
   flag: '<path d="M5 2H7V22H5Z"/><path d="M7 3H20L16.5 8L20 13H7Z"/>',
   glass: '<path d="M6 2H18V6L13 12L18 18V22H6V18L11 12L6 6Z"/>',
@@ -56,7 +55,6 @@ const BY_TYPE: Record<string, IconName> = {
   archer: 'bow',
   ram: 'ram',
   catapult: 'catapult',
-  siegeTower: 'sietower',
   sapper: 'tunnel',
   footman: 'guard',
   crossbowman: 'bow',
@@ -69,7 +67,6 @@ const BY_TYPE: Record<string, IconName> = {
   armory: 'guard',
   archeryRange: 'bow',
   siegeWorkshop: 'ram',
-  greatWorkshop: 'sietower',
   sappersLodge: 'tunnel',
   shrine: 'crystal',
   guardhouse: 'tower',

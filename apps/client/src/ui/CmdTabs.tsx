@@ -23,7 +23,6 @@ export const ATT_UNIT_TAB: Record<Exclude<AttUnitType, 'troll'>, AttTab> = {
   sniper: 'Archery',
   ram: 'Siege',
   catapult: 'Siege',
-  siegeTower: 'Siege',
   sapper: 'Sappers',
 };
 

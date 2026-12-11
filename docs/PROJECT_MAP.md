@@ -113,7 +113,7 @@ Entry: `index.ts`. One tick = `world/step.ts: stepWorld()` which calls, in order
 | Structure HP/cost/damage                              | `balance/structures.ts` (`STRUCTURE_STATS`)                                                                                                                                                                                        |
 | Walls/gates breaking, rubble, repair                  | `sim/structures/structures.ts`, `repair.ts`, `units/breach.ts`                                                                                                                                                                     |
 | Water/moat, forest speed                              | `balance/movement.ts`, `sim/units/movement.ts`, map in `blackforest.ts`, terrain in `render/world/terrain.ts`                                                                                                                      |
-| Siege tower, tunnel (ATT specials)                    | `balance/siege.ts`, `sim/waves/climb.ts`, `sim/tunnel/`                                                                                                                                                                            |
+| Tunnel (ATT special)                                  | `balance/siege.ts`, `sim/tunnel/`                                                                                                                                                                                                  |
 | Hero classes and abilities                            | `balance/heroes.ts`, `sim/hero/` (see TECH_PLAN §7)                                                                                                                                                                                |
 | Bot behaviour and difficulty                          | `sim/bot/`, `balance/bot.ts`                                                                                                                                                                                                       |
 | Fog of war                                            | `sim/fog/`, `balance/fog.ts`, client `render/fogOfWar.ts`                                                                                                                                                                          |
@@ -137,7 +137,7 @@ Entry: `index.ts`. One tick = `world/step.ts: stepWorld()` which calls, in order
 
 - Phases P0–P16 and later change packs (v1.1 economy/tech, v1.2 unit control) are built; `docs/PROGRESS.md` ends with dated "Fix/Change/Feature" notes — read the last ~60 lines for recent work.
 - Known weak spots are listed as "Known issue" lines in PROGRESS.md (e.g. bots do not build watch towers; some unit-stuck edge cases).
-- **In flux when this map was written** (other work in progress; check DECISIONS/PROGRESS for the latest): removal of the siege tower (`siegeTower`, `SIEGE_TOWER`, `waves/climb.ts` still exist; ladders and the ATT build belt `Zone.ATT_BELT` are done, DECISIONS 2026-12-11), water killing units, new units later.
+- **In flux when this map was written** (other work in progress; check DECISIONS/PROGRESS for the latest): (ladders, the siege tower and the Great Workshop are removed and the ATT build belt `Zone.ATT_BELT` is done, DECISIONS 2026-12-11), water killing units, new units later.
 
 ## 8. Keeping this map true
 

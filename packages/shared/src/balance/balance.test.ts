@@ -57,7 +57,7 @@ describe('balance config (TECH_PLAN §6)', () => {
     expect(PLACEMENT_ZONES.burningOil).toBe(Zone.WALL);
     expect(PLACEMENT_ZONES.reinforcementGate & Zone.CORE).toBe(0);
     expect(VS_TYPE_MULT.ram?.map_wall).toBe(0.4);
-    expect(VS_TYPE_MULT.ballista?.siegeTower).toBe(2);
+    expect(VS_TYPE_MULT.ballista?.catapult).toBe(2);
     expect(STRUCTURE_STATS.trapdoor.trap?.charges).toBe(3);
     expect(ABILITIES.fireRain).toMatchObject({ cost: 350, cooldown: 60, radius: 8 });
   });
@@ -72,7 +72,6 @@ describe('balance config (TECH_PLAN §6)', () => {
     expect(row('treasury')).toEqual([540, 0, 1200, 4, 4, 3]);
     expect(row('market')).toEqual([420, 0, 700, 4, 6, 2]);
     expect(row('siegeWorkshop')).toEqual([250, 0, 1400, 6, 0, 0]);
-    expect(row('greatWorkshop')).toEqual([300, 0, 1600, 6, 0, 0]);
     expect(BUILDINGS.shrine.requires).toBe('archeryRange');
     expect(BUILDINGS.mageTower.requires).toBe('forge');
     expect(BUILDINGS.warCamp).toMatchObject({ start: true, destructible: false });

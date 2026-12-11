@@ -27,7 +27,7 @@ const OVERRIDES: Record<string, string> = {
   nearest_structure: 'Nearest structure',
 };
 
-/** `siegeTower` → "Siege Tower". */
+/** `archeryRange` → "Archery Range". */
 export function nameOf(id: string): string {
   return OVERRIDES[id] ?? id.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
 }
@@ -99,7 +99,6 @@ const UNIT_INFO: Record<UnitType, string> = {
   archer: 'Ranged infantry.',
   ram: 'Siege machine that smashes gates and walls.',
   catapult: 'Siege machine that lobs stones at structures from afar.',
-  siegeTower: 'Moves a squad over the wall.',
   sapper: 'Digs a tunnel under the wall.',
   sniper: 'Long-range marksman.',
   troll: 'Boss unit.',

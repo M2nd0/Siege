@@ -112,7 +112,7 @@ describe('K4 selection rings and health bars', () => {
     const size = () => ({ w: 2, d: 2 });
     expect(ringRadius(ent('swordsman'), size)).toBeCloseTo(NAV.radius.infantry + CLIENT.ringMargin);
     expect(ringRadius(ent('troll'), size)).toBeCloseTo(NAV.radius.troll + CLIENT.ringMargin);
-    expect(ringRadius(ent('siegeTower'), size)).toBeGreaterThan(ringRadius(ent('ram'), size));
+    expect(ringRadius(ent('catapult'), size)).toBeGreaterThan(ringRadius(ent('ram'), size));
     expect(ringRadius(ent('knight', 'Hero'), size)).toBeCloseTo(
       NAV.radius.hero + CLIENT.ringMargin,
     );

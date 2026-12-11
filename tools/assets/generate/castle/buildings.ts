@@ -26,7 +26,6 @@ export const BUILDING_SPECS: Record<string, Spec> = {
   armory: [4, 3.5, 0x77736c, 0x3b3f46, 0xb9c1c9, 'chimney'],
   archeryRange: [4, 3, 0x7d6a4a, 0x5a3f22, 0xe8e4da, 'targets'],
   siegeWorkshop: [6, 4.5, 0x7a5a38, 0x4b3220, 0x6c727a, 'chimney'],
-  greatWorkshop: [6, 6, 0x6e6a64, 0x2f2f3a, 0xd4a53a, 'tower'],
   sappersLodge: [4, 3, 0x5a4a38, 0x3a3026, 0xb85a22, 'chimney'],
   shrine: [4, 4.5, 0xcfc8e0, 0x3b2d6b, 0x8a6fe0, 'orb'],
   guardhouse: [4, 4, 0x8d8a83, 0x5a3a22, 0x4a6fa5, 'tower'],

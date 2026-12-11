@@ -53,23 +53,23 @@ describe('nav: FF_ATT_CORE', () => {
     expect(w.ffAttCore.seed[path[path.length - 1]!]).toBe(1);
   });
 
-  it('a ramp link on the west wall changes the field on the west side', () => {
+  it('an ATT-only link on the west wall changes the field on the west side', () => {
     const w = newWorld();
     const nav = w.nav;
     const before = Float64Array.from(w.ffAttCore.dist);
-    // Ramp from the outer moat edge (x=65) up to the weak west wall-walk (x=72).
+    // ATT-only link from the outer moat edge (x=65) up to the weak west wall-walk (x=72).
     const foot = nav.node(0, 65, 128);
     const top = nav.node(1, 72, 128);
-    const up = nav.addLink(foot, top, 'ramp', { attOnly: true, capacityPerSec: 1 });
-    const down = nav.addLink(top, foot, 'ramp', { attOnly: true, capacityPerSec: 1 });
+    const up = nav.addLink(foot, top, 'stairs', { attOnly: true, capacityPerSec: 1 });
+    const down = nav.addLink(top, foot, 'stairs', { attOnly: true, capacityPerSec: 1 });
     recomputeFlowFields(w);
     let changedWest = 0;
     for (let i = 0; i < before.length; i++) {
       if ((i % nav.n) % nav.size < 80 && w.ffAttCore.dist[i] !== before[i]) changedWest++;
     }
     expect(changedWest).toBeGreaterThan(0);
-    // With the outer walls made very sturdy, the ramp becomes the cheapest way in: the foot
-    // points up the ramp and the path continues on the wall-walk and down a stair.
+    // With the outer walls made very sturdy, the link becomes the cheapest way in: the foot
+    // points up the link and the path continues on the wall-walk and down a stair.
     for (const e of w.entities.values()) {
       if (
         e.kind === 'Structure' &&
