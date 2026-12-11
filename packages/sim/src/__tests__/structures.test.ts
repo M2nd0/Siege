@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { NAV, STRUCTURE_STATS } from '@siege/shared';
 import { secondsToTicks } from '../time';
 import { stepWorld } from '../world/step';
@@ -47,6 +47,13 @@ describe('structures', () => {
   });
 
   it('ATT units break the structure that blocks their flow-field path', () => {
+    // These tests are about wall breaking, not water: make the moat cheap to path through (drowning is off in tests).
+    const costs = NAV.costMult as { moat: number };
+    const moatCost = costs.moat;
+    costs.moat = 2.5;
+    onTestFinished(() => {
+      costs.moat = moatCost;
+    });
     const w = newWorld();
     const seg = mapStructure(w, 'outer_west_10'); // weak segment z 128..132
     expect(seg.type).toBe('map_wall_weak');

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { NAV } from '@siege/shared';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { STRUCTURE_STATS } from '@siege/shared';
 import { applyDamage } from '../combat/damage';
 import { spawnUnit } from '../units/spawn';
@@ -67,6 +68,13 @@ describe('breach cost factor and ram gate targeting', () => {
   });
 
   it('with no gate reachable on its route (R2, west wall) the ram breaks walls instead', () => {
+    // These tests are about wall breaking, not water: make the moat cheap to path through (drowning is off in tests).
+    const costs = NAV.costMult as { moat: number };
+    const moatCost = costs.moat;
+    costs.moat = 2.5;
+    onTestFinished(() => {
+      costs.moat = moatCost;
+    });
     const w = newWorld();
     const ram = spawnUnit(w, 'ram', 'ATT', 56.5, 126.5);
     expect(pickRamGate(w, ram)).toBeNull(); // main gate is around the castle, inner gate walled in

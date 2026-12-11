@@ -140,6 +140,11 @@ export class NavGrid {
     return 1;
   }
 
+  /** True when the node is moat water. */
+  isMoat(node: number): boolean {
+    return node < this.n && (this.terrain[node]! & TerrainFlag.MOAT) !== 0;
+  }
+
   /** Terrain speed multiplier at a node. */
   speedMult(node: number): number {
     if (node >= this.n) return 1;

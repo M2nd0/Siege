@@ -40,6 +40,8 @@ export interface WorldConfig {
   templates?: WavesState['templates'];
   /** v1.1 tech tree (§4): start buildings + tech locks; default on. Legacy unit tests turn it off. */
   techLocks?: boolean;
+  /** Units that stand in the moat die (default on). Legacy movement tests turn it off. */
+  drowning?: boolean;
 }
 
 /** Authoritative world state (TECH_PLAN §5.1). */
@@ -84,6 +86,8 @@ export interface World {
   abilities: AbilitiesState;
   /** v1.1 §4: units, structures and abilities need their unlocking building. */
   techLocks: boolean;
+  /** Units that stand in the moat die. */
+  drowning: boolean;
   /** Tick from which the next "camp under attack" alarm may fire (v1.1 §5.3). */
   campAlarmTick: number;
   /** Bumped when structures appear, die or finish construction (tech state cache key). */
@@ -131,6 +135,7 @@ export function createWorld(cfg: WorldConfig): World {
     tunnel: newTunnel(map),
     abilities: newAbilities(),
     techLocks: cfg.techLocks ?? true,
+    drowning: cfg.drowning ?? true,
     campAlarmTick: 0,
     techVersion: 0,
     techCache: null,

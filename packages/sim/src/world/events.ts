@@ -33,7 +33,7 @@ export type HeroAbilityId =
   | 'dodge';
 
 export type DeathCause =
-  'melee' | 'projectile' | 'aoe' | 'burn' | 'fall' | 'trap' | 'ability' | 'other';
+  'melee' | 'projectile' | 'aoe' | 'burn' | 'fall' | 'drown' | 'trap' | 'ability' | 'other';
 
 /** Simulation events drained by server/client each tick (TECH_PLAN §5.1, §8.3). */
 export type SimEvent =

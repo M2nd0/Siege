@@ -15,6 +15,7 @@ import { updateTraps } from '../structures/traps';
 import { updateHeroes } from '../hero/update';
 import { updateTunnel } from '../tunnel/tunnel';
 import { updateMovement } from '../units/movement';
+import { updateDrowning } from '../units/drowning';
 import { updateOrders } from '../units/orderQueue';
 import { updateUnitSpecials } from '../units/specials';
 import { updateWaves } from '../waves/waves';
@@ -46,6 +47,7 @@ export function stepWorld(world: World): void {
   updateCampWatch(world);
   updateAttacks(world);
   updateMovement(world);
+  updateDrowning(world);
   updateHeroes(world);
   updateTunnel(world);
   world.units = collectUnits(world);
