@@ -21,7 +21,7 @@ const GUARD_PHASES = ['PREP', 'BATTLE', 'OVERTIME'];
 export function liveGuards(world: World): number {
   let n = 0;
   for (const e of world.entities.values())
-    if (e.kind === 'Unit' && e.alive && e.side === 'DEF') n++;
+    if (e.kind === 'Unit' && e.alive && e.side === 'DEF' && e.anchorId === 0) n++;
   return n;
 }
 

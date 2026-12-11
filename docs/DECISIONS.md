@@ -702,3 +702,18 @@ Presentation only, no gameplay or balance change.
 
 - User request: pontooner costs **1000 g**; the bridge **lasts until DEF destroys it** (the 75 s sinking and `PONTOON.seconds` are gone); only light units may cross: when a **siege machine or the troll** (any unit whose size class is not `infantry`) stands on the bridge, the bridge sinks at once and everyone on it drowns (that unit too). Heroes and infantry-sized units are fine.
 - The nav grid does not know about unit weight: heavy units still path over the bridge (waves may send a ram onto it and lose it). Supersedes the cost, duration and "everyone can cross" lines of the entry above.
+
+## 2026-12-11 Wall archer: one immortal archer per wall segment
+
+- User request: the defender can put an archer on **every wall segment** for **300 g**. The archer cannot be killed; it dies only when its wall segment falls.
+- **Reading chosen:** "wall segment" = any wall piece in `WALL_ARCHER_WALLS` (`balance/units.ts`): the castle's outer walls (`map_wall`, `map_wall_weak`), inner walls (`map_inner_wall`) and the defender's built walls (`woodWall`, `stoneWall`). Gates and the core do not qualify. At most **one archer per segment**.
+- **Unit `wallArcher`** (defender; `DEF_WALL_UNIT_TYPES`, not a guard): 300 g, 1 HP but `immortal: true` (`UNIT_STATS`). It is a ranged unit (arrow, 25 m, 12 dmg / 2 s, wall-walk +5 m) and stands still (`holdPosition`, `fireAtWill`).
+  - Immortal: `applyDamage` returns 0 for it, and attackers never pick it as a target (`isValidTarget`). Splash and projectiles do nothing to it.
+  - It does not count toward the guard limit (`liveGuards` skips units with `anchorId`).
+- **Placement:** on the wall-walk (layer 1) when the segment has one (map walls), otherwise on the ground beside it (`openSpotNear`, DEF side).
+- **Dies with the wall:** `releaseWallArchers` runs in `destroyStructure` (breach or destruction, cause as the wall's) and in `sellStructure` (cause `other`). A wall with an archer cannot be moved (`has_archer`). Rebuilding a map wall gives a new segment, so a new archer can be bought for it (300 g again).
+- **Command** `buyWallArcher{wallId}` (DEF, PREP/BATTLE/OVERTIME, paid at once, not queued). Rejections: `not_found`, `type`, `has_archer`, `gold`. Protocol: new command type and unit type `wallArcher` (appended to `UNIT_TYPES`, so existing unit indices stay the same).
+- **UI:** the wall's selection panel has a "Wall archer · 300 g" button (`sel-wall-archer`). The view does not carry the archer, so the button always shows and a second purchase is refused with "This wall already has an archer".
+- **Bots** do not buy wall archers (no change to their plans).
+- **Model:** generator `unit.wallArcher` (kettle helm, longbow, quiver) plus a placeholder (bow and team crest) in `AssetRegistry`.
+- Tests: `wallArcher.test.ts`; `commands.test.ts` has the `buyWallArcher` case; balance snapshot updated for `immortal` and `wallArcher`.

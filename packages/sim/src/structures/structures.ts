@@ -7,9 +7,9 @@ import {
   type Side,
   type StructureType,
 } from '@siege/shared';
-import { onStructureDestroyed } from '../combat/hooks';
+import { onStructureDestroyed, onUnitKilled } from '../combat/hooks';
 import { TerrainFlag } from '../nav/grid';
-import type { StructureEntity } from '../world/entities';
+import type { StructureEntity, UnitEntity } from '../world/entities';
 import type { DeathCause } from '../world/events';
 import type { World } from '../world/world';
 
@@ -123,6 +123,40 @@ export function closestOnRect(x: number, z: number, r: Rect): { x: number; z: nu
 export const isStructureTargetable = (s: StructureEntity): boolean =>
   s.alive && !s.rubble && s.destructible;
 
+/** A live wall archer bound to this structure (2026-12-11). */
+export function hasWallArcher(world: World, s: StructureEntity): boolean {
+  for (const e of world.entities.values()) {
+    if (e.kind === 'Unit' && e.alive && e.anchorId === s.id) return true;
+  }
+  return false;
+}
+
+/** Kills the wall archers bound to a wall that fell or was sold (2026-12-11). */
+export function releaseWallArchers(
+  world: World,
+  s: StructureEntity,
+  killerSide: Side | null,
+  cause: DeathCause,
+): void {
+  const bound: UnitEntity[] = [];
+  for (const e of world.entities.values()) {
+    if (e.kind === 'Unit' && e.alive && e.anchorId === s.id) bound.push(e);
+  }
+  for (const u of bound) {
+    u.alive = false;
+    u.hp = 0;
+    u.anchorId = 0;
+    world.events.push({
+      t: 'death',
+      id: u.id,
+      cause,
+      killerSide,
+      impulse: { x: 0, y: 0, z: 0 },
+    });
+    onUnitKilled(world, u, killerSide);
+  }
+}
+
 /**
  * Destroys a structure (TECH_PLAN §5.3 breach, §5.5). Map walls and gates become passable
  * rubble (speed ×0.7) and stay as entities for rebuild; built structures are removed.
@@ -149,6 +183,7 @@ export function destroyStructure(
     impulse: { x: 0, y: 0, z: 0 },
   });
   onStructureDestroyed(world, s, killerSide);
+  releaseWallArchers(world, s, killerSide, cause);
   if (s.mapKey !== null) {
     s.rubble = true;
     if (s.type === 'core') {

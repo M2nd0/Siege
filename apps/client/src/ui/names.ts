@@ -107,6 +107,7 @@ const UNIT_INFO: Record<UnitType, string> = {
   footman: 'Defender melee guard.',
   crossbowman: 'Defender ranged guard. Shoots further from the wall.',
   priest: 'Heals nearby defenders.',
+  wallArcher: 'Stands on one wall segment. Immortal; dies only when its wall falls.',
 };
 
 const secs = (n: number): string => `${Math.round(n * 10) / 10} s`;

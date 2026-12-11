@@ -41,6 +41,7 @@ export function isValidTarget(world: World, u: UnitEntity, t: Entity | undefined
   if (!t || t.side === u.side || !u.attack) return false;
   if (t.kind === 'Unit') {
     if (!t.alive || t.move.link || t.underground || u.attack.structuresOnly) return false;
+    if (UNIT_STATS[t.type].immortal) return false;
     if (hasStatus(t.statuses, 'invisible', world.tick)) return false;
   } else if (t.kind === 'Structure') {
     if (!isStructureTargetable(t)) return false;

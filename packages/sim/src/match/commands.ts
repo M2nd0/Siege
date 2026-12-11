@@ -28,6 +28,7 @@ import {
 import { cancelRepair, startRebuild, startRepair } from '../structures/repair';
 import { isStructureTargetable } from '../structures/structures';
 import { buyGuards, callReinforcements } from '../units/guards';
+import { buyWallArcher } from '../units/wallArcher';
 import { canEverAttack } from '../combat/targeting';
 import {
   issueOrder,
@@ -349,6 +350,8 @@ export function applyWorldCommand(
       return upgradeStructure(world, cmd.id, cmd.upgrade);
     case 'buyGuard':
       return buyGuards(world, cmd.guardType, cmd.count, cmd.spawn);
+    case 'buyWallArcher':
+      return isInt(cmd.wallId) ? buyWallArcher(world, cmd.wallId) : reject('not_found');
     case 'repair':
       return startRepair(world, cmd.id);
     case 'cancelRepair':

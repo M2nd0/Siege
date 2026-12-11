@@ -26,7 +26,13 @@ import { isUnlocked, requirementMet } from '../economy/tech';
 import { secondsToTicks } from '../time';
 import type { StructureEntity } from '../world/entities';
 import type { World } from '../world/world';
-import { createStructure, distToRect, removeStructure } from './structures';
+import {
+  createStructure,
+  distToRect,
+  hasWallArcher,
+  releaseWallArchers,
+  removeStructure,
+} from './structures';
 
 const GROUND_ZONES =
   Zone.FOREGATE |
@@ -228,6 +234,7 @@ export function sellStructure(world: World, id: EntityId, side: Side = 'DEF'): C
     }
     frac = ECONOMY.battleSellRefund;
   }
+  releaseWallArchers(world, s, null, 'other');
   removeStructure(world, s);
   clearQueueOf(world, s.id);
   refund(world, side, Math.round(s.invested * frac));
@@ -246,6 +253,7 @@ export function moveStructure(
   if (world.phase !== 'PREP') return reject('phase');
   const s = ownPlaced(world, side, id);
   if (!s || !isPlaceableType(s.type)) return reject('not_found');
+  if (hasWallArcher(world, s)) return reject('has_archer');
   const chk = checkPlacement(world, s.type, cx, cz, rot, s.id);
   if (!chk.ok) return reject(chk.reason);
   const nav = world.nav;

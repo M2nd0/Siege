@@ -203,6 +203,13 @@ export const UNIT_MODELS: ModelDef[] = [
     place(h, 'chest', quiver(), [0.09, 0.0, -0.16]);
     return done(h, 'archer');
   }),
+  unit('wallArcher', 'Defender wall archer: kettle helm, longbow, quiver, team crest', () => {
+    const h = humanoid('wallArcher', base({ tunic: P.iron, pants: 0x3c342c, bulk: 1.0 }));
+    placeHead(h, kettleHelm(P.iron));
+    place(h, 'hand_L', longbow(1.3), [0.0, 0.0, 0.1], [0, 0, 0]);
+    place(h, 'chest', quiver(), [0.08, 0.1, -0.16], [0, 0, 0]);
+    return done(h, 'archer');
+  }),
   unit('priest', 'Defender support: long white robe, mitre, swinging censer', () => {
     const h = humanoid(
       'priest',

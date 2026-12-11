@@ -16,8 +16,19 @@ export type AttUnitType = (typeof ATT_UNIT_TYPES)[number];
 export const DEF_GUARD_TYPES = ['footman', 'crossbowman', 'priest'] as const;
 export type DefGuardType = (typeof DEF_GUARD_TYPES)[number];
 
-export type UnitType = AttUnitType | DefGuardType;
-export const UNIT_TYPES: readonly UnitType[] = [...ATT_UNIT_TYPES, ...DEF_GUARD_TYPES];
+/**
+ * Defender units bought for one wall segment each (2026-12-11). They are not guards: they stand
+ * on the wall, cannot be killed, and die only when their wall segment falls.
+ */
+export const DEF_WALL_UNIT_TYPES = ['wallArcher'] as const;
+export type DefWallUnitType = (typeof DEF_WALL_UNIT_TYPES)[number];
+
+export type UnitType = AttUnitType | DefGuardType | DefWallUnitType;
+export const UNIT_TYPES: readonly UnitType[] = [
+  ...ATT_UNIT_TYPES,
+  ...DEF_GUARD_TYPES,
+  ...DEF_WALL_UNIT_TYPES,
+];
 
 /** Structures the defender can build (TECH_PLAN §6.4). */
 export const BUILT_STRUCTURE_TYPES = [

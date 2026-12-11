@@ -246,6 +246,12 @@ function unitPlaceholder(type: string, team: number): Object3D {
         mesh(torus(0.55, 0.03), mat(C.wood), -0.35, 1.05, 0.15, 0, Math.PI / 2, Math.PI / 2),
         mesh(cyl(0.08, 0.08, 0.6, 6), mat(C.leather), 0.15, 1.2, -0.3, 0.3),
       );
+    case 'wallArcher':
+      return withParts(
+        humanoid(team),
+        mesh(torus(0.55, 0.03), mat(C.wood), -0.35, 1.05, 0.15, 0, Math.PI / 2, Math.PI / 2),
+        mesh(box(0.5, 0.1, 0.04), mat(team), 0, 2.05, 0),
+      );
     case 'sapper':
       return withParts(
         humanoid(team),

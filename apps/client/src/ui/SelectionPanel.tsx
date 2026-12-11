@@ -5,6 +5,7 @@ import {
   HERO_CLASSES,
   UI,
   UNIT_STATS,
+  WALL_ARCHER_WALLS,
   type AttUnitType,
   type DefGuardType,
   ECONOMY,
@@ -145,6 +146,17 @@ export function SelectionPanel() {
                 onClick={() => c.repair(id, !repairing)}
               >
                 {repairing ? 'Cancel repair' : 'Repair'}
+              </Btn>
+            )}
+            {!rubble && (WALL_ARCHER_WALLS as readonly string[]).includes(s.type) && (
+              <Btn
+                data-testid="sel-wall-archer"
+                disabled={!(prep || live)}
+                className={h.gold < UNIT_STATS.wallArcher.cost ? 'poor' : undefined}
+                title="One archer per wall segment: immortal, dies only when this wall falls"
+                onClick={() => c.buyWallArcher(id)}
+              >
+                Wall archer <small>{UNIT_STATS.wallArcher.cost} g</small>
               </Btn>
             )}
             {rubble && MAP_SEGMENTS.includes(s.type) && (

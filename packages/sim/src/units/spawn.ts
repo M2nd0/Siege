@@ -130,6 +130,7 @@ export function spawnUnit(
     underground: null,
     orders: [],
     stance: { fire: 'fireAtWill', move: 'maneuver' },
+    anchorId: 0,
   };
   world.entities.set(u.id, u);
   return u;

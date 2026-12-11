@@ -100,6 +100,8 @@ export type Command =
   | { t: 'move'; id: EntityId; cell: Vec2; rot: number }
   | { t: 'upgrade'; id: EntityId; upgrade: UpgradeId }
   | { t: 'buyGuard'; guardType: DefGuardType; count: number; spawn: 'core' | EntityId }
+  /** Buys one wall archer on a wall segment (2026-12-11); the wall must have none yet. */
+  | { t: 'buyWallArcher'; wallId: EntityId }
   | { t: 'repair'; id: EntityId }
   | { t: 'cancelRepair'; id: EntityId }
   | { t: 'rebuild'; id: EntityId }
@@ -158,6 +160,7 @@ export const COMMAND_RULES: Record<CommandType, CommandRule> = {
   move: { side: 'both', phases: PREP },
   upgrade: { side: 'DEF', phases: ['PREP', 'BATTLE'] },
   buyGuard: { side: 'DEF', phases: PLAY },
+  buyWallArcher: { side: 'DEF', phases: PLAY },
   repair: { side: 'DEF', phases: PLAY },
   cancelRepair: { side: 'DEF', phases: PLAY },
   rebuild: { side: 'DEF', phases: ['PREP', 'BATTLE'] },

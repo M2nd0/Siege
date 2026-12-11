@@ -47,6 +47,8 @@ export interface UnitStats {
   ignoresCore: boolean;
   /** Preferred target types, best first (§5.4); empty = nearest. */
   priority: readonly TargetPriority[];
+  /** Takes no damage and is never targeted; dies only with its wall segment (wall archer). */
+  immortal: boolean;
 }
 
 const base = {
@@ -63,6 +65,7 @@ const base = {
   prefersStructures: false,
   ignoresCore: false,
   priority: [],
+  immortal: false,
 } as const;
 
 export const UNIT_STATS: Record<UnitType, UnitStats> = {
@@ -223,12 +226,39 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     size: 'infantry',
     attack: 'none',
   },
+  // ---- defender, one per wall segment (2026-12-11) ----
+  wallArcher: {
+    ...base,
+    hp: 1,
+    speed: 3.0,
+    damage: 12,
+    interval: 2.0,
+    range: 25,
+    cost: 300,
+    size: 'infantry',
+    attack: 'ranged',
+    projectile: 'arrow',
+    wallWalkRangeBonus: 5,
+    immortal: true,
+  },
 };
 
 type Attacker = UnitType | StructureType;
 type Victim = UnitType | StructureType;
 
-const WALLS = ['map_wall', 'map_wall_weak', 'map_inner_wall', 'woodWall', 'stoneWall'] as const;
+const WALLS: readonly StructureType[] = [
+  'map_wall',
+  'map_wall_weak',
+  'map_inner_wall',
+  'woodWall',
+  'stoneWall',
+];
+
+/**
+ * Wall segments that can take one wall archer each (2026-12-11): the castle's outer and inner
+ * walls and the defender's built walls. Gates and the core do not qualify.
+ */
+export const WALL_ARCHER_WALLS: readonly StructureType[] = WALLS;
 const vs = (keys: readonly Victim[], m: number): Partial<Record<Victim, number>> =>
   Object.fromEntries(keys.map((k) => [k, m]));
 

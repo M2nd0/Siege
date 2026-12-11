@@ -680,3 +680,9 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - New ATT unit `pontooner` (Siege Workshop, 100 g): used up to lay a temporary pontoon bridge over the moat that every unit can cross (DECISIONS 2026-12-11, last entry). New structure type `pontoon`, balance `PONTOON` in `balance/siege.ts`, sim `structures/pontoon.ts`, models `unit.pontooner` (KayKit Engineer + axe, CC0) and `struct.pontoon` (generated).
 - Tests: `pontoon.test.ts`; balance snapshot updated. Known issues: bots do not use pontooners; the UI has no special button (use Move to the shore); not yet seen in a browser.
 - Change (2026-12-11, later): pontooner 1000 g, bridge permanent until destroyed, heavy units sink it (DECISIONS 2026-12-11 "Pontooner changed"). Test updated.
+
+### Feature — wall archer (2026-12-11)
+
+- Defender buys one immortal archer per wall segment for 300 g (`buyWallArcher`, DECISIONS 2026-12-11 "Wall archer"). It dies only when its wall falls or is sold. Unit `wallArcher`, `UNIT_STATS.wallArcher`, `WALL_ARCHER_WALLS`; sim `units/wallArcher.ts`, `releaseWallArchers` in `structures/structures.ts`; client button `sel-wall-archer` on the wall panel.
+- Tests: `wallArcher.test.ts`, `commands.test.ts` case; balance snapshot updated. `pnpm check` passes.
+- Known issues: bots do not buy wall archers; the panel cannot show that a wall already has one (the purchase is refused instead); not yet seen in a browser.

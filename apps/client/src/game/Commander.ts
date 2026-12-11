@@ -94,6 +94,7 @@ const REASONS: Record<string, string> = {
   cellar_exit: 'Blocks the cellar exit',
   blocked: 'Cell is blocked',
   occupied: 'Space is occupied',
+  has_archer: 'This wall already has an archer',
   units: 'Units are in the way',
   cooldown: 'On cooldown',
   pop_limit: 'Army limit reached',
@@ -998,6 +999,11 @@ export class Commander {
 
   rebuild(id: EntityId): void {
     void this.cmd({ t: 'rebuild', id });
+  }
+
+  /** Buys a wall archer on a wall segment (2026-12-11). */
+  buyWallArcher(wallId: EntityId): void {
+    void this.cmd({ t: 'buyWallArcher', wallId });
   }
 
   buyGuard(type: DefGuardType, count: number, spawnAt?: EntityId): void {

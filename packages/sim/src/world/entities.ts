@@ -287,6 +287,8 @@ export interface UnitEntity extends EntityBase {
   /** Order queue, max `ORDERS.maxQueue` (O1). */
   orders: UnitOrder[];
   stance: Stance;
+  /** Wall segment this unit is bound to (wall archer), 0 = none. It dies with the wall. */
+  anchorId: EntityId | 0;
 }
 
 /** Commander order given to an AI hero (TECH_PLAN §7.3 FollowOrder). */

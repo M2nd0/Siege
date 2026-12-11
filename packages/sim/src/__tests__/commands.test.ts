@@ -187,6 +187,18 @@ const CASES: Record<CommandType, Case> = {
     wrong: 'COUNTDOWN',
     cmd: () => ({ t: 'buyGuard', guardType: 'crossbowman', count: 2, spawn: 'core' }),
   },
+  buyWallArcher: {
+    p: DEF,
+    ok: 'OVERTIME',
+    wrong: 'COUNTDOWN',
+    cmd: (m) => ({
+      t: 'buyWallArcher',
+      wallId: [...m.world.entities.values()].find(
+        (e) => e.kind === 'Structure' && e.side === 'DEF' && e.type === 'map_wall',
+      )!.id,
+    }),
+    gold: true,
+  },
   repair: {
     p: DEF,
     ok: 'BATTLE',

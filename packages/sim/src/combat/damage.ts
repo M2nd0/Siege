@@ -115,6 +115,8 @@ export function applyDamage(
   cause: DeathCause,
 ): number {
   if (amount <= 0 || !isAlive(target)) return 0;
+  // Immortal units (wall archers) take no damage; their wall's fall kills them instead.
+  if (target.kind === 'Unit' && UNIT_STATS[target.type].immortal) return 0;
   if (target.kind === 'Hero') {
     // Dodge i-frames (TECH_PLAN §7.1).
     if (world.tick < target.hc.iframeUntil) return 0;
