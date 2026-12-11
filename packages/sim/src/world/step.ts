@@ -47,8 +47,8 @@ export function stepWorld(world: World): void {
   updateCampWatch(world);
   updateAttacks(world);
   updateMovement(world);
-  updateDrowning(world);
   updateHeroes(world);
+  updateDrowning(world);
   updateTunnel(world);
   world.units = collectUnits(world);
   world.grid.rebuild(world.units);

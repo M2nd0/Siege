@@ -20,4 +20,16 @@ export function updateDrowning(world: World): void {
       'drown',
     );
   }
+  for (const h of world.heroList) {
+    if (!h.alive || h.layer !== 0) continue;
+    if (!nav.isMoat(nav.nodeAt(0, h.pos.x, h.pos.z))) continue;
+    h.hc.iframeUntil = 0; // water ignores dodge i-frames
+    applyDamage(
+      world,
+      h,
+      h.hp,
+      { id: 0, side: h.side === 'ATT' ? 'DEF' : 'ATT', x: h.pos.x, z: h.pos.z },
+      'drown',
+    );
+  }
 }

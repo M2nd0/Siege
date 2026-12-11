@@ -679,6 +679,6 @@ Presentation only, no gameplay or balance change.
 
 ## 2026-12-11 Water kills units
 
-- **Rule (user request):** any unit on the ground layer standing on a moat cell dies at once (`units/drowning.ts`, death cause `drown`, runs right after `updateMovement`). The bridge deck is not moat, so it is safe. Units on a link (stairs/ladder/ramp) or underground are not affected. Heroes are not affected (simplest option; revisit if wanted).
+- **Rule (user request):** any unit on the ground layer standing on a moat cell dies at once (`units/drowning.ts`, death cause `drown`, runs right after `updateMovement`). The bridge deck is not moat, so it is safe. Units on a link (stairs/ladder/ramp) or underground are not affected. Heroes drown too (user confirmed; dodge i-frames do not save them, they respawn as after any death).
 - **Pathing:** moat path cost raised 2.5 → 40 (`NAV.costMult.moat`) so flow fields and A* use the bridge instead of walking into the water. Speed multiplier 0.4 stays (irrelevant now).
 - **Tests:** `createWorld({ drowning })` defaults on; the test helper `newWorld` turns it off so legacy tests that wade through the moat still run. `drowning.test.ts` covers the rule; two wall-breaking tests set the moat cost back to 2.5 locally.
