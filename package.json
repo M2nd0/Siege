@@ -10,7 +10,7 @@
     "dev": "concurrently -k -n client,server -c blue,magenta \"pnpm --filter @siege/client dev\" \"pnpm --filter @siege/server dev\"",
     "dev:client": "pnpm --filter @siege/client dev",
     "typecheck": "tsc -b",
-    "lint": "eslint --cache --cache-location node_modules/.cache/eslint . && prettier --check --cache --cache-location node_modules/.cache/prettier .",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslint . && prettier --check --cache --cache-location node_modules/.cache/prettier-check .",
     "format": "prettier --write .",
     "test": "vitest run",
     "e2e": "playwright test",
