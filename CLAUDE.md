@@ -1,5 +1,6 @@
 # SIEGE – agent rules
 
+- Read docs/PROJECT_MAP.md first: it shows what is where, so you do not have to read the whole code. Update it when you add, move or remove major files or mechanics.
 - Read docs/TECH_PLAN.md, docs/PROGRESS.md, docs/DECISIONS.md at session start.
 - Load the plugin skills listed for the current phase in TECH_PLAN §0.4 (Cloudflare, Supabase, Playwright, parallax-threejs, Meshy). If a plugin is missing, continue without it.
 - One phase per chat session. Work on main. Commit per requirement: "P<n> <REQ-ID>: ...".

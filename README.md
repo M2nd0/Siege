@@ -3,6 +3,7 @@
 Realtime 1v1 castle-siege game for desktop browsers (attacker vs defender, rounds with role swap).
 
 - Gameplay design: [`docs/SIEGE_game_design.md`](docs/SIEGE_game_design.md) (Czech)
+- Project map (what is where): [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md)
 - Technical plan: [`docs/TECH_PLAN.md`](docs/TECH_PLAN.md)
 - Progress: [`docs/PROGRESS.md`](docs/PROGRESS.md) · Decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
