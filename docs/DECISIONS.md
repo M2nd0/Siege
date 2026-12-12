@@ -734,3 +734,8 @@ Presentation only, no gameplay or balance change.
 - **Bots:** DEF guards and the hero go to the R3 route end when the tunnel is detected; the hero goes to the head once the tunnel is open. ATT bots get the round's tunnel path in their own view only (`TunnelInfoView.path`, not in the snapshot) to time the R1 feint.
 - Tests: tunnel length now 101–116 m; emergence within 3 m of the exit; placement test drops the cellar-exit case.
 
+## 2026-12-12 Info shown for locked units and buildings
+
+- **User request:** the info about units and buildings should show even when they are locked. Chosen reading: the tooltip of a locked item keeps its normal content (cost, stats, description), with the lock line ("Locked — needs X") first. The button stays disabled.
+- **Supersedes** the "Build tab" note of 2026-12-04 that a locked building's tooltip is only "Locked - needs X".
+- **Hint line:** the "LMB queue / RMB remove" hint is left out on locked units and guards, since they cannot be bought.

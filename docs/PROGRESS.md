@@ -701,3 +701,8 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - Tests updated (tunnel, placement, fog, snapshot, blackforest). `pnpm check` passes.
 - Known issue: not yet seen in a browser; the ATT bot's feint timing uses the new path, not tuned.
 
+### Change — info shown for locked units and buildings (2026-12-12)
+
+- Locked units, guards, buildings and structures keep their full tooltip (cost, stats, what it does). The lock line ("Locked — needs X") is added at the top. Before, a locked item showed only the lock line. Locked guard/unit tooltips drop the "LMB queue" hint, since the button is disabled (DECISIONS 2026-12-12).
+- Files: `ui/BuildTab.tsx`, `ui/DefPanel.tsx`, `ui/AttPanel.tsx`. No sim or balance change.
+- Checked: `pnpm check` passes (621 tests). Not yet seen in a browser.

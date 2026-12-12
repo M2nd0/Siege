@@ -54,7 +54,7 @@ export function DefPanel() {
                   data-testid={`build-${t}`}
                   active={mode.k === 'build' && mode.type === t && mode.moveId === null}
                   disabled={blocked}
-                  {...tip.bind(nameOf(t), lock ? [lock] : structureTooltip(t))}
+                  {...tip.bind(nameOf(t), [...(lock ? [lock] : []), ...structureTooltip(t)])}
                   onClick={() => c.startBuild(t)}
                   className={`${lock ? 'locked ' : ''}${h.gold < cost ? 'poor' : ''}`}
                 >
@@ -96,15 +96,11 @@ export function DefPanel() {
                   data-testid={`guard-${t}`}
                   disabled={!playing || !!lock}
                   className={lock ? 'locked' : undefined}
-                  {...tip.bind(
-                    nameOf(t),
-                    lock
-                      ? [lock]
-                      : [
-                          ...unitTooltip(t),
-                          `LMB queue (Shift ×${UI.shiftBuyCount}) · RMB remove one`,
-                        ],
-                  )}
+                  {...tip.bind(nameOf(t), [
+                    ...(lock ? [lock] : []),
+                    ...unitTooltip(t),
+                    ...(lock ? [] : [`LMB queue (Shift ×${UI.shiftBuyCount}) · RMB remove one`]),
+                  ])}
                   onClick={(e) => c.buyGuard(t, e.shiftKey ? UI.shiftBuyCount : 1)}
                   onContextMenu={(e) => {
                     e.preventDefault();
