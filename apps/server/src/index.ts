@@ -7,11 +7,14 @@ import {
   type RoomStatus,
   rematchCode,
   BOT_LEVELS,
+  parseMapRef,
+  type MapRef,
 } from '@siege/shared';
 import type { MatchConfigStored } from './matchDO';
 import type { Env } from './env';
 import { authenticate } from './auth';
 import { completeTutorial } from './db';
+import { handleMaps, resolveMapRef, type ResolvedMap } from './maps';
 
 export { MatchDO } from './matchDO';
 export { MatchmakerDO } from './matchmakerDO';
@@ -55,6 +58,9 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
   }
   // The creator is always player 0.
   const firstAttacker = choice === 'creator' ? 0 : choice === 'joiner' ? 1 : undefined;
+  const map = await mapFor(b.mapRef, env);
+  if (map === 'BAD') return json({ error: 'BAD_REQUEST' }, 400);
+  if (map === 'MISSING') return json({ error: 'MAP_NOT_FOUND' }, 404);
   for (let attempt = 0; attempt < 8; attempt++) {
     const code = makeRoomCode(randInt);
     const ok = await initMatch(env, code, {
@@ -62,6 +68,7 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
       code,
       seed: randInt(2 ** 31),
       firstAttacker,
+      ...mapFields(map),
     });
     if (ok) return json({ code });
   }
@@ -111,6 +118,9 @@ async function createBotMatch(request: Request, env: Env): Promise<Response> {
   const b = await body<BotMatchRequest>(request);
   const difficulty = b.difficulty ?? 'medium';
   if (!BOT_LEVELS.includes(difficulty)) return json({ error: 'BAD_REQUEST' }, 400);
+  const map = await mapFor(b.mapRef, env);
+  if (map === 'BAD') return json({ error: 'BAD_REQUEST' }, 400);
+  if (map === 'MISSING') return json({ error: 'MAP_NOT_FOUND' }, 404);
   const matchId = crypto.randomUUID();
   const ok = await initMatch(env, matchId, {
     kind: 'bot',
@@ -118,8 +128,29 @@ async function createBotMatch(request: Request, env: Env): Promise<Response> {
     seed: randInt(2 ** 31),
     difficulty,
     tutorial: b.tutorial === true,
+    ...mapFields(map),
   });
   return ok ? json({ matchId }) : json({ error: 'BUSY' }, 503);
+}
+
+/**
+ * Resolves an optional `mapRef` of a request: 'BAD' for a malformed one, 'MISSING' for a workshop
+ * map that cannot be played, otherwise the map (undefined = official default).
+ */
+async function mapFor(
+  raw: unknown,
+  env: Env,
+): Promise<ResolvedMap | undefined | 'BAD' | 'MISSING'> {
+  if (raw === undefined) return undefined;
+  const ref: MapRef | null = parseMapRef(raw);
+  if (!ref) return 'BAD';
+  const map = await resolveMapRef(env, ref);
+  return map ?? 'MISSING';
+}
+
+function mapFields(map: ResolvedMap | undefined | 'BAD' | 'MISSING') {
+  if (!map || typeof map === 'string') return {};
+  return { mapId: map.mapId, mapDoc: map.mapDoc, mapVersion: map.mapVersion };
 }
 
 /** Room codes are case-insensitive; match ids (uuids) are used as given. */
@@ -138,6 +169,10 @@ export default {
 
     if (path === '/api/room' && request.method === 'POST') return createRoom(request, env);
     if (path === '/api/rematch' && request.method === 'POST') return rematch(request, env);
+    if (path.startsWith('/api/maps')) {
+      const res = await handleMaps(request, env, url);
+      if (res) return res;
+    }
     if (path === '/api/bot-match' && request.method === 'POST') return createBotMatch(request, env);
 
     if (path === '/api/tutorial-done' && request.method === 'POST')

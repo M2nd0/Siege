@@ -39,7 +39,7 @@ import {
   type RecordMatchPayload,
   type RecordedPlayer,
 } from './db';
-import type { EquippedPair } from '@siege/shared';
+import type { EquippedPair, MapDocument } from '@siege/shared';
 import type { EquippedSet } from '@siege/shared/catalog';
 
 /** Stored once by `/init` (survives eviction of the object). */
@@ -53,6 +53,10 @@ export interface MatchConfigStored {
   firstAttacker?: PlayerIdx;
   difficulty?: BotLevel;
   tutorial?: boolean;
+  /** Map to play: official id (`blackforest`) or a workshop map row id with its document. */
+  mapId?: string;
+  mapDoc?: MapDocument;
+  mapVersion?: number;
   createdAt: number;
   state: RoomState;
 }
@@ -359,6 +363,8 @@ export class MatchDO extends DurableObject<Env> {
       seed: cfg.seed,
       firstAttacker: cfg.firstAttacker,
       botFactory: createBotFactory(cfg.seed),
+      mapId: cfg.mapId,
+      mapDoc: cfg.mapDoc,
     });
     return this.match;
   }

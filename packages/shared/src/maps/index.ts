@@ -9,6 +9,7 @@ export * from './document';
 export * from './rle';
 export * from './validate';
 export * from './edit';
+export * from './workshop';
 export { BLACKFOREST } from './blackforest';
 
 /** Official map definitions (the parametric layout, TECH_PLAN §5.2). */
@@ -32,6 +33,11 @@ const cache = new Map<string, BuiltMap>();
 export function registerMapDocument(doc: MapDocument): void {
   documents.set(doc.meta.id, doc);
   cache.delete(doc.meta.id);
+}
+
+/** True if a map id is known in this JS context (official, or registered with `registerMapDocument`). */
+export function isRegisteredMap(mapId: string): boolean {
+  return documents.has(mapId);
 }
 
 /** Builds (once) and returns the map. The result is shared and must be treated as read-only. */

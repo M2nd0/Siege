@@ -772,3 +772,8 @@ Presentation only, no gameplay or balance change.
 - [ME-8] Playtest opens the game in a new tab with `?draft=<id>`; the game reads the draft from localStorage and registers it under its id, so the main thread and the sim worker use the same map.
 - [ME-5] Undo granularity: one stroke (pointer down to up) is one undo step. Sculpting is rate-limited to one brush step per metre of pointer travel.
 - [ME-7] 3D preview is not in this pass; the editor is 2D only for now.
+- [ME-M3] Workshop maps travel inside the match config (MatchDO storage), so the document size cap is 120 KB (`MAP_LIMITS.maxDocumentBytes`), below the 128 KiB storage value limit. This replaces the 1 MB cap from ME-1.
+- [ME-M3] The client registers a workshop map by id (`GET /api/maps/:id`) when the welcome names it. That is the current version, not the version pinned at match creation. Known gap: if the owner edits the map during a match, the client sees the new version. The server runs the old document. Fix later by sending the document in the welcome message.
+- [ME-M3] A play is counted when a match on a workshop map is created (`map_play`), not when it ends.
+- [ME-M4] "Edit" from the workshop is a fork: it copies the map to a local draft. A changed version is published as a new map (no update button in the editor), so the workshop has no version history. `PUT /api/maps/:id` exists but the UI does not use it yet.
+- [ME-M4] Workshop search matches titles only, case-insensitive, via `ilike`.

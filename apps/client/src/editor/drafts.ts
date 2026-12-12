@@ -75,3 +75,11 @@ export function forkOfficial(id: string, title: string): MapDocument {
     def: JSON.parse(JSON.stringify(BLACKFOREST)) as MapDocument['def'],
   };
 }
+
+/** Copies a workshop map into a new local draft (fork) and returns the draft id. */
+export function forkWorkshopMap(doc: MapDocument): string {
+  const id = newDraftId();
+  const copy: MapDocument = { ...doc, meta: { ...doc.meta, id } };
+  if (!saveDraft(copy)) throw new Error('browser storage is full');
+  return id;
+}

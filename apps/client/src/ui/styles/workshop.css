@@ -1,0 +1,59 @@
+/* Map workshop screen (docs/MAP_EDITOR_PLAN.md M4). Shared chrome from kit.css; classes prefixed `workshop-`. */
+.workshop-root {
+  width: min(960px, 92vw);
+  pointer-events: auto;
+}
+.workshop-search {
+  background: var(--c-well);
+  color: var(--c-text);
+  border: 1px solid var(--c-brass-700);
+  border-radius: var(--r-sm);
+  padding: 4px 8px;
+  font: inherit;
+  min-width: 180px;
+}
+.workshop-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  min-height: 320px;
+}
+.workshop-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 60vh;
+  overflow: auto;
+}
+.workshop-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-well);
+  color: var(--c-text);
+  border: 1px solid var(--c-brass-700);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font: inherit;
+}
+.workshop-item.active {
+  border-color: var(--c-brass-300);
+}
+.workshop-item-title {
+  font-family: var(--f-head);
+  font-size: var(--fs-md);
+}
+.workshop-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+}
+.workshop-desc {
+  margin: 0;
+  line-height: 1.4;
+}

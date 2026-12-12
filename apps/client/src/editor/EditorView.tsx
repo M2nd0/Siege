@@ -17,6 +17,8 @@ import {
   type Vec2,
 } from '@siege/shared';
 import { EditorCanvas, type CanvasTool } from './EditorCanvas';
+import { useAuth } from '../auth/supabase';
+import { publishMap } from '../net/api';
 import { deleteDraft, forkOfficial, listDrafts, loadDraft, newDraftId, saveDraft } from './drafts';
 
 interface History {
@@ -65,7 +67,11 @@ const formatPoints = (pts: readonly Vec2[] | undefined): string =>
   (pts ?? []).map((p) => `${p.x},${p.z}`).join('; ');
 
 function initialHistory(): History {
-  const first = listDrafts()[0] ?? forkOfficial(newDraftId(), 'New map');
+  const fromUrl = new URLSearchParams(window.location.search).get('draft');
+  const first =
+    (fromUrl ? loadDraft(fromUrl) : null) ??
+    listDrafts()[0] ??
+    forkOfficial(newDraftId(), 'New map');
   return { past: [], present: first, future: [] };
 }
 
@@ -74,6 +80,7 @@ export default function EditorView() {
   const [tool, setTool] = useState<CanvasTool>('moat');
   const [drafts, setDrafts] = useState<MapDocument[]>(() => listDrafts());
   const [notice, setNotice] = useState<string | null>(null);
+  const { session } = useAuth();
   const doc = hist.present;
   const hasPaint = doc.paint !== undefined;
 
@@ -188,6 +195,23 @@ export default function EditorView() {
     );
   };
 
+  const onPublish = async () => {
+    if (!session) {
+      setNotice('Log in to publish maps.');
+      return;
+    }
+    if (validation.errors.length > 0) {
+      setNotice('Fix the errors before publishing.');
+      return;
+    }
+    try {
+      const r = await publishMap(doc);
+      setNotice(`Published to the workshop (version ${r.version}).`);
+    } catch (e) {
+      setNotice(`Publish failed: ${(e as Error).message}`);
+    }
+  };
+
   const onDelete = () => {
     if (!window.confirm(`Delete draft "${doc.meta.title}"?`)) return;
     deleteDraft(doc.meta.id);
@@ -249,6 +273,14 @@ export default function EditorView() {
         </label>
         <button className="ui-btn" onClick={onExport}>
           Export
+        </button>
+        <button
+          className="ui-btn"
+          onClick={() => void onPublish()}
+          disabled={validation.errors.length > 0}
+          title={session ? 'Publish a copy to the workshop' : 'Log in to publish'}
+        >
+          Publish
         </button>
         <button className="ui-btn danger" onClick={onDelete}>
           Delete draft

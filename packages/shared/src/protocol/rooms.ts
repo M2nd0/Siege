@@ -1,3 +1,4 @@
+import type { MapRef } from '../maps/workshop';
 /** HTTP API shapes and private-room codes (TECH_PLAN §9.1, §9.3). */
 import { NET } from '../balance/client';
 import type { BotLevel } from '../balance/bot';
@@ -6,6 +7,8 @@ export type FirstAttackerChoice = 'creator' | 'joiner' | 'random';
 
 export interface CreateRoomRequest {
   firstAttacker: FirstAttackerChoice;
+  /** Map to play; default official Black Forest (docs/MAP_EDITOR_PLAN.md D7). */
+  mapRef?: MapRef;
 }
 export interface CreateRoomResponse {
   code: string;
@@ -39,6 +42,8 @@ export function rematchCode(bytes: ArrayLike<number>): string {
 export interface BotMatchRequest {
   difficulty: BotLevel;
   tutorial?: boolean;
+  /** Map to play; default official Black Forest. Workshop maps are unranked (bot and room only). */
+  mapRef?: MapRef;
 }
 export interface BotMatchResponse {
   matchId: string;

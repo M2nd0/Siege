@@ -719,3 +719,10 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - Plan: `docs/MAP_EDITOR_PLAN.md`. Done: ME-1 map document v2 (`maps/document.ts`), ME-2 RLE paint (`maps/rle.ts`), ME-3 sim takes a map document (`WorldConfig.mapDoc`, `MatchConfig.mapDoc`), ME-4 validator (`maps/validate.ts`), ME-5 2D editor with terrain paint and sculpt, ME-6 parameter fields, ME-8 playtest vs medium bot in a new tab, ME-9 undo/redo, local drafts, JSON import/export.
 - Not done in this pass: ME-7 3D preview (2D only), zoom and pan on the canvas, editing of structures other than the parametric rings, and all of M3 and M4 (workshop backend and UI). Workshop decisions from the user: no ranked on workshop maps, publish only when logged in, no reporting.
 - Checked: unit tests in `packages/shared/src/maps/document.test.ts` and `packages/sim/src/__tests__/mapDocument.test.ts`. Browser: `e2e/editor.spec.ts` (paint, undo, playtest enabled) passes; the playtest tab itself was not run by hand.
+
+### Feature — map workshop, M3 and M4 (2026-12-12)
+
+- Plan: `docs/MAP_EDITOR_PLAN.md`. Done: migration `0005_workshop.sql` (`maps`, `map_likes`, `matches.map_id`/`map_version`, RLS, counter functions), Worker API `/api/maps` in `apps/server/src/maps.ts` (list, get, publish, update, delete, like; server-side validation; 10 publishes per day), `mapRef` on `/api/bot-match` and `/api/room` (workshop maps are unranked; the ranked queue is unchanged), MatchDO plays the pinned map from its config, client screen Workshop (sort, search, play vs bot, like, fork in editor, delete own), Publish button in the editor.
+- Not done: the `record_match` SQL function does not yet write `matches.map_id` (the column exists); ME-14 thumbnails; an e2e test of the workshop screen; server unit tests (the server has no test harness for Supabase calls).
+- Must run before the workshop works on the live project: `pnpm db:push` (applies `0005_workshop.sql`; needs `SUPABASE_ACCESS_TOKEN`).
+- Checked: `pnpm check` passes. The API has not been run against Supabase.

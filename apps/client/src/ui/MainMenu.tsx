@@ -16,6 +16,7 @@ import { Matchmaking } from './Matchmaking';
 import { Leaderboard, LeagueBadge, ProfileScreen } from './Social';
 import { UnlocksScreen } from './Unlocks';
 import { Btn } from './Btn';
+import { Workshop } from './Workshop';
 
 type Screen =
   | 'main'
@@ -26,6 +27,7 @@ type Screen =
   | 'mm'
   | 'profile'
   | 'leaderboard'
+  | 'workshop'
   | 'unlocks'
   | 'settings';
 
@@ -161,6 +163,9 @@ export function MainMenu() {
             <Btn data-testid="menu-leaderboard" onClick={() => setScreen('leaderboard')}>
               Leaderboard
             </Btn>
+            <Btn data-testid="menu-workshop" onClick={() => setScreen('workshop')}>
+              Workshop
+            </Btn>
           </div>
           <div className="ui-row">
             <Btn
@@ -188,6 +193,7 @@ export function MainMenu() {
       {screen === 'profile' && <ProfileScreen onBack={() => setScreen('main')} />}
       {screen === 'unlocks' && <UnlocksScreen onBack={() => setScreen('main')} />}
       {screen === 'leaderboard' && <Leaderboard onBack={() => setScreen('main')} />}
+      {screen === 'workshop' && <Workshop onBack={() => setScreen('main')} />}
       {screen === 'bot' && (
         <>
           <div className="ui-muted">Bot difficulty</div>

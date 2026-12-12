@@ -2,6 +2,7 @@
  * Ties a `GameSource` to the client state, the renderer, the commander camera and its input.
  * One instance per match view.
  */
+import { ensureMapRegistered } from '../net/maps';
 import {
   CAMERA,
   BOT_LEVELS,
@@ -256,6 +257,7 @@ export class GameClient {
     const welcome = await this.source.connect();
     if (this.closed) return;
     this.welcome = welcome;
+    await ensureMapRegistered(welcome.mapId);
     this.map = getBuiltMap(welcome.mapId);
     this.state.mapSize = this.map.size;
     // Real models (P12); `?placeholders=1` or a load failure keeps the P6 placeholders.
