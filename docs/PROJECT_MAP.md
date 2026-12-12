@@ -15,6 +15,7 @@ Realtime 1v1 castle siege for desktop browsers. One player attacks (ATT), the ot
 | What is the gameplay intent?                                    | `docs/SIEGE_game_design.md` (Czech; never change intent)   |
 | Architecture, sim spec, protocol, server, client, phases P0–P16 | `docs/TECH_PLAN.md` (section index in §3 below)            |
 | Economy, production buildings, tech tree, ATT camp              | `docs/CHANGES_v1_1.md` (wins over TECH_PLAN on those)      |
+| Map editor and map workshop (plan, not built yet)               | `docs/MAP_EDITOR_PLAN.md`                                  |
 | Unit selection, orders, formations, unit feel                   | `docs/UNIT_CONTROL_v1_2.md` (wins on those)                |
 | Why was X decided / changed? (newest at the bottom)             | `docs/DECISIONS.md` — **latest word, wins over all above** |
 | What is done, known issues, recent changes                      | `docs/PROGRESS.md` (newest at the bottom)                  |

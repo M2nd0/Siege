@@ -739,3 +739,9 @@ Presentation only, no gameplay or balance change.
 - **User request:** the info about units and buildings should show even when they are locked. Chosen reading: the tooltip of a locked item keeps its normal content (cost, stats, description), with the lock line ("Locked — needs X") first. The button stays disabled.
 - **Supersedes** the "Build tab" note of 2026-12-04 that a locked building's tooltip is only "Locked - needs X".
 - **Hint line:** the "LMB queue / RMB remove" hint is left out on locked units and guards, since they cannot be bought.
+
+## 2026-12-12 Map editor and map workshop (plan only)
+
+- **User request (Matyáš):** a map editor, plus a workshop where players share maps.
+- **Chosen reading:** written as `docs/MAP_EDITOR_PLAN.md`, nothing implemented yet. Decisions there: MapDocument v2 = parametric `MapDef` plus optional RLE paint (D1); sim gets the map as config, the registry names only official maps (D2); editor is a `/editor` route in the client (D3); one pure validator for editor and server (D4); workshop as Supabase `maps` table with `jsonb` (D5); Worker API under `/api/maps` (D6); workshop maps are unranked (D7); auto-hide after 5 distinct reports (D8); guests can play and export but not publish (D9); drafts in IndexedDB (D10).
+- **Open for the user:** Q1 ranked on workshop maps (recommended no), Q2 publish needs login (recommended yes), Q3 auto-hide vs approval queue (recommended auto-hide).
