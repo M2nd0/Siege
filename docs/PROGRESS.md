@@ -713,3 +713,9 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - Locked units, guards, buildings and structures keep their full tooltip (cost, stats, what it does). The lock line ("Locked — needs X") is added at the top. Before, a locked item showed only the lock line. Locked guard/unit tooltips drop the "LMB queue" hint, since the button is disabled (DECISIONS 2026-12-12).
 - Files: `ui/BuildTab.tsx`, `ui/DefPanel.tsx`, `ui/AttPanel.tsx`. No sim or balance change.
 - Checked: `pnpm check` passes (621 tests). Not yet seen in a browser.
+
+### Feature — map editor, M1 and M2 (2026-12-12)
+
+- Plan: `docs/MAP_EDITOR_PLAN.md`. Done: ME-1 map document v2 (`maps/document.ts`), ME-2 RLE paint (`maps/rle.ts`), ME-3 sim takes a map document (`WorldConfig.mapDoc`, `MatchConfig.mapDoc`), ME-4 validator (`maps/validate.ts`), ME-5 2D editor with terrain paint and sculpt, ME-6 parameter fields, ME-8 playtest vs medium bot in a new tab, ME-9 undo/redo, local drafts, JSON import/export.
+- Not done in this pass: ME-7 3D preview (2D only), zoom and pan on the canvas, editing of structures other than the parametric rings, and all of M3 and M4 (workshop backend and UI). Workshop decisions from the user: no ranked on workshop maps, publish only when logged in, no reporting.
+- Checked: unit tests in `packages/shared/src/maps/document.test.ts` and `packages/sim/src/__tests__/mapDocument.test.ts`. Browser: `e2e/editor.spec.ts` (paint, undo, playtest enabled) passes; the playtest tab itself was not run by hand.

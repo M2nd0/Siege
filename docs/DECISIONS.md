@@ -763,3 +763,12 @@ Presentation only, no gameplay or balance change.
 - **User request (Matyáš):** a map editor, plus a workshop where players share maps.
 - **Chosen reading:** written as `docs/MAP_EDITOR_PLAN.md`, nothing implemented yet. Decisions there: MapDocument v2 = parametric `MapDef` plus optional RLE paint (D1); sim gets the map as config, the registry names only official maps (D2); editor is a `/editor` route in the client (D3); one pure validator for editor and server (D4); workshop as Supabase `maps` table with `jsonb` (D5); Worker API under `/api/maps` (D6); workshop maps are unranked (D7); auto-hide after 5 distinct reports (D8); guests can play and export but not publish (D9); drafts in IndexedDB (D10).
 - **User answers (2026-12-12):** no ranked on workshop maps (Q1), only logged-in players publish (Q2), no reporting feature at all (Q3). D8 is now manual takedown only.
+
+- [ME-4] Route end rule dropped: the last waypoint of a route need not be near the wall. R1 ends at the bridge (12 m out) and R3 ends at the tunnel mouth (far south). Kept rule: every route starts in the deploy zone.
+- [ME-1] Heights in paint are stored as Int16 centimetres (run-length encoded), so the precision is 1 cm. Cell flags are one byte per cell. Document cap 1 MB (`MAP_LIMITS.maxDocumentBytes`); it is larger than the 256 KB in the plan because a hill has many distinct heights.
+- [ME-5] Painting bakes the parametric terrain into the paint layer on the first stroke. From then on the paint layer replaces the terrain bits and the whole heightfield, so the hill, moat and forest parameters are disabled in the editor. "Clear paint" returns to the parametric terrain.
+- [ME-5] Reachability for the validator: ground cells that are not moat or indestructible count as passable, and structures count as passable too (they can be breached). The core must be reachable from the deploy zone over that set.
+- [ME-10 local] Drafts are kept in localStorage instead of IndexedDB. A draft is a few KB, the total stays small, and the API is synchronous. The plan's D10 is changed accordingly.
+- [ME-8] Playtest opens the game in a new tab with `?draft=<id>`; the game reads the draft from localStorage and registers it under its id, so the main thread and the sim worker use the same map.
+- [ME-5] Undo granularity: one stroke (pointer down to up) is one undo step. Sculpting is rate-limited to one brush step per metre of pointer travel.
+- [ME-7] 3D preview is not in this pass; the editor is 2D only for now.
