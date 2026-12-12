@@ -10,5 +10,16 @@ e2e/artifacts/
 reports/
 assets-src/*
 !assets-src/README.md
+!assets-src/generated/
+!assets-src/pack-map.json
+!assets-src/kenney-castle-kit/
+!assets-src/kenney-nature-kit/
+!assets-src/kaykit/
+!assets-src/kaykit-medieval-hexagon/
 .env
 .env.*
+e2e/artifacts/*
+!e2e/artifacts/overview.png
+!e2e/artifacts/gallery.png
+.playwright-mcp
+!assets-src/textures/

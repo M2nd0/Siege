@@ -41,3 +41,27 @@ export class EntityIdAllocator {
 
 /** Gold is always an integer. */
 export type Gold = number;
+
+/** Navigation layer: 0 = ground, 1 = wall-walk (TECH_PLAN §5.3). */
+export type Layer = 0 | 1;
+
+/** Match phases (TECH_PLAN §5.11). */
+export type Phase =
+  'LOBBY' | 'PREP' | 'COUNTDOWN' | 'BATTLE' | 'OVERTIME' | 'ROUND_END' | 'MATCH_END';
+
+/** Result of a validated command (TECH_PLAN §5.9). Invalid commands change nothing. */
+export type CommandResult =
+  | {
+      ok: true;
+      id?: EntityId;
+      ids?: EntityId[];
+      /** Units put in the purchase queue. */ queued?: number;
+      /** Unit order: id of the new order (same for the whole group). */
+      orderId?: number;
+      /** M6: the point was not reachable; the marker belongs here instead. */
+      approx?: { x: number; z: number };
+    }
+  | { ok: false; reason: string };
+
+export const OK: CommandResult = { ok: true };
+export const reject = (reason: string): CommandResult => ({ ok: false, reason });

@@ -1,10 +1,23 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/shared" },
-    { "path": "packages/sim" },
-    { "path": "apps/client" },
-    { "path": "apps/server" },
-    { "path": "tsconfig.tools.json" }
+    {
+      "path": "packages/shared"
+    },
+    {
+      "path": "packages/sim"
+    },
+    {
+      "path": "packages/sim/tsconfig.test.json"
+    },
+    {
+      "path": "apps/client"
+    },
+    {
+      "path": "apps/server"
+    },
+    {
+      "path": "tsconfig.tools.json"
+    }
   ]
 }

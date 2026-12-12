@@ -1,0 +1,1609 @@
+{
+ "totalBytes": 8535772,
+ "models": {
+  "castle.bastion": {
+   "file": "models/castle.bastion.glb",
+   "source": "generated",
+   "tris": 1220,
+   "bytes": 34284,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "castle.bridge": {
+   "file": "models/castle.bridge.glb",
+   "source": "generated",
+   "tris": 580,
+   "bytes": 16220,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_cloth",
+    "root_team_trim"
+   ],
+   "skinned": false
+  },
+  "castle.keep_tower": {
+   "file": "models/castle.keep_tower.glb",
+   "source": "generated",
+   "tris": 572,
+   "bytes": 17536,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "castle.keep_wall": {
+   "file": "models/castle.keep_wall.glb",
+   "source": "generated",
+   "tris": 432,
+   "bytes": 15228,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim"
+   ],
+   "skinned": false
+  },
+  "env.rock_a": {
+   "file": "models/env.rock_a.glb",
+   "source": "pack",
+   "tris": 80,
+   "bytes": 3256,
+   "clips": [],
+   "nodes": [
+    "stone_largeA"
+   ],
+   "skinned": false
+  },
+  "env.rock_b": {
+   "file": "models/env.rock_b.glb",
+   "source": "pack",
+   "tris": 172,
+   "bytes": 5176,
+   "clips": [],
+   "nodes": [
+    "stone_tallB"
+   ],
+   "skinned": false
+  },
+  "env.rock_c": {
+   "file": "models/env.rock_c.glb",
+   "source": "pack",
+   "tris": 72,
+   "bytes": 3164,
+   "clips": [],
+   "nodes": [
+    "stone_largeC"
+   ],
+   "skinned": false
+  },
+  "env.torch": {
+   "file": "models/env.torch.glb",
+   "source": "generated",
+   "tris": 80,
+   "bytes": 6916,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_metal",
+    "root_glow_fire"
+   ],
+   "skinned": false
+  },
+  "env.tree_birch": {
+   "file": "models/env.tree_birch.glb",
+   "source": "pack",
+   "tris": 114,
+   "bytes": 4672,
+   "clips": [],
+   "nodes": [
+    "tree_default"
+   ],
+   "skinned": false
+  },
+  "env.tree_oak": {
+   "file": "models/env.tree_oak.glb",
+   "source": "pack",
+   "tris": 196,
+   "bytes": 5812,
+   "clips": [],
+   "nodes": [
+    "tree_oak"
+   ],
+   "skinned": false
+  },
+  "env.tree_pine": {
+   "file": "models/env.tree_pine.glb",
+   "source": "pack",
+   "tris": 78,
+   "bytes": 4200,
+   "clips": [],
+   "nodes": [
+    "tree_pineTallA"
+   ],
+   "skinned": false
+  },
+  "hero.archer": {
+   "file": "models/hero.archer.glb",
+   "source": "pack",
+   "tris": 7194,
+   "bytes": 365392,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block",
+    "attack_ranged"
+   ],
+   "nodes": [
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "head",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "chest",
+    "spine",
+    "hips",
+    "root",
+    "Ranger_ArmLeft",
+    "Ranger_ArmRight",
+    "Ranger_Body",
+    "Ranger_Cape",
+    "Ranger_Head",
+    "Ranger_LegLeft",
+    "Ranger_LegRight",
+    "Ranger_Quiver",
+    "Rig_Medium",
+    "prop_bow_withString",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "hero.knight": {
+   "file": "models/hero.knight.glb",
+   "source": "pack",
+   "tris": 6212,
+   "bytes": 321588,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block"
+   ],
+   "nodes": [
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "head",
+    "chest",
+    "spine",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "hips",
+    "root",
+    "Knight_ArmLeft",
+    "Knight_ArmRight",
+    "Knight_Body",
+    "Knight_Cape",
+    "Knight_Head",
+    "Knight_Helmet",
+    "Knight_HelmetVisor",
+    "Knight_LegLeft",
+    "Knight_LegRight",
+    "Rig_Medium",
+    "prop_sword_2handed",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "hero.mage": {
+   "file": "models/hero.mage.glb",
+   "source": "pack",
+   "tris": 7108,
+   "bytes": 335848,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block",
+    "cast"
+   ],
+   "nodes": [
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "head",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "chest",
+    "spine",
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "hips",
+    "root",
+    "Mage_ArmLeft",
+    "Mage_ArmRight",
+    "Mage_Body",
+    "Mage_Cape",
+    "Mage_Hat",
+    "Mage_Head",
+    "Mage_LegLeft",
+    "Mage_LegRight",
+    "Rig_Medium",
+    "prop_staff",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "hero.thief": {
+   "file": "models/hero.thief.glb",
+   "source": "pack",
+   "tris": 7529,
+   "bytes": 329280,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block"
+   ],
+   "nodes": [
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "head",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "chest",
+    "spine",
+    "hips",
+    "root",
+    "RogueHooded_ArmLeft",
+    "RogueHooded_ArmRight",
+    "RogueHooded_Body",
+    "RogueHooded_Cape",
+    "RogueHooded_Head",
+    "RogueHooded_LegLeft",
+    "RogueHooded_LegRight",
+    "RogueHooded_Mask",
+    "Rig_Medium",
+    "prop_dagger",
+    "prop_dagger",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "proj.arrow": {
+   "file": "models/proj.arrow.glb",
+   "source": "generated",
+   "tris": 48,
+   "bytes": 5876,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_metal",
+    "root_cloth"
+   ],
+   "skinned": false
+  },
+  "proj.bolt": {
+   "file": "models/proj.bolt.glb",
+   "source": "generated",
+   "tris": 54,
+   "bytes": 4568,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_metal"
+   ],
+   "skinned": false
+  },
+  "proj.magic": {
+   "file": "models/proj.magic.glb",
+   "source": "generated",
+   "tris": 72,
+   "bytes": 3336,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_glow_magic"
+   ],
+   "skinned": false
+  },
+  "proj.stone": {
+   "file": "models/proj.stone.glb",
+   "source": "generated",
+   "tris": 36,
+   "bytes": 3652,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body"
+   ],
+   "skinned": false
+  },
+  "struct.archeryRange": {
+   "file": "models/struct.archeryRange.glb",
+   "source": "pack",
+   "tris": 3819,
+   "bytes": 107100,
+   "clips": [],
+   "nodes": [
+    "building_archeryrange_blue"
+   ],
+   "skinned": false
+  },
+  "struct.armory": {
+   "file": "models/struct.armory.glb",
+   "source": "pack",
+   "tris": 2410,
+   "bytes": 86756,
+   "clips": [],
+   "nodes": [
+    "building_blacksmith_blue"
+   ],
+   "skinned": false
+  },
+  "struct.arrowTower": {
+   "file": "models/struct.arrowTower.glb",
+   "source": "generated",
+   "tris": 428,
+   "bytes": 10540,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.ballista": {
+   "file": "models/struct.ballista.glb",
+   "source": "generated",
+   "tris": 382,
+   "bytes": 16688,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary",
+    "ballista_head",
+    "ballista_head_body",
+    "ballista_head_cloth",
+    "ballista_head_metal"
+   ],
+   "skinned": false
+  },
+  "struct.barracks": {
+   "file": "models/struct.barracks.glb",
+   "source": "pack",
+   "tris": 4007,
+   "bytes": 112196,
+   "clips": [],
+   "nodes": [
+    "building_barracks_blue"
+   ],
+   "skinned": false
+  },
+  "struct.barricade": {
+   "file": "models/struct.barricade.glb",
+   "source": "generated",
+   "tris": 208,
+   "bytes": 7932,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim"
+   ],
+   "skinned": false
+  },
+  "struct.burningOil": {
+   "file": "models/struct.burningOil.glb",
+   "source": "generated",
+   "tris": 228,
+   "bytes": 8452,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_metal",
+    "root_body",
+    "root_glow_fire"
+   ],
+   "skinned": false
+  },
+  "struct.championTent": {
+   "file": "models/struct.championTent.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7820,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.chapel": {
+   "file": "models/struct.chapel.glb",
+   "source": "pack",
+   "tris": 1601,
+   "bytes": 73204,
+   "clips": [],
+   "nodes": [
+    "building_church_blue"
+   ],
+   "skinned": false
+  },
+  "struct.core": {
+   "file": "models/struct.core.glb",
+   "source": "generated",
+   "tris": 368,
+   "bytes": 14016,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_glow_cyan",
+    "root_metal",
+    "crystal",
+    "crystal_glow_cyan"
+   ],
+   "skinned": false
+  },
+  "struct.forge": {
+   "file": "models/struct.forge.glb",
+   "source": "pack",
+   "tris": 1921,
+   "bytes": 81200,
+   "clips": [],
+   "nodes": [
+    "building_watermill_wheel_blue",
+    "building_watermill_blue"
+   ],
+   "skinned": false
+  },
+  "struct.gate": {
+   "file": "models/struct.gate.glb",
+   "source": "generated",
+   "tris": 246,
+   "bytes": 15396,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "door_closed",
+    "door_closed_body",
+    "door_closed_metal",
+    "door_open",
+    "door_open_body",
+    "door_open_metal"
+   ],
+   "skinned": false
+  },
+  "struct.guardhouse": {
+   "file": "models/struct.guardhouse.glb",
+   "source": "pack",
+   "tris": 2138,
+   "bytes": 81268,
+   "clips": [],
+   "nodes": [
+    "building_tower_A_top_blue",
+    "building_tower_A_blue"
+   ],
+   "skinned": false
+  },
+  "struct.heroHall": {
+   "file": "models/struct.heroHall.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7952,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.iceRune": {
+   "file": "models/struct.iceRune.glb",
+   "source": "generated",
+   "tris": 184,
+   "bytes": 7388,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_glow_ice"
+   ],
+   "skinned": false
+  },
+  "struct.listeningPost": {
+   "file": "models/struct.listeningPost.glb",
+   "source": "generated",
+   "tris": 270,
+   "bytes": 11840,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_metal",
+    "root_glow_gold"
+   ],
+   "skinned": false
+  },
+  "struct.listeningStation": {
+   "file": "models/struct.listeningStation.glb",
+   "source": "pack",
+   "tris": 1538,
+   "bytes": 69960,
+   "clips": [],
+   "nodes": [
+    "building_tower_base_blue"
+   ],
+   "skinned": false
+  },
+  "struct.lumberCamp": {
+   "file": "models/struct.lumberCamp.glb",
+   "source": "pack",
+   "tris": 3170,
+   "bytes": 104884,
+   "clips": [],
+   "nodes": [
+    "building_lumbermill_saw_blue",
+    "building_lumbermill_top_blue",
+    "building_lumbermill_blue"
+   ],
+   "skinned": false
+  },
+  "struct.mageTower": {
+   "file": "models/struct.mageTower.glb",
+   "source": "pack",
+   "tris": 2418,
+   "bytes": 86508,
+   "clips": [],
+   "nodes": [
+    "building_tower_B_top_blue",
+    "building_tower_B_blue"
+   ],
+   "skinned": false
+  },
+  "struct.magicTower": {
+   "file": "models/struct.magicTower.glb",
+   "source": "generated",
+   "tris": 548,
+   "bytes": 16472,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_glow_magic",
+    "root_team_trim",
+    "root_team_primary",
+    "orb",
+    "orb_glow_magic"
+   ],
+   "skinned": false
+  },
+  "struct.map_gate": {
+   "file": "models/struct.map_gate.glb",
+   "source": "generated",
+   "tris": 594,
+   "bytes": 40308,
+   "clips": [],
+   "nodes": [
+    "root",
+    "stage_0",
+    "stage_0_body",
+    "stage_0_team_trim",
+    "stage_1",
+    "stage_1_body",
+    "stage_1_team_trim",
+    "stage_2",
+    "stage_2_body",
+    "rubble",
+    "rubble_body",
+    "door_closed",
+    "door_closed_body",
+    "door_closed_metal",
+    "door_open",
+    "door_open_body",
+    "door_open_metal"
+   ],
+   "skinned": false
+  },
+  "struct.map_inner_gate": {
+   "file": "models/struct.map_inner_gate.glb",
+   "source": "generated",
+   "tris": 594,
+   "bytes": 39752,
+   "clips": [],
+   "nodes": [
+    "root",
+    "stage_0",
+    "stage_0_body",
+    "stage_0_team_trim",
+    "stage_1",
+    "stage_1_body",
+    "stage_1_team_trim",
+    "stage_2",
+    "stage_2_body",
+    "rubble",
+    "rubble_body",
+    "door_closed",
+    "door_closed_body",
+    "door_closed_metal",
+    "door_open",
+    "door_open_body",
+    "door_open_metal"
+   ],
+   "skinned": false
+  },
+  "struct.map_inner_wall": {
+   "file": "models/struct.map_inner_wall.glb",
+   "source": "generated",
+   "tris": 600,
+   "bytes": 39756,
+   "clips": [],
+   "nodes": [
+    "root",
+    "stage_0",
+    "stage_0_body",
+    "stage_0_team_trim",
+    "stage_0_team_primary",
+    "stage_1",
+    "stage_1_body",
+    "stage_1_team_trim",
+    "stage_1_team_primary",
+    "stage_2",
+    "stage_2_body",
+    "rubble",
+    "rubble_body"
+   ],
+   "skinned": false
+  },
+  "struct.map_wall": {
+   "file": "models/struct.map_wall.glb",
+   "source": "generated",
+   "tris": 600,
+   "bytes": 39400,
+   "clips": [],
+   "nodes": [
+    "root",
+    "stage_0",
+    "stage_0_body",
+    "stage_0_team_trim",
+    "stage_0_team_primary",
+    "stage_1",
+    "stage_1_body",
+    "stage_1_team_trim",
+    "stage_1_team_primary",
+    "stage_2",
+    "stage_2_body",
+    "rubble",
+    "rubble_body"
+   ],
+   "skinned": false
+  },
+  "struct.map_wall_weak": {
+   "file": "models/struct.map_wall_weak.glb",
+   "source": "generated",
+   "tris": 588,
+   "bytes": 39628,
+   "clips": [],
+   "nodes": [
+    "root",
+    "stage_0",
+    "stage_0_body",
+    "stage_0_team_trim",
+    "stage_0_team_primary",
+    "stage_1",
+    "stage_1_body",
+    "stage_1_team_trim",
+    "stage_1_team_primary",
+    "stage_2",
+    "stage_2_body",
+    "rubble",
+    "rubble_body"
+   ],
+   "skinned": false
+  },
+  "struct.market": {
+   "file": "models/struct.market.glb",
+   "source": "pack",
+   "tris": 3125,
+   "bytes": 94412,
+   "clips": [],
+   "nodes": [
+    "building_market_blue"
+   ],
+   "skinned": false
+  },
+  "struct.pontoon": {
+   "file": "models/struct.pontoon.glb",
+   "source": "generated",
+   "tris": 676,
+   "bytes": 15772,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim"
+   ],
+   "skinned": false
+  },
+  "struct.reinforcementGate": {
+   "file": "models/struct.reinforcementGate.glb",
+   "source": "generated",
+   "tris": 402,
+   "bytes": 19136,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "portcullis_down",
+    "portcullis_down_metal",
+    "portcullis_up",
+    "portcullis_up_metal",
+    "door_closed",
+    "door_closed_body",
+    "door_closed_metal",
+    "door_open",
+    "door_open_body",
+    "door_open_metal"
+   ],
+   "skinned": false
+  },
+  "struct.sappersLodge": {
+   "file": "models/struct.sappersLodge.glb",
+   "source": "pack",
+   "tris": 1126,
+   "bytes": 68008,
+   "clips": [],
+   "nodes": [
+    "building_mine_blue"
+   ],
+   "skinned": false
+  },
+  "struct.shrine": {
+   "file": "models/struct.shrine.glb",
+   "source": "pack",
+   "tris": 726,
+   "bytes": 60356,
+   "clips": [],
+   "nodes": [
+    "building_well_blue"
+   ],
+   "skinned": false
+  },
+  "struct.siegeWorkshop": {
+   "file": "models/struct.siegeWorkshop.glb",
+   "source": "pack",
+   "tris": 2864,
+   "bytes": 93360,
+   "clips": [],
+   "nodes": [
+    "catapult_arm_blue",
+    "catapult_turret_blue",
+    "building_tower_catapult_blue"
+   ],
+   "skinned": false
+  },
+  "struct.spikes": {
+   "file": "models/struct.spikes.glb",
+   "source": "generated",
+   "tris": 220,
+   "bytes": 8372,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_metal"
+   ],
+   "skinned": false
+  },
+  "struct.stoneWall": {
+   "file": "models/struct.stoneWall.glb",
+   "source": "generated",
+   "tris": 324,
+   "bytes": 18760,
+   "clips": [],
+   "nodes": [
+    "root",
+    "stage_0",
+    "stage_0_body",
+    "stage_0_team_trim",
+    "stage_0_team_primary",
+    "stage_1",
+    "stage_1_body",
+    "stage_1_team_trim",
+    "stage_1_team_primary",
+    "stage_2",
+    "stage_2_body",
+    "rubble",
+    "rubble_body"
+   ],
+   "skinned": false
+  },
+  "struct.supplyCamp": {
+   "file": "models/struct.supplyCamp.glb",
+   "source": "pack",
+   "tris": 1011,
+   "bytes": 64428,
+   "clips": [],
+   "nodes": [
+    "building_home_A_blue"
+   ],
+   "skinned": false
+  },
+  "struct.trapdoor": {
+   "file": "models/struct.trapdoor.glb",
+   "source": "generated",
+   "tris": 120,
+   "bytes": 8056,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "door",
+    "door_body",
+    "door_metal"
+   ],
+   "skinned": false
+  },
+  "struct.treasury": {
+   "file": "models/struct.treasury.glb",
+   "source": "pack",
+   "tris": 1393,
+   "bytes": 71320,
+   "clips": [],
+   "nodes": [
+    "building_home_B_blue"
+   ],
+   "skinned": false
+  },
+  "struct.warCamp": {
+   "file": "models/struct.warCamp.glb",
+   "source": "pack",
+   "tris": 4048,
+   "bytes": 116044,
+   "clips": [],
+   "nodes": [
+    "building_castle_blue"
+   ],
+   "skinned": false
+  },
+  "struct.watchTower": {
+   "file": "models/struct.watchTower.glb",
+   "source": "generated",
+   "tris": 396,
+   "bytes": 12040,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
+  "struct.woodWall": {
+   "file": "models/struct.woodWall.glb",
+   "source": "generated",
+   "tris": 384,
+   "bytes": 20308,
+   "clips": [],
+   "nodes": [
+    "root",
+    "stage_0",
+    "stage_0_body",
+    "stage_0_team_trim",
+    "stage_1",
+    "stage_1_body",
+    "stage_1_team_trim",
+    "stage_2",
+    "stage_2_body",
+    "stage_2_team_trim",
+    "rubble",
+    "rubble_body"
+   ],
+   "skinned": false
+  },
+  "unit.archer": {
+   "file": "models/unit.archer.glb",
+   "source": "pack",
+   "tris": 2562,
+   "bytes": 340124,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block",
+    "attack_ranged"
+   ],
+   "nodes": [
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "head",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "chest",
+    "spine",
+    "hips",
+    "root",
+    "Rogue_ArmLeft",
+    "Rogue_ArmRight",
+    "Rogue_Body",
+    "Rogue_Cape",
+    "Rogue_Head",
+    "Rogue_LegLeft",
+    "Rogue_LegRight",
+    "Rig_Medium",
+    "prop_bow_withString",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.catapult": {
+   "file": "models/unit.catapult.glb",
+   "source": "pack",
+   "tris": 928,
+   "bytes": 33836,
+   "clips": [],
+   "nodes": [
+    "siege-catapult",
+    "catapult",
+    "wheel_0",
+    "wheel_1",
+    "wheel_2",
+    "wheel_3",
+    "root"
+   ],
+   "skinned": false
+  },
+  "unit.crossbowman": {
+   "file": "models/unit.crossbowman.glb",
+   "source": "pack",
+   "tris": 2729,
+   "bytes": 342136,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block",
+    "attack_ranged"
+   ],
+   "nodes": [
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "head",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "chest",
+    "spine",
+    "hips",
+    "root",
+    "Ranger_ArmLeft",
+    "Ranger_ArmRight",
+    "Ranger_Body",
+    "Ranger_Cape",
+    "Ranger_Head",
+    "Ranger_LegLeft",
+    "Ranger_LegRight",
+    "Ranger_Quiver",
+    "Rig_Medium",
+    "prop_crossbow_2handed",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.footman": {
+   "file": "models/unit.footman.glb",
+   "source": "pack",
+   "tris": 2579,
+   "bytes": 273504,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block"
+   ],
+   "nodes": [
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "head",
+    "chest",
+    "spine",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "hips",
+    "root",
+    "Knight_ArmLeft",
+    "Knight_ArmRight",
+    "Knight_Body",
+    "Knight_Cape",
+    "Knight_Head",
+    "Knight_Helmet",
+    "Knight_HelmetVisor",
+    "Knight_LegLeft",
+    "Knight_LegRight",
+    "Rig_Medium",
+    "prop_sword_1handed",
+    "prop_shield_badge_color",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.pontooner": {
+   "file": "models/unit.pontooner.glb",
+   "source": "pack",
+   "tris": 2645,
+   "bytes": 333684,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "block",
+    "attack_melee"
+   ],
+   "nodes": [
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "head",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "chest",
+    "spine",
+    "hips",
+    "root",
+    "Engineer_ArmLeft",
+    "Engineer_ArmRight",
+    "Engineer_Backpack",
+    "Engineer_Body",
+    "Engineer_Goggles",
+    "Engineer_Head",
+    "Engineer_LegLeft",
+    "Engineer_LegRight",
+    "Rig_Medium",
+    "prop_axe_1handed_Large",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.priest": {
+   "file": "models/unit.priest.glb",
+   "source": "pack",
+   "tris": 2794,
+   "bytes": 295856,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block",
+    "cast"
+   ],
+   "nodes": [
+    "head",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "chest",
+    "spine",
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "hips",
+    "root",
+    "Druid_ArmLeft",
+    "Druid_ArmRight",
+    "Druid_Backpack",
+    "Druid_Body",
+    "Druid_Head",
+    "Druid_LegLeft",
+    "Druid_LegRight",
+    "Rig_Medium",
+    "prop_druid_staff",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.ram": {
+   "file": "models/unit.ram.glb",
+   "source": "pack",
+   "tris": 1112,
+   "bytes": 39620,
+   "clips": [],
+   "nodes": [
+    "siege-ram",
+    "ram_log_0",
+    "wheel_0",
+    "wheel_1",
+    "wheel_2",
+    "wheel_3",
+    "wheel_4",
+    "wheel_5",
+    "root"
+   ],
+   "skinned": false
+  },
+  "unit.sapper": {
+   "file": "models/unit.sapper.glb",
+   "source": "pack",
+   "tris": 2907,
+   "bytes": 298620,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "block",
+    "attack_melee"
+   ],
+   "nodes": [
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "head",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "chest",
+    "spine",
+    "hips",
+    "root",
+    "Engineer_ArmLeft",
+    "Engineer_ArmRight",
+    "Engineer_Backpack",
+    "Engineer_Body",
+    "Engineer_Goggles",
+    "Engineer_Head",
+    "Engineer_LegLeft",
+    "Engineer_LegRight",
+    "Rig_Medium",
+    "prop_engineer_Wrench",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.shieldbearer": {
+   "file": "models/unit.shieldbearer.glb",
+   "source": "pack",
+   "tris": 2618,
+   "bytes": 315952,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block"
+   ],
+   "nodes": [
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "head",
+    "chest",
+    "spine",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "hips",
+    "root",
+    "Knight_ArmLeft",
+    "Knight_ArmRight",
+    "Knight_Body",
+    "Knight_Cape",
+    "Knight_Head",
+    "Knight_Helmet",
+    "Knight_HelmetVisor",
+    "Knight_LegLeft",
+    "Knight_LegRight",
+    "Rig_Medium",
+    "prop_shield_square",
+    "prop_axe_1handed_Large",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.sniper": {
+   "file": "models/unit.sniper.glb",
+   "source": "pack",
+   "tris": 2616,
+   "bytes": 295660,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block",
+    "attack_ranged"
+   ],
+   "nodes": [
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "head",
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "chest",
+    "spine",
+    "hips",
+    "root",
+    "RogueHooded_ArmLeft",
+    "RogueHooded_ArmRight",
+    "RogueHooded_Body",
+    "RogueHooded_Cape",
+    "RogueHooded_Head",
+    "RogueHooded_LegLeft",
+    "RogueHooded_LegRight",
+    "RogueHooded_Mask",
+    "Rig_Medium",
+    "prop_crossbow_2handed",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.swordsman": {
+   "file": "models/unit.swordsman.glb",
+   "source": "pack",
+   "tris": 2631,
+   "bytes": 306992,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block"
+   ],
+   "nodes": [
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "head",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "chest",
+    "spine",
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "hips",
+    "root",
+    "Barbarian_ArmLeft",
+    "Barbarian_ArmRight",
+    "Barbarian_BearHat",
+    "Barbarian_Body",
+    "Barbarian_Head",
+    "Barbarian_LegLeft",
+    "Barbarian_LegRight",
+    "Rig_Medium",
+    "prop_sword_1handed",
+    "prop_shield_round",
+    "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.troll": {
+   "file": "models/unit.troll.glb",
+   "source": "pack",
+   "tris": 6786,
+   "bytes": 363332,
+   "clips": [
+    "idle",
+    "hit",
+    "death_fallback",
+    "walk",
+    "run",
+    "attack_melee",
+    "block"
+   ],
+   "nodes": [
+    "handslot_l",
+    "hand_l",
+    "wrist_l",
+    "lowerarm_l",
+    "upperarm_l",
+    "head",
+    "handslot_r",
+    "hand_r",
+    "wrist_r",
+    "lowerarm_r",
+    "upperarm_r",
+    "chest",
+    "spine",
+    "toes_r",
+    "foot_r",
+    "lowerleg_r",
+    "upperleg_r",
+    "toes_l",
+    "foot_l",
+    "lowerleg_l",
+    "upperleg_l",
+    "hips",
+    "root",
+    "Barbarian_Large_ArmLeft",
+    "Barbarian_Large_ArmRight",
+    "Barbarian_Large_BearHat",
+    "Barbarian_Large_BearPelt",
+    "Barbarian_Large_Body",
+    "Barbarian_Large_Head",
+    "Barbarian_Large_LegLeft",
+    "Barbarian_Large_LegRight",
+    "Barbarian_Large_ShoulderpadLeft",
+    "Barbarian_Large_ShoulderpadRight",
+    "Rig_Large",
+    "prop_axe_2handed_Large",
+    "root_fit"
+   ],
+   "skinned": true
+  }
+ },
+ "textures": {
+  "cobble": {
+   "file": "textures/cobble.webp",
+   "low": "textures/cobble_low.webp",
+   "bytes": 126910
+  },
+  "dirt": {
+   "file": "textures/dirt.webp",
+   "low": "textures/dirt_low.webp",
+   "bytes": 495686
+  },
+  "grass": {
+   "file": "textures/grass.webp",
+   "low": "textures/grass_low.webp",
+   "bytes": 373472
+  },
+  "mud": {
+   "file": "textures/mud.webp",
+   "low": "textures/mud_low.webp",
+   "bytes": 216690
+  },
+  "planks": {
+   "file": "textures/planks.webp",
+   "low": "textures/planks_low.webp",
+   "bytes": 95872
+  },
+  "rock": {
+   "file": "textures/rock.webp",
+   "low": "textures/rock_low.webp",
+   "bytes": 312862
+  },
+  "roof": {
+   "file": "textures/roof.webp",
+   "low": "textures/roof_low.webp",
+   "bytes": 12492
+  },
+  "stonewall": {
+   "file": "textures/stonewall.webp",
+   "low": "textures/stonewall_low.webp",
+   "bytes": 113276
+  },
+  "water_normal": {
+   "file": "textures/water_normal.webp",
+   "low": "textures/water_normal_low.webp",
+   "bytes": 258932
+  }
+ }
+}

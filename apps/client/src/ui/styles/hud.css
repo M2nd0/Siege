@@ -1,0 +1,546 @@
+/* Commander HUD (hud-*): top bar, minimap, command / selection panels, prep, announcements. */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--f-body);
+  font-size: var(--fs-sm);
+}
+.hud .ui-panel,
+.hud .hud-topbar,
+.hud .hud-minimap,
+.hud .hud-prep,
+.hud .ui-modal,
+.hud .ui-modal-back {
+  pointer-events: auto;
+}
+.hud-topbar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--sp-4);
+  align-items: center;
+  padding: var(--sp-2) var(--sp-5);
+  white-space: nowrap;
+  min-height: 44px;
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 2px solid var(--c-oak-900);
+  border-top: 0;
+  border-radius: 0 0 26px 26px;
+  box-shadow: var(--frame);
+  font-family: var(--f-head);
+  color: var(--c-brass-100);
+  font-variant-numeric: tabular-nums lining-nums;
+  animation: hud-topbar-in var(--t-slow) var(--ease) both;
+}
+@keyframes hud-topbar-in {
+  from {
+    opacity: 0;
+    translate: 0 -100%;
+  }
+}
+.hud-topbar .hud-gold {
+  color: var(--c-brass-100);
+  font-weight: 700;
+  font-size: var(--fs-md);
+}
+.hud-core {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  color: var(--c-text-dim);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.hud-corebar {
+  position: relative;
+  display: inline-block;
+  width: 120px;
+  height: 12px;
+  background: var(--c-well);
+  border: 1px solid #000;
+  box-shadow: 0 0 0 1px var(--c-brass-500);
+  overflow: hidden;
+}
+.hud-corefill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(var(--c-ember), var(--c-ember-2));
+  transition: width var(--t-slow) var(--ease);
+}
+.hud-coremark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--c-active-1);
+}
+.hud-phase {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.hud-role {
+  padding: 1px var(--sp-3);
+  border-radius: var(--r-sm);
+  border: 1px solid #000;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: var(--fs-xs);
+}
+.hud-role.att {
+  background: linear-gradient(var(--c-att), var(--c-att-2));
+}
+.hud-role.def {
+  background: linear-gradient(var(--c-def), var(--c-def-2));
+}
+.hud-announce {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.hud-ann {
+  padding: var(--sp-1) var(--sp-4);
+  border-radius: var(--r-md);
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 2px solid var(--c-oak-900);
+  box-shadow: var(--frame);
+  font-family: var(--f-head);
+  font-size: var(--fs-md);
+  color: var(--c-brass-100);
+  animation: ui-life calc(var(--life, 5) * 1s) var(--ease) both;
+}
+.hud-ann.good {
+  color: var(--c-good);
+}
+.hud-ann.bad {
+  color: var(--c-bad);
+}
+.hud-toasts {
+  position: absolute;
+  bottom: 370px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.hud-toast {
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-md);
+  background: linear-gradient(var(--c-att), var(--c-att-2));
+  color: var(--c-brass-100);
+  border: 1px solid #000;
+  animation: ui-life calc(var(--life, 2.5) * 1s) var(--ease) both;
+}
+.hud-minimap {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  border: 2px solid var(--c-oak-900);
+  border-radius: var(--r-md);
+  box-shadow:
+    0 0 0 2px var(--c-brass-500),
+    0 6px 16px #000b;
+  background: #111;
+  cursor: crosshair;
+  animation: ui-rise var(--t-slow) var(--ease) both;
+}
+.hud-cmdpanel {
+  position: absolute;
+  bottom: 10px;
+  left: 244px;
+  width: max-content;
+  max-width: min(620px, calc(100vw - 600px));
+  /* Never taller than the minimap (220 px canvas + 2 × 2 px border): lists scroll or page. */
+  height: calc(var(--minimap-px, 220px) + 4px);
+  overflow: hidden;
+  padding: var(--sp-2) var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: stretch;
+  animation: ui-rise var(--t-slow) var(--ease) both;
+}
+.hud-tabs {
+  display: flex;
+  gap: var(--sp-1);
+}
+.hud-tabs .ui-btn.hud-tab {
+  flex: 1 1 0;
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hud-cmdbody {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+.hud-tabbody {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  /* No scrolling: lists longer than two rows are split into pages (BuildTab). */
+  overflow: hidden;
+}
+.hud-pagebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hud-pager {
+  display: flex;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.hud-pager .ui-btn {
+  min-height: 20px;
+  min-width: 24px;
+  padding: 0 var(--sp-1);
+}
+.hud-tabbody > * {
+  animation: ui-fade var(--t-med) var(--ease) both;
+}
+.hud-wavebox {
+  flex: 0 0 196px;
+  gap: var(--sp-1);
+}
+.hud-btnrow {
+  display: flex;
+  gap: var(--sp-1);
+}
+.hud-btnrow .ui-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-xs);
+}
+.hud-selpanel {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 320px;
+  padding: var(--sp-2) var(--sp-3);
+  animation: ui-rise var(--t-slow) var(--ease) both;
+}
+.hud-cmdpanel .ui-section {
+  padding: var(--sp-2);
+  background: var(--parch);
+  background-image: var(--tex-parch), var(--parch);
+  background-blend-mode: multiply, normal;
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-sm);
+  color: var(--c-ink);
+}
+.hud-cmdpanel .ui-label,
+.hud-selpanel .ui-label {
+  color: var(--c-ink-2);
+}
+.hud-selpanel .ui-label {
+  color: var(--c-text-dim);
+}
+.hud-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 80px);
+  gap: var(--sp-1);
+}
+.hud-grid .ui-btn {
+  min-width: 0;
+  width: 80px;
+  overflow: hidden;
+  padding: var(--sp-1) 2px;
+  text-align: center;
+  line-height: 1.1;
+  letter-spacing: 0;
+  white-space: normal;
+  hyphens: auto;
+  min-height: 0;
+  height: 60px;
+  font-size: var(--fs-xs);
+}
+.hud-cmdpanel .hud-grid .ui-btn .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+.hud-wavebox .ui-btn.hud-send {
+  margin-top: var(--sp-1);
+  min-height: 40px;
+  font-size: var(--fs-sm);
+}
+.hud-waves {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 110px;
+  overflow-y: auto;
+}
+.hud-wave {
+  display: flex;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.hud-wname {
+  cursor: pointer;
+  min-width: 120px;
+}
+.hud-hint {
+  flex-basis: 100%;
+  color: var(--c-brass-100);
+}
+.hud-sendbox {
+  flex-direction: row;
+  align-items: center;
+}
+.hud-send {
+  flex-direction: row;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+}
+.hud-ring-bg {
+  fill: none;
+  stroke: var(--c-oak-900);
+  stroke-width: 3;
+}
+.hud-ring-fg {
+  transition: stroke-dashoffset 120ms linear;
+  fill: none;
+  stroke: var(--c-ember);
+  stroke-width: 3;
+}
+.hud-ptitle {
+  font-family: var(--f-head);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  color: var(--c-brass-100);
+}
+.hud-selbox {
+  position: absolute;
+  animation: ui-fade var(--t-fast) var(--ease) both;
+  border: 1px solid var(--c-brass-300);
+  background: rgba(217, 182, 106, 0.15);
+}
+.hud-prep {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: center;
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 2px solid var(--c-oak-900);
+  border-radius: var(--r-md);
+  box-shadow: var(--frame);
+  color: var(--c-text);
+  animation: ui-drop var(--t-slow) var(--ease) both;
+}
+.hud-prep-head {
+  font-family: var(--f-head);
+  font-size: var(--fs-md);
+}
+.hud-herobtn {
+  min-width: 80px;
+  font-size: var(--fs-sm);
+  padding: var(--sp-2) var(--sp-3);
+}
+.hud-tooltip {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  padding: var(--sp-2) var(--sp-3);
+  background-image: var(--oak);
+  background-blend-mode: multiply, normal;
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-md);
+  max-width: 280px;
+  animation: ui-fade var(--t-med) var(--ease) both;
+}
+.tut-panel {
+  color: var(--c-text);
+}
+
+/* Unit debug overlay (UNIT_CONTROL v1.2 D1): local/bot/practice matches only. */
+.udbg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.udbg-panel {
+  position: fixed;
+  left: var(--sp-2);
+  bottom: var(--sp-2);
+  z-index: 41;
+  max-width: 560px;
+  max-height: 40vh;
+  overflow: auto;
+  padding: var(--sp-2);
+  background: var(--c-oak-900);
+  border: 1px solid var(--c-oak-500);
+  border-radius: var(--r-md);
+  color: var(--c-brass-100);
+  font: 11px/1.35 monospace;
+  white-space: pre;
+}
+
+.udbg-sub {
+  margin-top: var(--sp-1);
+  opacity: 0.7;
+}
+
+.udbg-ev {
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--c-brass-100);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.hud-seltypes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: var(--sp-1) 0;
+}
+.hud-seltype {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  background: linear-gradient(var(--c-parch-300), var(--c-parch-500));
+  border: 1px solid var(--c-oak-900);
+  border-radius: var(--r-sm);
+  color: var(--c-ink);
+  font-family: var(--f-head);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition:
+    filter var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.hud-seltype:hover {
+  filter: brightness(1.08);
+}
+.hud-seltype:active {
+  transform: scale(0.97);
+}
+.hud-seltype .ui-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--c-ink);
+}
+.hud-seltype-n {
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+.hud-seltype-name {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hud-roles .ui-btn {
+  text-transform: capitalize;
+}
+
+/* v1.1: queue strip, tech row, locked buttons (C4) */
+.hud-queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.hud-queueitem {
+  cursor: context-menu;
+}
+.hud-tech {
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+}
+.hud-techicon .ui-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--c-brass-300);
+}
+.ui-btn.locked {
+  filter: grayscale(1);
+}
+/* Command panel tooltip (UI_STYLE §5): above the hovered tile, never covers it. */
+.hud-tooltip.hud-tip {
+  position: fixed;
+  z-index: 60;
+  width: max-content;
+  pointer-events: none;
+  color: var(--c-text);
+  box-shadow: var(--frame);
+}
+.hud-tip-title {
+  font-family: var(--f-head);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-brass-100);
+  margin-bottom: var(--sp-1);
+}
+.hud-tip div:not(.hud-tip-title):first-of-type {
+  font-family: var(--f-head);
+  color: var(--c-brass-300);
+}
+
+/* Training queue badge on a unit tile: ring drains while the head unit trains. */
+.hud-qring {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--c-ember) calc(var(--rem, 1) * 360deg), var(--c-well) 0);
+  border: 1px solid var(--c-oak-900);
+  pointer-events: none;
+}
+.hud-qring::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--c-oak-800);
+}
+.hud-qring b {
+  position: relative;
+  font-family: var(--f-head);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--c-brass-100);
+}
+.hud-grid .ui-btn {
+  position: relative;
+}
