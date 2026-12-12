@@ -7,11 +7,9 @@ import {
   type Phase,
   type PlayerIdx,
 } from '@siege/shared';
-import { applyDamage } from '../combat/damage';
 import { createMatch, type Match } from '../match/match';
 import { destroyStructure } from '../structures/structures';
 import { spawnUnit } from '../units/spawn';
-import type { StructureEntity } from '../world/entities';
 import { getCore } from '../world/world';
 import { mapStructure, setPhase, structuresOfType } from './helpers';
 
@@ -25,8 +23,6 @@ function match(phase: Phase): Match {
   setPhase(m, phase);
   return m;
 }
-
-const hit = { id: 0 as const, side: 'ATT' as const, x: 0, z: 0 };
 
 function placed(m: Match, structureType: 'woodWall' | 'reinforcementGate' | 'spikes'): EntityId {
   const r = m.applyCommand(DEF, { t: 'place', structureType, cell: { x: 85, z: 100 }, rot: 0 });
@@ -198,28 +194,6 @@ const CASES: Record<CommandType, Case> = {
       )!.id,
     }),
     gold: true,
-  },
-  repair: {
-    p: DEF,
-    ok: 'BATTLE',
-    wrong: 'ROUND_END',
-    gold: true,
-    cmd: (m) => {
-      const seg = mapStructure(m.world, 'outer_north_5');
-      // Below the 60 % battle repair cap (v1.1 §6).
-      applyDamage(m.world, seg, 900, hit, 'melee');
-      return { t: 'repair', id: seg.id };
-    },
-  },
-  cancelRepair: {
-    p: DEF,
-    ok: 'PREP',
-    wrong: 'COUNTDOWN',
-    cmd: (m) => {
-      const seg = mapStructure(m.world, 'outer_north_5');
-      seg.repair = { pausedUntil: 0, debt: 0 };
-      return { t: 'cancelRepair', id: seg.id };
-    },
   },
   rebuild: {
     p: DEF,
@@ -402,13 +376,5 @@ describe('command layer (TECH_PLAN §5.9)', () => {
     expect(m.applyCommand(DEF, { t: 'wheel', option: 'buyCrossbowmen' }).ok).toBe(true);
     for (let i = 0; i < 400; i++) m.step(); // 1 s production per guard
     expect(m.applyCommand(DEF, { t: 'wheel', option: 'guardsToMainGate' }).ok).toBe(true);
-    expect(m.applyCommand(DEF, { t: 'wheel', option: 'repairCore' })).toEqual({
-      ok: false,
-      reason: 'full',
-    });
-    const seg = mapStructure(m.world, 'outer_north_5') as StructureEntity;
-    applyDamage(m.world, seg, 900, hit, 'melee');
-    expect(m.applyCommand(DEF, { t: 'wheel', option: 'repairWeakestWall' }).ok).toBe(true);
-    expect(seg.repair).not.toBeNull();
   });
 });

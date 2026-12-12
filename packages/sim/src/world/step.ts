@@ -10,6 +10,7 @@ import { updateConstruction } from '../structures/build';
 import { updateVisibility } from '../fog/visibility';
 import { updatePontoons } from '../structures/pontoon';
 import { updateRepairs } from '../structures/repair';
+import { updateWorkers } from '../units/workers';
 import { updateTowers } from '../structures/towers';
 import { updateCampWatch } from '../structures/camp';
 import { updateTraps } from '../structures/traps';
@@ -57,6 +58,7 @@ export function stepWorld(world: World): void {
   updateProjectiles(world);
   updateTraps(world);
   updateAreaEffects(world);
+  updateWorkers(world);
   updateRepairs(world);
   cleanupDead(world);
   world.tick++;

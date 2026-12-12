@@ -993,10 +993,6 @@ export class Commander {
     void this.cmd({ t: 'upgrade', id, upgrade });
   }
 
-  repair(id: EntityId, on: boolean): void {
-    void this.cmd(on ? { t: 'repair', id } : { t: 'cancelRepair', id });
-  }
-
   rebuild(id: EntityId): void {
     void this.cmd({ t: 'rebuild', id });
   }

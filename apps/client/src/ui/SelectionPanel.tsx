@@ -139,15 +139,6 @@ export function SelectionPanel() {
         )}
         {def && (
           <div className="ui-row">
-            {!rubble && s.hp < s.maxHp && (
-              <Btn
-                data-testid="sel-repair"
-                disabled={!(prep || live)}
-                onClick={() => c.repair(id, !repairing)}
-              >
-                {repairing ? 'Cancel repair' : 'Repair'}
-              </Btn>
-            )}
             {!rubble && (WALL_ARCHER_WALLS as readonly string[]).includes(s.type) && (
               <Btn
                 data-testid="sel-wall-archer"

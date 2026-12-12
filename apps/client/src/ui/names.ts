@@ -8,6 +8,7 @@ import {
   STRUCTURE_STATS,
   UNIT_STATS,
   WATCH_TOWER,
+  WORKERS,
   type BuildingType,
   type BuiltStructureType,
   type HeroClass,
@@ -108,6 +109,7 @@ const UNIT_INFO: Record<UnitType, string> = {
   crossbowman: 'Defender ranged guard. Shoots further from the wall.',
   priest: 'Heals nearby defenders.',
   wallArcher: 'Stands on one wall segment. Immortal; dies only when its wall falls.',
+  worker: "Walks to damaged defender structures and repairs them. Dies with its masons' hut.",
 };
 
 const secs = (n: number): string => `${Math.round(n * 10) / 10} s`;
@@ -150,6 +152,9 @@ export function buildingTooltip(t: BuildingType): string[] {
   if (t === 'watchTower') {
     lines.push(`Sees ${WATCH_TOWER.sight} m and shoots defenders within ${WATCH_TOWER.range} m.`);
     lines.push('Build it anywhere in or around the forest to scout.');
+  } else if (t === 'masonHut') {
+    lines.push(`Trains up to ${WORKERS.perHut} workers that repair damaged structures.`);
+    lines.push('Workers repair for gold; they die if the hut falls.');
   } else if (t === 'championTent' || t === 'heroHall') {
     lines.push(`Recruits your hero (${HERO.cost} gold): knight, archer, mage or thief.`);
     lines.push('One hero at a time; select the building to pick the class.');

@@ -11,9 +11,9 @@ const mk = () => {
 };
 
 describe('TutorialDirector (§12.4)', () => {
-  it('has 10 attack and 6 defence steps', () => {
+  it('has 10 attack and 5 defence steps', () => {
     expect(TUTORIAL_STEPS.filter((s) => s.round === 1)).toHaveLength(10);
-    expect(TUTORIAL_STEPS.filter((s) => s.round === 2)).toHaveLength(6);
+    expect(TUTORIAL_STEPS.filter((s) => s.round === 2)).toHaveLength(5);
   });
 
   it('advances only on the step action', () => {
@@ -64,7 +64,6 @@ describe('TutorialDirector (§12.4)', () => {
     cmd({ t: 'place', structureType: 'arrowTower', cell: { x: 1, z: 1 }, rot: 0 });
     cmd({ t: 'place', structureType: 'spikes', cell: { x: 2, z: 2 }, rot: 0 });
     cmd({ t: 'buyGuard', guardType: 'footman', count: 1, spawn: 'core' });
-    cmd({ t: 'repair', id: E(3) }, false);
     cmd({ t: 'wheel', option: 'guardsHold' as never });
     d.feed({ k: 'roundEnd', round: 2, won: true });
     expect(d.finished).toBe(true);

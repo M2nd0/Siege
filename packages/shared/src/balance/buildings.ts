@@ -128,6 +128,8 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   // ---- hero buildings (DECISIONS 2026-12-09): the most expensive building; recruits the hero ----
   championTent: { ...prod('ATT', 1000, 0, 1500, 4, null, []), limit: 1 },
   heroHall: { ...prod('DEF', 1000, 0, 1800, 4, null, []), limit: 1 },
+  // ---- defender masons' hut (DECISIONS 2026-12-12): trains workers that repair structures ----
+  masonHut: { ...prod('DEF', 250, 0, 900, 4, null, []), limit: 2 },
   // ---- attacker lookout (DECISIONS 2026-12-08): scouting now that ATT has no free vision ----
   watchTower: {
     ...b,
@@ -142,6 +144,24 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
     zones: Zone.ATT_BASE | Zone.ATT_BELT | Zone.ATT_FORWARD | Zone.FOREST,
   },
 };
+
+/**
+ * Defender workers (DECISIONS 2026-12-12). A masons' hut keeps `perHut` workers alive; each
+ * replacement is trained `trainSeconds` after the last one and costs `cost` gold. Workers walk to
+ * the most damaged defender structure (no other worker on it), repair it at `repairFracPerSec` of
+ * its maxHp and pay the usual gold per HP. The repair cap and the pause after a hit still apply.
+ */
+export const WORKERS = {
+  perHut: 3,
+  cost: 60,
+  trainSeconds: 15,
+  /** Repair speed per worker (fraction of maxHp per second). The core uses `ECONOMY.coreRepairHpPerSec`. */
+  repairFracPerSec: 0.05,
+  /** A worker works on a structure within this distance (m) of its footprint. */
+  reachDist: 2.5,
+  /** While walking, the worker re-plans its path this often (s). */
+  repathSeconds: 2,
+} as const;
 
 /** ATT watch tower (DECISIONS 2026-12-08): sight radius and arrow fire. */
 export const WATCH_TOWER = {

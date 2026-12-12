@@ -289,6 +289,18 @@ export interface UnitEntity extends EntityBase {
   stance: Stance;
   /** Wall segment this unit is bound to (wall archer), 0 = none. It dies with the wall. */
   anchorId: EntityId | 0;
+  /** Defender worker state (DECISIONS 2026-12-12); null for every other unit. */
+  worker: WorkerState | null;
+}
+
+/** A worker's job: the structure it repairs and whether it is standing in reach of it. */
+export interface WorkerState {
+  /** Structure being repaired (or walked to), 0 = no job. */
+  targetId: number;
+  /** In reach of the target and repairing it. */
+  working: boolean;
+  /** Tick from which the path to the target may be planned again. */
+  nextRepathTick: number;
 }
 
 /** Commander order given to an AI hero (TECH_PLAN §7.3 FollowOrder). */
@@ -380,10 +392,17 @@ export interface RepairState {
   pausedUntil: number;
   /** Fractional gold owed. */
   debt: number;
+  /** Worker repairing it (DECISIONS 2026-12-12), 0 = started directly. A dead worker's repair stops. */
+  worker: number;
 }
 
 export interface RebuildState {
   /** Earliest completion tick. */
+  readyTick: number;
+}
+
+/** Masons' hut: the next worker is trained at `readyTick` (DECISIONS 2026-12-12). */
+export interface TrainState {
   readyTick: number;
 }
 
@@ -421,6 +440,8 @@ export interface StructureEntity extends EntityBase {
   trap: TrapState | null;
   repair: RepairState | null;
   rebuild: RebuildState | null;
+  /** Masons' hut: training of the next worker, null = none pending. */
+  train: TrainState | null;
   /** Gate: the barricade built in its gap; 0 otherwise. */
   attachedTo: EntityId | 0;
   /** Production building: order given to units it spawns (§7 rally point), null = none. */

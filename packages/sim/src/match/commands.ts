@@ -25,7 +25,7 @@ import {
   sellStructure,
   upgradeStructure,
 } from '../structures/build';
-import { cancelRepair, startRebuild, startRepair } from '../structures/repair';
+import { startRebuild } from '../structures/repair';
 import { isStructureTargetable } from '../structures/structures';
 import { buyGuards, callReinforcements } from '../units/guards';
 import { buyWallArcher } from '../units/wallArcher';
@@ -352,10 +352,6 @@ export function applyWorldCommand(
       return buyGuards(world, cmd.guardType, cmd.count, cmd.spawn);
     case 'buyWallArcher':
       return isInt(cmd.wallId) ? buyWallArcher(world, cmd.wallId) : reject('not_found');
-    case 'repair':
-      return startRepair(world, cmd.id);
-    case 'cancelRepair':
-      return cancelRepair(world, cmd.id);
     case 'rebuild':
       return startRebuild(world, cmd.id);
     case 'callReinforcements':
@@ -519,7 +515,8 @@ export function applyWheel(
         return reject('option');
     }
   }
-  const guards = ownUnits(world, 'DEF');
+  // Wall archers and workers are bound to a structure and are not guards (DECISIONS 2026-12-12).
+  const guards = ownUnits(world, 'DEF').filter((u) => u.anchorId === 0);
   switch (option) {
     case 'guardsToCore':
       return orderAll(world, side, guards, 'move', def.defenderSpawn);
@@ -546,22 +543,6 @@ export function applyWheel(
       return buyGuards(world, 'footman', WHEEL.footmen, 'core');
     case 'buyCrossbowmen':
       return buyGuards(world, 'crossbowman', WHEEL.crossbowmen, 'core');
-    case 'repairWeakestWall': {
-      let best: StructureEntity | null = null;
-      for (const e of world.entities.values()) {
-        if (e.kind !== 'Structure' || e.side !== 'DEF' || !e.alive || e.rubble || e.repair)
-          continue;
-        if (
-          !['map_wall', 'map_wall_weak', 'map_inner_wall', 'woodWall', 'stoneWall'].includes(e.type)
-        )
-          continue;
-        if (e.hp >= e.maxHp) continue;
-        if (!best || e.hp / e.maxHp < best.hp / best.maxHp) best = e;
-      }
-      return best ? startRepair(world, best.id) : reject('nothing_to_repair');
-    }
-    case 'repairCore':
-      return startRepair(world, world.coreId);
     case 'callReinforcements': {
       for (const e of world.entities.values()) {
         if (

@@ -26,6 +26,7 @@ const WALL_TYPES: ReadonlySet<string> = new Set([
   'gate',
 ]);
 
+export const isGuardType = (t: string): boolean => GUARD_TYPES.has(t);
 export const isGuard = (e: ViewEntity): boolean => e.kind === 'Unit' && GUARD_TYPES.has(e.type);
 export const isSiege = (e: ViewEntity): boolean => e.kind === 'Unit' && SIEGE_TYPES.has(e.type);
 export const isTower = (e: ViewEntity): boolean =>

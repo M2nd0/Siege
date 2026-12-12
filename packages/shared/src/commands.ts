@@ -70,8 +70,6 @@ export const WHEEL_OPTIONS = {
     'guardsAttackNearest',
     'buyFootmen',
     'buyCrossbowmen',
-    'repairWeakestWall',
-    'repairCore',
     'callReinforcements',
   ],
 } as const;
@@ -102,8 +100,6 @@ export type Command =
   | { t: 'buyGuard'; guardType: DefGuardType; count: number; spawn: 'core' | EntityId }
   /** Buys one wall archer on a wall segment (2026-12-11); the wall must have none yet. */
   | { t: 'buyWallArcher'; wallId: EntityId }
-  | { t: 'repair'; id: EntityId }
-  | { t: 'cancelRepair'; id: EntityId }
   | { t: 'rebuild'; id: EntityId }
   | { t: 'callReinforcements'; gateId: EntityId }
   | {
@@ -161,8 +157,6 @@ export const COMMAND_RULES: Record<CommandType, CommandRule> = {
   upgrade: { side: 'DEF', phases: ['PREP', 'BATTLE'] },
   buyGuard: { side: 'DEF', phases: PLAY },
   buyWallArcher: { side: 'DEF', phases: PLAY },
-  repair: { side: 'DEF', phases: PLAY },
-  cancelRepair: { side: 'DEF', phases: PLAY },
   rebuild: { side: 'DEF', phases: ['PREP', 'BATTLE'] },
   callReinforcements: { side: 'DEF', phases: LIVE },
   order: { side: 'both', phases: LIVE },

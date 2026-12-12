@@ -151,6 +151,7 @@ export const ORDERS = {
 export type UnitRole = 'melee' | 'ranged' | 'siege' | 'support';
 export const UNIT_ROLE: Record<UnitType, UnitRole> = {
   swordsman: 'melee',
+  worker: 'support',
   shieldbearer: 'melee',
   sapper: 'melee',
   pontooner: 'support',

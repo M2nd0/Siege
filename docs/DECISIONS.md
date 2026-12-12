@@ -724,3 +724,21 @@ Presentation only, no gameplay or balance change.
 - **Kept generic:** the nav grid still supports `stairs` links, `CellFlag.STAIR`, the hero climb code and the placement checks for stair cells. They do nothing while the map lists no stairs, so a future map or unit can use them.
 - **Removed:** the client stair block in `render/world/castle.ts`, the `castle.stairs` model (generator, manifest, GLB), balance `RENDER.stairsRunPerHeight`.
 - **Tests:** the stair-climb tests became "cannot reach the wall-walk" tests; manual links in nav/movement tests keep covering link behaviour. The west-wall ATT link test now drops into the courtyard instead of a second stair.
+
+## 2026-12-12 Manual repair removed; masons' hut and workers repair structures
+
+- **User request:** for the defender, remove the manual **Repair** option from structures and add a building whose workers walk to damaged structures and repair them.
+- **Removed:** the `repair` and `cancelRepair` commands, the wheel options `repairWeakestWall` and `repairCore`, the selection panel's Repair button, the tutorial's Repair step and the bot's repair commands (`wallRepairBelow`, `coreRepairQuiet` in `balance/bot.ts`). Rebuilding a destroyed map wall (`rebuild`) and the barricade stay as they were. The "repairing" label on a structure still shows while a worker repairs it.
+- **New building `masonHut`** (defender production building, `balance/buildings.ts`): 250 g, 900 HP, 4×4, placed in the courtyard or core zones like the other defender buildings, at most 2 per side, no tech unlock. It is placed like the other production buildings (`buildSeconds` 0).
+- **Workers** (`worker`, defender unit, `UNIT_STATS.worker`): 60 HP, speed 3.5 m/s, no attack, population 0, **not guards** (they are bound to the hut through `anchorId`, like wall archers, so the guard count and the guard orders skip them).
+  - The hut keeps `WORKERS.perHut` = 3 workers alive. Training starts when the hut is finished and each worker (the first one too) takes `WORKERS.trainSeconds` = 15 s and `WORKERS.cost` = 60 g; it waits while gold is short.
+  - A worker walks to the **most damaged** defender structure that no other worker is repairing (lowest HP fraction; first one wins ties). It repairs once it is within `WORKERS.reachDist` = 2.5 m of the footprint and re-plans its path every `WORKERS.repathSeconds` = 2 s.
+  - Repair speed: `WORKERS.repairFracPerSec` = 5 % of maxHp per second, one worker per structure (the core keeps its 60 HP/s). The gold per HP, the 60 % cap for walls and gates in BATTLE/OVERTIME, the 10 s pause after an enemy hit and the rule "no repair in COUNTDOWN / ROUND_END" are unchanged. Barricades and buildings under construction are not repaired.
+  - The hut's death (or sale) kills its workers through the same path as wall archers (`releaseWallArchers`). A worker that dies stops its repair (`RepairState.worker`).
+  - Workers never fight. They can still be attacked and killed, and they walk into enemies; that is accepted for this first version.
+- **Population fix:** the purchase cap counted every live defender unit as 1 (`economy/queue.ts` `popOf`). It now counts each unit's `pop`, so workers cost nothing against the 40-guard cap. The bot also counts guards still in the purchase queue, so it stops buying at the cap instead of sending refused orders (the bot build test showed this).
+- **Bot:** a medium or hard defender builds one masons' hut (`bot/buildOrders.ts`). The easy bot does not build one. The bot no longer repairs by command.
+- **Numbers are my choice** (the request left them open): cost 250 g, 3 workers, 60 g each, 15 s training, 5 %/s per worker. All in `balance/buildings.ts` (`WORKERS`) and the building table.
+- **Models:** `unit.worker` and `struct.masonHut` are generated in code (`tools/assets/generate`); the client also has placeholders. The generated `unit.wallArcher` GLB, which was missing, was built in the same run. The unused `castle.stairs` GLB in `assets-src/generated` was removed by the generator.
+- Tests: `workers.test.ts` (training, cost, no guard count, walk and repair to full, death of the hut); the repair tests use the worker rate; the balance snapshot is updated.
+- Known issues: workers have no UI order (they act on their own); no worker AI for retreating; the worker model is a placeholder-style figure, not seen in a browser yet.

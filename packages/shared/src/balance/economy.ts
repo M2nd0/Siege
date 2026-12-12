@@ -35,9 +35,8 @@ export const ECONOMY = {
   guardhouseFallbackCostMult: 1.2,
   /** DEF earns `gold` for every `every` ATT units killed (replaces the wave repel bounty). */
   defKillBounty: { every: 8, gold: 25 },
-  /** Repair: gold per HP and HP per second as a fraction of maxHp. */
+  /** Repair: gold per HP. The repair speed is `WORKERS.repairFracPerSec` (DECISIONS 2026-12-12). */
   repairCostPerHp: 0.08,
-  repairRateFrac: 0.1,
   /** Repair is blocked while the structure took enemy damage within this many seconds. */
   repairPauseOnHit: 10,
   /** Gates and walls repair only up to this fraction of maxHp in BATTLE/OVERTIME (v1.1 §6). */
@@ -101,4 +100,5 @@ export const STRUCTURE_BOUNTY_CLASS: Record<StructureType, StructureBountyClass>
   watchTower: 'none',
   championTent: 'none',
   heroHall: 'none',
+  masonHut: 'none',
 };

@@ -23,11 +23,16 @@ export type DefGuardType = (typeof DEF_GUARD_TYPES)[number];
 export const DEF_WALL_UNIT_TYPES = ['wallArcher'] as const;
 export type DefWallUnitType = (typeof DEF_WALL_UNIT_TYPES)[number];
 
-export type UnitType = AttUnitType | DefGuardType | DefWallUnitType;
+/** Defender workers (2026-12-12): trained by a masons' hut, walk to damaged structures, repair them. */
+export const DEF_WORKER_TYPES = ['worker'] as const;
+export type DefWorkerType = (typeof DEF_WORKER_TYPES)[number];
+
+export type UnitType = AttUnitType | DefGuardType | DefWallUnitType | DefWorkerType;
 export const UNIT_TYPES: readonly UnitType[] = [
   ...ATT_UNIT_TYPES,
   ...DEF_GUARD_TYPES,
   ...DEF_WALL_UNIT_TYPES,
+  ...DEF_WORKER_TYPES,
 ];
 
 /** Structures the defender can build (TECH_PLAN §6.4). */
@@ -87,6 +92,8 @@ export const PRODUCTION_BUILDING_TYPES = [
   // Hero buildings (2026-12-09): recruit the side's one hero.
   'championTent',
   'heroHall',
+  // Defender masons' hut (2026-12-12): trains workers that repair damaged structures.
+  'masonHut',
 ] as const;
 export type ProductionBuildingType = (typeof PRODUCTION_BUILDING_TYPES)[number];
 

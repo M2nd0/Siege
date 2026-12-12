@@ -131,6 +131,7 @@ export function spawnUnit(
     orders: [],
     stance: { fire: 'fireAtWill', move: 'maneuver' },
     anchorId: 0,
+    worker: type === 'worker' ? { targetId: 0, working: false, nextRepathTick: 0 } : null,
   };
   world.entities.set(u.id, u);
   return u;

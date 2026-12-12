@@ -304,6 +304,7 @@ export const STRUCTURE_STATS: Record<StructureType, StructureStats> = {
   guardhouse: buildingStats('guardhouse'),
   barracks: buildingStats('barracks'),
   chapel: buildingStats('chapel'),
+  masonHut: buildingStats('masonHut'),
   forge: buildingStats('forge'),
   mageTower: buildingStats('mageTower'),
   listeningStation: buildingStats('listeningStation'),

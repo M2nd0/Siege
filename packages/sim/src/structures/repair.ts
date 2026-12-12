@@ -1,4 +1,4 @@
-import { ECONOMY, reject, type CommandResult, type EntityId } from '@siege/shared';
+import { ECONOMY, WORKERS, reject, type CommandResult, type EntityId } from '@siege/shared';
 import { spend } from '../economy/economy';
 import { TerrainFlag } from '../nav/grid';
 import type { StructureEntity } from '../world/entities';
@@ -48,9 +48,11 @@ const recentlyHit = (world: World, s: StructureEntity): boolean =>
   world.tick - s.lastHitTick < secondsToTicks(ECONOMY.repairPauseOnHit);
 
 /**
- * `repair{id}` (TECH_PLAN §5.5, v1.1 §6): 10 % maxHp/s (core: 60 HP/s) for gold per HP, up to
- * `repairCap`. Barricades cannot be repaired. While the structure took damage in the last 10 s
- * the repair waits.
+ * Starts a repair on a defender structure (DECISIONS 2026-12-12: there is no player command any
+ * more; a masons' worker calls this when it stands in reach, see `units/workers.ts`). The
+ * structure is repaired at `WORKERS.repairFracPerSec` of maxHp per second (core: 60 HP/s) for gold
+ * per HP, up to `repairCap`. Barricades cannot be repaired. While the structure took damage in the
+ * last 10 s the repair waits.
  */
 export function startRepair(world: World, id: EntityId): CommandResult {
   if (!REPAIR_PHASES.includes(world.phase)) return reject('phase');
@@ -60,7 +62,7 @@ export function startRepair(world: World, id: EntityId): CommandResult {
   if (s.hp >= s.maxHp) return reject('full');
   if (s.hp >= repairCap(world, s) - EPS) return reject('cap');
   if (world.economy.DEF.gold <= 0) return reject('gold');
-  s.repair ??= { pausedUntil: 0, debt: 0 };
+  s.repair ??= { pausedUntil: 0, debt: 0, worker: 0 };
   return { ok: true, id };
 }
 
@@ -151,7 +153,7 @@ function finishRebuild(world: World, s: StructureEntity): void {
   world.events.push({ t: 'rebuilt', id: s.id });
 }
 
-/** Runs active repairs and finishes rebuilds (each tick). */
+/** Runs active repairs (started by workers) and finishes rebuilds (each tick). */
 export function updateRepairs(world: World): void {
   const now = world.tick;
   for (const s of world.entities.values()) {
@@ -169,7 +171,7 @@ export function updateRepairs(world: World): void {
     }
     if (now < r.pausedUntil || (s.type !== 'core' && recentlyHit(world, s))) continue;
     const core = s.type === 'core';
-    const rate = core ? ECONOMY.coreRepairHpPerSec : ECONOMY.repairRateFrac * s.maxHp;
+    const rate = core ? ECONOMY.coreRepairHpPerSec : WORKERS.repairFracPerSec * s.maxHp;
     const costPerHp = repairCostPerHp(s);
     const amount = Math.min(rate * TICK_DT, cap - s.hp);
     const debt = r.debt + amount * costPerHp;

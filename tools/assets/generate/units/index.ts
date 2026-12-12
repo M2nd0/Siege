@@ -81,6 +81,16 @@ export const UNIT_MODELS: ModelDef[] = [
     place(h, 'chest', quiver(), [-0.08, 0.1, -0.16], [0, 0, 0]);
     return done(h, 'archer');
   }),
+  unit(
+    'worker',
+    'Defender mason worker: hard hat and shovel, plain tunic (repairs structures)',
+    () => {
+      const h = humanoid('worker', base({ tunic: 0x8a7a5a, pants: 0x4a4038, bulk: 1.0 }));
+      placeHead(h, miningHelm());
+      holdRight(h, shovel(), 0.5);
+      return done(h);
+    },
+  ),
   unit('sapper', 'Attacker sapper: mining helm with lamp, shovel, satchel', () => {
     const h = humanoid('sapper', base({ tunic: 0x6a5a3a, pants: 0x3a3a3a, bulk: 1.0 }));
     placeHead(h, miningHelm());

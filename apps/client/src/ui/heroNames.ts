@@ -57,8 +57,6 @@ export const WHEEL_LABELS: Record<WheelOption, string> = {
   guardsAttackNearest: 'Guards attack nearest enemy',
   buyFootmen: 'Buy 3 footmen at core',
   buyCrossbowmen: 'Buy 2 crossbowmen at core',
-  repairWeakestWall: 'Repair weakest wall',
-  repairCore: 'Repair core',
   callReinforcements: 'Call reinforcements',
 };
 

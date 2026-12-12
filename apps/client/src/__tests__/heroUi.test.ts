@@ -9,7 +9,7 @@ describe('hero wheels (P8-5)', () => {
       const all = [...wheelOptions(side, 'command'), ...wheelOptions(side, 'purchase')];
       expect(all).toEqual([...WHEEL_OPTIONS[side]].filter((o) => !o.startsWith('sendTemplate')));
       expect(wheelOptions(side, 'command')).toHaveLength(4);
-      expect(wheelOptions(side, 'purchase')).toHaveLength(side === 'ATT' ? 2 : 5);
+      expect(wheelOptions(side, 'purchase')).toHaveLength(side === 'ATT' ? 2 : 3);
       for (const o of all) expect(WHEEL_LABELS[o]).toBeTruthy();
     }
   });

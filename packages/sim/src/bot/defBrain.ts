@@ -4,14 +4,12 @@ import {
   GLOBAL,
   STRUCTURE_STATS,
   UNIT_STATS,
-  ViewFlag,
   type Command,
   type CommandResult,
   type DefGuardType,
   type EntityId,
   type HeroClass,
   type RouteId,
-  type ViewEntity,
   HERO,
 } from '@siege/shared';
 import { secondsToTicks } from '../time';
@@ -32,11 +30,10 @@ import {
   dist,
   enemyCombatants,
   enemyStructures,
-  hasFlag,
   insideOuterWall,
   isGuard,
+  isGuardType,
   isRubble,
-  isWallLike,
   ownStructures,
   ownUnits,
 } from './perception';
@@ -74,10 +71,7 @@ export class DefBrain implements Brain {
   private routes: RouteId[] = [];
   private bannerWaves = new Set<number>();
   private placed = new Set<string>();
-  private lastRepair = new Map<number, number>();
   private lastRebuild = new Map<number, number>();
-  private coreHp = -1;
-  private coreHitTick = -1e9;
   private lastGuardOrder = -1e9;
   private guardPoint: { x: number; z: number } | null = null;
   private nextGuardType = 0;
@@ -102,10 +96,7 @@ export class DefBrain implements Brain {
     this.routes = [];
     this.bannerWaves.clear();
     this.placed.clear();
-    this.lastRepair.clear();
     this.lastRebuild.clear();
-    this.coreHp = -1;
-    this.coreHitTick = -1e9;
     this.lastGuardOrder = -1e9;
     this.guardPoint = null;
     this.raid = null;
@@ -187,11 +178,6 @@ export class DefBrain implements Brain {
       this.routes.push(b.route);
     }
     if (s.tunnel && !this.routes.includes('R3')) this.routes.push('R3');
-    const core = ownStructures(s).find((e) => e.type === 'core');
-    if (core) {
-      if (this.coreHp >= 0 && core.hp < this.coreHp) this.coreHitTick = s.tick;
-      this.coreHp = core.hp;
-    }
   }
 
   private battle(ctx: BotContext): Command | null {
@@ -200,7 +186,6 @@ export class DefBrain implements Brain {
     this.observe(ctx);
     return (
       this.recruitHero(ctx) ??
-      this.repairCommand(ctx) ??
       this.rebuildCommand(ctx) ??
       this.guardOrder(ctx) ??
       (v.phase === 'BATTLE' ? this.builder.next(ctx) : null) ??
@@ -208,39 +193,6 @@ export class DefBrain implements Brain {
       this.reactionBuild(ctx) ??
       this.buyGuards(ctx)
     );
-  }
-
-  private repairCommand(ctx: BotContext): Command | null {
-    const v = ctx.cur;
-    if (v.gold <= 0) return null;
-    const recently = (id: number): boolean =>
-      ctx.tick - (this.lastRepair.get(id) ?? -1e9) < secondsToTicks(5);
-    const mark = (id: number): Command => {
-      this.lastRepair.set(id, ctx.tick);
-      return { t: 'repair', id: id as EntityId };
-    };
-    const quiet = ctx.P.coreRepairQuiet;
-    if (quiet !== null) {
-      const core = ownStructures(v).find((e) => e.type === 'core');
-      if (
-        core &&
-        core.hp < core.maxHp &&
-        !hasFlag(core, ViewFlag.REPAIRING) &&
-        !recently(core.id) &&
-        ctx.tick - this.coreHitTick >= secondsToTicks(quiet)
-      )
-        return mark(core.id);
-    }
-    const below = ctx.P.wallRepairBelow;
-    if (below === null) return null;
-    let worst: ViewEntity | null = null;
-    for (const s of ownStructures(ctx.seen)) {
-      if (!isWallLike(s) || isRubble(s) || hasFlag(s, ViewFlag.REPAIRING) || recently(s.id))
-        continue;
-      const f = s.hp / s.maxHp;
-      if (f < below && (!worst || f < worst.hp / worst.maxHp)) worst = s;
-    }
-    return worst ? mark(worst.id) : null;
   }
 
   private rebuildCommand(ctx: BotContext): Command | null {
@@ -389,7 +341,9 @@ export class DefBrain implements Brain {
     const t = types[this.nextGuardType % types.length]!;
     const cost = UNIT_STATS[t].cost;
     if (v.gold < BOT.battleGuardGold + ctx.P.repairReserve + this.builder.reserve(ctx)) return null;
-    const live = ownUnits(v).filter(isGuard).length;
+    // Guards still in the purchase queue count against the cap too.
+    const live =
+      ownUnits(v).filter(isGuard).length + v.queue.filter((q) => isGuardType(q.unitType)).length;
     if (live + 2 > GLOBAL.maxDefenderGuards) return null;
     const n = Math.min(
       2,

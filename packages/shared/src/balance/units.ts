@@ -241,6 +241,19 @@ export const UNIT_STATS: Record<UnitType, UnitStats> = {
     wallWalkRangeBonus: 5,
     immortal: true,
   },
+  // ---- defender worker, trained by the masons' hut (2026-12-12): never fights ----
+  worker: {
+    ...base,
+    hp: 60,
+    speed: 3.5,
+    damage: 0,
+    interval: 1,
+    range: 0,
+    cost: 0,
+    size: 'infantry',
+    attack: 'none',
+    pop: 0,
+  },
 };
 
 type Attacker = UnitType | StructureType;

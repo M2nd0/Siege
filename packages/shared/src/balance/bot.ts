@@ -73,12 +73,8 @@ export interface BotLevelParams {
   guards: Partial<Record<DefGuardType, number>>;
   /** DEF: keeps buying guards in battle. */
   battleGuards: boolean;
-  /** DEF: gold kept back for repairs in PREP. */
+  /** DEF: gold kept back for worker repairs (WORKERS) in PREP. */
   repairReserve: number;
-  /** DEF: repair walls below this HP fraction (null = no repairs). */
-  wallRepairBelow: number | null;
-  /** DEF: repair the core after this many seconds without core damage (null = never). */
-  coreRepairQuiet: number | null;
   /** ATT: reaction to DEF units at the camp (v1.1 §7): nothing / idle units nearby go back /
    * plus the hero. */
   raidResponse: 'none' | 'units' | 'units+hero';
@@ -296,8 +292,6 @@ export const BOT = {
       guards: {},
       battleGuards: false,
       repairReserve: 0,
-      wallRepairBelow: null,
-      coreRepairQuiet: null,
       heroPilot: false,
       heroUltimate: false,
       heroTarget: 'nearestFight',
@@ -328,8 +322,6 @@ export const BOT = {
       guards: { footman: 4, crossbowman: 2 },
       battleGuards: true,
       repairReserve: 100,
-      wallRepairBelow: 0.4,
-      coreRepairQuiet: null,
       heroPilot: true,
       heroUltimate: false,
       heroTarget: 'mostAllies',
@@ -364,8 +356,6 @@ export const BOT = {
       guards: { footman: 2, crossbowman: 2 },
       battleGuards: true,
       repairReserve: 150,
-      wallRepairBelow: 0.6,
-      coreRepairQuiet: 3,
       heroPilot: true,
       heroUltimate: true,
       heroTarget: 'objective',

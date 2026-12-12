@@ -170,7 +170,6 @@ test('P15-3: the tutorial is played to the completion screen with test hooks', a
     .poll(() => step(page), { timeout: 5000 })
     .not.toBe('guards')
     .catch(() => t.skip());
-  await t.send({ t: 'repair', id: 1 });
   await waitStep(page, 'wheel');
   await t.skip();
   await waitStep(page, 'survive');

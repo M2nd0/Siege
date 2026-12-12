@@ -1,5 +1,5 @@
 {
- "totalBytes": 8535772,
+ "totalBytes": 8657748,
  "models": {
   "castle.bastion": {
    "file": "models/castle.bastion.glb",
@@ -803,6 +803,20 @@
    ],
    "skinned": false
   },
+  "struct.masonHut": {
+   "file": "models/struct.masonHut.glb",
+   "source": "generated",
+   "tris": 124,
+   "bytes": 7808,
+   "clips": [],
+   "nodes": [
+    "root",
+    "root_body",
+    "root_team_trim",
+    "root_team_primary"
+   ],
+   "skinned": false
+  },
   "struct.pontoon": {
    "file": "models/struct.pontoon.glb",
    "source": "generated",
@@ -1555,6 +1569,96 @@
     "Rig_Large",
     "prop_axe_2handed_Large",
     "root_fit"
+   ],
+   "skinned": true
+  },
+  "unit.wallArcher": {
+   "file": "models/unit.wallArcher.glb",
+   "source": "generated",
+   "tris": 936,
+   "bytes": 61640,
+   "clips": [
+    "idle",
+    "walk",
+    "run",
+    "attack_melee",
+    "attack_ranged",
+    "cast",
+    "block",
+    "hit",
+    "climb",
+    "carry",
+    "death_fallback"
+   ],
+   "nodes": [
+    "wallArcher",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upperArm_L",
+    "forearm_L",
+    "hand_L",
+    "upperArm_R",
+    "forearm_R",
+    "hand_R",
+    "thigh_L",
+    "shin_L",
+    "foot_L",
+    "thigh_R",
+    "shin_R",
+    "foot_R",
+    "skin_body",
+    "skin_team_trim",
+    "skin_team_primary",
+    "skin_metal",
+    "skin_cloth"
+   ],
+   "skinned": true
+  },
+  "unit.worker": {
+   "file": "models/unit.worker.glb",
+   "source": "generated",
+   "tris": 738,
+   "bytes": 60000,
+   "clips": [
+    "idle",
+    "walk",
+    "run",
+    "attack_melee",
+    "attack_ranged",
+    "cast",
+    "block",
+    "hit",
+    "climb",
+    "carry",
+    "death_fallback"
+   ],
+   "nodes": [
+    "worker",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upperArm_L",
+    "forearm_L",
+    "hand_L",
+    "upperArm_R",
+    "forearm_R",
+    "hand_R",
+    "thigh_L",
+    "shin_L",
+    "foot_L",
+    "thigh_R",
+    "shin_R",
+    "foot_R",
+    "skin_body",
+    "skin_team_trim",
+    "skin_team_primary",
+    "skin_metal",
+    "skin_glow_gold"
    ],
    "skinned": true
   }

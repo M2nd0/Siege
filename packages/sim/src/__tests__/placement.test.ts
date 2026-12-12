@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, type BuiltStructureType } from '@siege/shared';
+import { ECONOMY, WORKERS, type BuiltStructureType } from '@siege/shared';
 import { applyDamage } from '../combat/damage';
 import { destroyStructure } from '../structures/structures';
 import {
@@ -118,21 +118,23 @@ describe('sell / move (PREP only)', () => {
 });
 
 describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
-  it('repair heals 10 % maxHp/s for 0.08 gold per HP and waits 10 s after an enemy hit', () => {
+  it('repair heals WORKERS.repairFracPerSec of maxHp/s for 0.08 gold per HP and waits 10 s after an enemy hit', () => {
     const w = newWorld();
     const r = placeStructure(w, 'arrowTower', 85, 100);
     const t = w.entities.get(r.ok ? r.id! : (0 as never)) as StructureEntity;
     applyDamage(w, t, 300, { id: 0, side: 'ATT', x: 0, z: 0 }, 'melee');
     const g0 = w.economy.DEF.gold;
+    const rate = WORKERS.repairFracPerSec * t.maxHp; // 30 HP/s for the 600 HP tower
     expect(startRepair(w, t.id).ok).toBe(true);
     // v1.1 §6: blocked while hit within the last 10 s.
     run(w, secondsToTicks(9.9));
     expect(t.hp).toBe(300);
     run(w, secondsToTicks(1.1));
-    expect(t.hp).toBeCloseTo(360);
+    expect(t.hp).toBeCloseTo(300 + rate * 1, 0);
     applyDamage(w, t, 10, { id: 0, side: 'ATT', x: 0, z: 0 }, 'melee');
+    const hpAfterHit = t.hp;
     run(w, secondsToTicks(9.9));
-    expect(t.hp).toBeCloseTo(350);
+    expect(t.hp).toBeCloseTo(hpAfterHit, 0);
     run(w, secondsToTicks(10));
     expect(t.hp).toBe(600);
     expect(t.repair).toBeNull();

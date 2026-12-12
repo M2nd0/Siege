@@ -126,13 +126,6 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     done: cmd('buyGuard'),
   },
   {
-    id: 'repair',
-    round: 2,
-    title: 'Repair',
-    text: 'Select a wall segment and press Repair. Damaged walls cost gold to fix.',
-    done: cmd('repair', undefined, true),
-  },
-  {
     id: 'wheel',
     round: 2,
     title: 'Command wheel',

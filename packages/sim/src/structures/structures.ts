@@ -73,6 +73,7 @@ export function createStructure(
       : null,
     repair: null,
     rebuild: null,
+    train: null,
     attachedTo: 0,
     rally: null,
     readyTick: 0,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { useLegacyBuildTimes } from './legacyBuild';
-import { ECONOMY, type EntityId } from '@siege/shared';
+import { ECONOMY, WORKERS, type EntityId } from '@siege/shared';
 import { applyDamage } from '../combat/damage';
 import { placeStructure } from '../structures/build';
 import { repairCap, repairCostPerHp, startRebuild, startRepair } from '../structures/repair';
@@ -85,10 +85,11 @@ describe('C2-4 gate and wall rules (v1.1 §6)', () => {
     const g0 = w.economy.DEF.gold;
     startRepair(w, gate.id);
     run(w, secondsToTicks(1));
-    // 800 HP in 1 s × 0.24 g = 192 g (± income of 1 s).
+    // WORKERS.repairFracPerSec × 8000 = 400 HP in 1 s × 0.24 g = 96 g (± income of 1 s).
+    const expected = WORKERS.repairFracPerSec * gate.maxHp * repairCostPerHp(gate);
     const spent = g0 + 1 - w.economy.DEF.gold;
-    expect(spent).toBeGreaterThanOrEqual(190);
-    expect(spent).toBeLessThanOrEqual(194);
+    expect(spent).toBeGreaterThanOrEqual(expected - 1);
+    expect(spent).toBeLessThanOrEqual(expected + 2);
   });
 
   it('a destroyed main gate is not rebuilt: rebuild places a barricade', () => {

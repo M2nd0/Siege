@@ -224,7 +224,6 @@ describe('overtime (TECH_PLAN §5.11)', () => {
     expect(
       m.applyCommand(1, { t: 'buyGuard', guardType: 'footman', count: 1, spawn: 'core' }).ok,
     ).toBe(true);
-    expect(m.applyCommand(1, { t: 'repair', id: m.world.coreId }).ok).toBe(true);
   });
 });
 

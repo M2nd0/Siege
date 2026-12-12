@@ -75,10 +75,11 @@ export function spawnBuilding(world: World, side: Side, id: EntityId): Structure
   return isFinishedBuilding(s) ? s : null;
 }
 
+/** Population of a side's live units by their `pop` (workers cost 0; guards and archers 1). */
 function popOf(world: World, side: Side): number {
   let n = 0;
   for (const e of world.entities.values()) {
-    if (e.kind === 'Unit' && e.alive && e.side === side) n += side === 'ATT' ? e.pop : 1;
+    if (e.kind === 'Unit' && e.alive && e.side === side) n += e.pop;
   }
   return n;
 }

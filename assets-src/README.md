@@ -30,12 +30,14 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `unit.swordsman` | pack: `kaykit/characters/Barbarian.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker infantry: mail coat, nasal helm, arming sword and round shield |
 | `unit.shieldbearer` | pack: `kaykit/characters/Knight.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker tank: tower shield, kettle helm, short mace |
 | `unit.archer` | pack: `kaykit/characters/Rogue.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker archer: green hood, longbow, quiver |
+| `unit.worker` | generated | Defender mason worker: hard hat and shovel, plain tunic (repairs structures) |
 | `unit.sapper` | pack: `kaykit/characters/Engineer.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker sapper: mining helm with lamp, shovel, satchel |
 | `unit.pontooner` | pack: `kaykit/characters/Engineer.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker pontooner: carpenter with a plank on the back and an axe |
 | `unit.sniper` | pack: `kaykit/characters/Rogue_Hooded.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker sniper: hooded ghillie cloak, long heavy bow |
 | `unit.troll` | pack: `kaykit/characters/Barbarian_Large.glb` | Used instead of the generated model (kept in `generated/` as fallback): Attacker monster: 3.2 m hunched green brute with a tree-trunk club |
 | `unit.footman` | pack: `kaykit/characters/Knight.glb` | Used instead of the generated model (kept in `generated/` as fallback): Defender guard: nasal helm, tabard, sword and round shield |
 | `unit.crossbowman` | pack: `kaykit/characters/Ranger.glb` | Used instead of the generated model (kept in `generated/` as fallback): Defender guard: kettle helm, crossbow held forward |
+| `unit.wallArcher` | generated | Defender wall archer: kettle helm, longbow, quiver, team crest |
 | `unit.priest` | pack: `kaykit/characters/Druid.glb` | Used instead of the generated model (kept in `generated/` as fallback): Defender support: long white robe, mitre, swinging censer |
 | `unit.ram` | pack: `kenney-castle-kit/siege-ram.glb` | Used instead of the generated model (kept in `generated/` as fallback): Battering ram: roofed frame with team-coloured roof, swinging iron-capped log (node ram_log), 4 wheels |
 | `unit.catapult` | pack: `kenney-castle-kit/siege-catapult.glb` | Used instead of the generated model (kept in `generated/` as fallback): Catapult: timber frame, throwing arm with basket (node arm), counterweight, 4 wheels |
@@ -79,6 +81,7 @@ Drop a pack in and rerun `pnpm assets:build`; the manifest (`public/assets/manif
 | `struct.listeningStation` | pack: `kaykit-medieval-hexagon/building_tower_base_blue.gltf` | Used instead of the generated model (kept in `generated/` as fallback): Building listeningStation 4×4 m: bell accent, team banner and trim |
 | `struct.championTent` | generated | Building championTent 4×4 m: tower accent, team banner and trim |
 | `struct.heroHall` | generated | Building heroHall 4×4 m: tower accent, team banner and trim |
+| `struct.masonHut` | generated | Building masonHut 4×4 m: chimney accent, team banner and trim |
 | `struct.barricade` | generated | Barricade 4 m wide, 3 m high: plank wall with crossed stakes and a team trim |
 | `struct.pontoon` | generated | Pontoon bridge 6×3 m, 1.2 m high: plank deck on barrel floats, rope rails and a team stripe |
 | `struct.watchTower` | generated | Watch tower 2×2 m, 7 m high: four log legs with cross braces, plank platform, railing, pyramid roof, team banner |

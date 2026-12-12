@@ -252,6 +252,12 @@ function unitPlaceholder(type: string, team: number): Object3D {
         mesh(torus(0.55, 0.03), mat(C.wood), -0.35, 1.05, 0.15, 0, Math.PI / 2, Math.PI / 2),
         mesh(box(0.5, 0.1, 0.04), mat(team), 0, 2.05, 0),
       );
+    case 'worker':
+      return withParts(
+        humanoid(team),
+        mesh(cyl(0.03, 0.03, 0.9, 6), mat(C.wood), 0.35, 0.9, 0.2, 0.4),
+        mesh(box(0.3, 0.18, 0.18), mat(C.iron), 0.35, 1.3, 0.2),
+      );
     case 'sapper':
       return withParts(
         humanoid(team),
@@ -625,6 +631,7 @@ const BUILDING_LOOK: Record<string, [number, number, number]> = {
   watchTower: [0x7a5a38, 0x4b3220, 0xa23a32],
   championTent: [0x8a3a32, 0x4b1f1a, 0xd4a53a],
   heroHall: [0x9a948a, 0x2f3f6a, 0xd4a53a],
+  masonHut: [0xa39b8a, 0x6b4f32, 0xc9a24a],
 };
 
 /** Distinct silhouette pieces per building type (C4-4): every building reads differently. */
