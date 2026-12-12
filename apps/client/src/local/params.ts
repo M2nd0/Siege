@@ -24,6 +24,8 @@ export interface LocalParams {
   equipped: EquippedPair | null;
   /** Scripted tutorial match (`?tutorial=1`, TECH_PLAN §12.4). */
   tutorial: boolean;
+  /** Editor playtest: id of a local draft map (`?draft=<id>`), see editor/drafts.ts. */
+  draft: string | null;
   /** `?debug=units`: the unit debug overlay (UNIT_CONTROL v1.2 D1) is on from the start. */
   debug: boolean;
 }
@@ -57,6 +59,7 @@ export function parseLocalParams(search: string): LocalParams {
   const side = q.get('side');
   const tutorial = q.get('tutorial') === '1';
   return {
+    draft: q.get('draft'),
     bot: tutorial ? 'easy' : (level(q.get('bot')) ?? 'medium'),
     firstAttacker: tutorial ? 0 : side === 'att' ? 0 : side === 'def' ? 1 : undefined,
     seed: Math.floor(num(q.get('seed'), Date.now() % 1e9, 0, 2 ** 31 - 1)),

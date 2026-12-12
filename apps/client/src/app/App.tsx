@@ -8,6 +8,10 @@ import { MainMenu } from '../ui/MainMenu';
 import { FpsCounter } from '../ui/FpsCounter';
 import { ErrorModal, simulatedKind, simulatesOpponent } from '../ui/ErrorScreens';
 import { isLocalDev } from '../local/params';
+import { lazy, Suspense } from 'react';
+
+/** Map editor (docs/MAP_EDITOR_PLAN.md), loaded only on /editor. */
+const EditorView = lazy(() => import('../editor/EditorView'));
 import { normalizeRoomCode } from '@siege/shared';
 
 export function App() {
@@ -27,6 +31,14 @@ function AppScreens() {
       <div className="app-gate" data-testid="desktop-gate">
         {GATE_MESSAGE}
       </div>
+    );
+  }
+
+  if (window.location.pathname === '/editor') {
+    return (
+      <Suspense fallback={null}>
+        <EditorView />
+      </Suspense>
     );
   }
 

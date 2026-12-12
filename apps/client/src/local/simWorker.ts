@@ -13,6 +13,7 @@ import {
   encodeMsg,
   encodeSnapshot,
   type ClientMsg,
+  type MapDocument,
   type EntityId,
   type PlayerIdx,
   type ServerMsg,
@@ -34,6 +35,8 @@ import type { LocalParams } from './params';
 export interface WorkerInit {
   type: 'init';
   params: LocalParams;
+  /** Draft map to play (editor playtest); its `meta.id` is the map id in the welcome. */
+  mapDoc?: MapDocument;
 }
 
 /** Tutorial control (not part of the game protocol): pause/resume and the test-only round win. */
@@ -136,9 +139,11 @@ function tick(m: Match): void {
   }
 }
 
-function start(p: LocalParams): void {
+function start(p: LocalParams, mapDoc?: MapDocument): void {
   const m = createMatch({
     seed: p.seed,
+    mapId: mapDoc?.meta.id,
+    mapDoc,
     firstAttacker: p.firstAttacker,
     botFactory: createBotFactory(p.seed),
     phaseSeconds: p.tutorial
@@ -217,7 +222,7 @@ scope.onmessage = (ev) => {
   if (d instanceof Uint8Array) onClientMsg(d);
   else if (d.type === 'init') {
     debugOn = d.params.debug;
-    start(d.params);
+    start(d.params, d.mapDoc);
   } else if (d.type === 'ctl') {
     if (d.op === 'debugOn') {
       debugOn = true;

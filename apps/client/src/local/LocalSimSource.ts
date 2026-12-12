@@ -19,6 +19,7 @@ import {
   type WaveTemplate,
 } from '@siege/shared';
 import { TICK_DT, type SimEvent } from '@siege/sim';
+import type { MapDocument } from '@siege/shared';
 import {
   Listeners,
   type GameSource,
@@ -48,7 +49,10 @@ export class LocalSimSource implements GameSource {
   private lastTick = 0;
   private welcome: ((w: Welcome) => void) | null = null;
 
-  constructor(private readonly params: LocalParams) {
+  constructor(
+    private readonly params: LocalParams,
+    private readonly mapDoc?: MapDocument,
+  ) {
     this.tickMs = (TICK_DT * 1000) / (params.fast ? CLIENT.fastSpeed : 1);
   }
 
@@ -65,7 +69,7 @@ export class LocalSimSource implements GameSource {
     };
     worker.onerror = (ev) => console.error('sim worker error', ev.message);
     const p = new Promise<Welcome>((resolve) => (this.welcome = resolve));
-    const init: WorkerInit = { type: 'init', params: this.params };
+    const init: WorkerInit = { type: 'init', params: this.params, mapDoc: this.mapDoc };
     worker.postMessage(init);
     return p;
   }

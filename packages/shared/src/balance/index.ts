@@ -38,6 +38,7 @@ export * from './nav';
 export * from './ranked';
 export * from './siege';
 export * from './structures';
+export * from './maps';
 export * from './units';
 
 export const SIM = {

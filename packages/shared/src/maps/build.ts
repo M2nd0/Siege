@@ -5,9 +5,11 @@ import {
   CellFlag,
   WALLWALK_BASTION,
   WALLWALK_NONE,
+  TERRAIN_FLAGS,
   Zone,
   type BuiltMap,
   type MapDef,
+  type MapPaint,
   type MapStructureDef,
   type Rect,
   type StairDef,
@@ -105,7 +107,7 @@ function smoothstep(t: number): number {
  * Builds the heightfield, ground flags, zone masks, wall-walk ownership, stairs and map
  * structures from a raw map definition (TECH_PLAN §5.2). Pure and deterministic.
  */
-export function buildMap(def: MapDef): BuiltMap {
+export function buildMap(def: MapDef, paint?: MapPaint): BuiltMap {
   const N = def.size;
   const cellFlags = new Uint8Array(N * N);
   const zones = new Uint8Array(N * N);
@@ -238,6 +240,10 @@ export function buildMap(def: MapDef): BuiltMap {
       ) {
         cellFlags[c]! |= CellFlag.FOREST;
       }
+      // A paint layer (MAP_EDITOR_PLAN D1) replaces the terrain bits of the cell.
+      if (paint) {
+        cellFlags[c] = (cellFlags[c]! & ~TERRAIN_FLAGS) | (paint.cellFlags[c]! & TERRAIN_FLAGS);
+      }
     }
   }
 
@@ -340,6 +346,7 @@ export function buildMap(def: MapDef): BuiltMap {
       heights[j * V + i] = h;
     }
   }
+  if (paint) heights.set(paint.heights);
 
   return {
     def,

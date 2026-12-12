@@ -141,3 +141,17 @@ export interface BuiltMap {
   stairs: StairDef[];
   bastions: Rect[];
 }
+
+/** Cell flags that a paint layer may replace (MAP_EDITOR_PLAN D1). Everything else is derived. */
+export const TERRAIN_FLAGS = CellFlag.MOAT | CellFlag.FOREST | CellFlag.BRIDGE;
+
+/**
+ * Decoded freeform terrain layer (MAP_EDITOR_PLAN D1). When present it replaces the parametric
+ * terrain: the terrain bits of every cell and the whole heightfield.
+ */
+export interface MapPaint {
+  /** One byte per cell (size²), only `TERRAIN_FLAGS` bits are used. */
+  cellFlags: Uint8Array;
+  /** (size+1)² vertex heights in metres, row-major by z (same layout as BuiltMap.heights). */
+  heights: Float32Array;
+}

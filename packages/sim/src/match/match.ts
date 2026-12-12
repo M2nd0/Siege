@@ -13,6 +13,7 @@ import {
   type CommandResult,
   type EntityId,
   type HeroClass,
+  type MapDocument,
   type HeroInput,
   type Phase,
   type PlayerIdx,
@@ -57,6 +58,8 @@ export type BotFactory = (player: PlayerIdx, difficulty: BotDifficulty) => BotCo
 export interface MatchConfig {
   seed: number;
   mapId?: string;
+  /** Map document to play (see WorldConfig.mapDoc). */
+  mapDoc?: MapDocument;
   /** Attacker of round 1; omitted = seeded coin flip (TECH_PLAN §5.11). */
   firstAttacker?: PlayerIdx;
   /** Creates bots for `setControlledByBot` (autopilot, bot matches). */
@@ -438,6 +441,7 @@ export class Match {
     return createWorld({
       seed: Math.floor(this.rng.next() * 0x100000000),
       mapId: this.cfg.mapId,
+      mapDoc: this.cfg.mapDoc,
       clock: this.cfg.clock,
       ids: prev?.ids,
       startTick: prev?.tick ?? 0,

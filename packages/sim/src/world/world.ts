@@ -3,8 +3,10 @@ import {
   EntityIdAllocator,
   getBuiltMap,
   NAV,
+  buildMapDocument,
   type BuiltMap,
   type EntityId,
+  type MapDocument,
   type Phase,
   type PlayerIdx,
   type Rng,
@@ -30,6 +32,8 @@ import { SpatialHash } from './spatial';
 export interface WorldConfig {
   seed: number;
   mapId?: string;
+  /** A map document to play instead of the registered map `mapId` (editor playtest, workshop). */
+  mapDoc?: MapDocument;
   /** Monotonic clock in ms for timing logs (performance.now in hosts). */
   clock?: () => number;
   /** Match-level state carried into a new round (TECH_PLAN §5.11): ids are never reused. */
@@ -101,7 +105,7 @@ export interface World {
 }
 
 export function createWorld(cfg: WorldConfig): World {
-  const map = getBuiltMap(cfg.mapId ?? 'blackforest');
+  const map = cfg.mapDoc ? buildMapDocument(cfg.mapDoc) : getBuiltMap(cfg.mapId ?? 'blackforest');
   const entities = new Map<EntityId, Entity>();
   const nav = new NavGrid(map, entities);
   const navq = new NavQueries(nav);

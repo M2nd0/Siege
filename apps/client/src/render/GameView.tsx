@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { GameClient } from '../game/GameClient';
 import { LocalSimSource } from '../local/LocalSimSource';
 import { parseLocalParams } from '../local/params';
+import { registerMapDocument } from '@siege/shared';
+import { loadDraft } from '../editor/drafts';
 import { GameCtx } from '../ui/context';
 import { Hud } from '../ui/Hud';
 import { UnitDebug } from '../ui/UnitDebug';
@@ -16,7 +18,10 @@ export function GameView() {
     const host = hostRef.current;
     if (!host) return;
     const params = parseLocalParams(window.location.search);
-    const c = new GameClient(host, new LocalSimSource(params), {
+    // Editor playtest: the draft is registered here (main thread) and passed to the sim worker.
+    const draft = params.draft ? loadDraft(params.draft) : null;
+    if (draft) registerMapDocument(draft);
+    const c = new GameClient(host, new LocalSimSource(params, draft ?? undefined), {
       shot: params.shot,
       tutorial: params.tutorial,
       simulateOpponentAway: simulatesOpponent(window.location.search),
