@@ -22,17 +22,17 @@
 
 ## 1. Current state (what the plan builds on)
 
-| Piece | Where | Relevance |
-|---|---|---|
-| `MapDef`: parametric description of the castle (hill, moat, rings, gates, routes, zones, spawns, tunnel exits) | `packages/shared/src/maps/types.ts`, `blackforest.ts` | The format the editor edits. One official map today |
-| `buildMap(def)` derives all grids (cell flags, zones, rings → wall segments, nav inputs) | `packages/shared/src/maps/build.ts` | The editor reuses it. Nothing is hand-drawn cell by cell yet |
-| Map registry by id `getBuiltMap(mapId)` | `packages/shared/src/maps/index.ts` | Works for official maps only. Workshop maps must be passed in as data |
-| `mapId` in the protocol and in the sim config (`world.ts` defaults to `'blackforest'`) | `shared/protocol/messages.ts`, `sim/world/world.ts` | Extended, see D2 |
-| `matches` table has no map column | `supabase/migrations/0001_init.sql` | Migration 0005 adds it |
-| Per-connection rate limiter | `apps/server/src/rateLimit.ts` | Reused for publish and like limits |
-| Service-role Supabase access, JWT auth | `apps/server/src/db.ts`, `auth.ts` | Reused for the workshop API |
-| Offline sim in a Web Worker | `apps/client/src/local/LocalSimSource.ts`, `simWorker.ts` | Used for editor playtest. Takes the map document as input |
-| Desktop-only gate | `apps/client/src/app/desktopGate.ts` | The editor is desktop-only too |
+| Piece                                                                                                          | Where                                                     | Relevance                                                             |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
+| `MapDef`: parametric description of the castle (hill, moat, rings, gates, routes, zones, spawns, tunnel exits) | `packages/shared/src/maps/types.ts`, `blackforest.ts`     | The format the editor edits. One official map today                   |
+| `buildMap(def)` derives all grids (cell flags, zones, rings → wall segments, nav inputs)                       | `packages/shared/src/maps/build.ts`                       | The editor reuses it. Nothing is hand-drawn cell by cell yet          |
+| Map registry by id `getBuiltMap(mapId)`                                                                        | `packages/shared/src/maps/index.ts`                       | Works for official maps only. Workshop maps must be passed in as data |
+| `mapId` in the protocol and in the sim config (`world.ts` defaults to `'blackforest'`)                         | `shared/protocol/messages.ts`, `sim/world/world.ts`       | Extended, see D2                                                      |
+| `matches` table has no map column                                                                              | `supabase/migrations/0001_init.sql`                       | Migration 0005 adds it                                                |
+| Per-connection rate limiter                                                                                    | `apps/server/src/rateLimit.ts`                            | Reused for publish and like limits                                    |
+| Service-role Supabase access, JWT auth                                                                         | `apps/server/src/db.ts`, `auth.ts`                        | Reused for the workshop API                                           |
+| Offline sim in a Web Worker                                                                                    | `apps/client/src/local/LocalSimSource.ts`, `simWorker.ts` | Used for editor playtest. Takes the map document as input             |
+| Desktop-only gate                                                                                              | `apps/client/src/app/desktopGate.ts`                      | The editor is desktop-only too                                        |
 
 ## 2. Decisions taken in this plan
 
@@ -112,14 +112,14 @@ alter table public.matches add column map_id uuid null references public.maps on
 
 **D6 — Workshop API in the Worker.** Routes go next to the existing `/api/*` routes:
 
-| Route | Auth | Purpose |
-|---|---|---|
-| `GET /api/maps?sort=new\|popular\|top&q=&cursor=` | none | list published maps |
-| `GET /api/maps/:id` | none | one map with the document |
-| `POST /api/maps` | login | create and publish; the Worker runs `validateMapDocument` and rejects errors |
-| `PUT /api/maps/:id` | owner | new version; the Worker validates again and bumps `version` |
-| `DELETE /api/maps/:id` | owner | soft delete (`status = 'deleted'`) |
-| `POST /api/maps/:id/like` | login | one like per user, toggles |
+| Route                                             | Auth  | Purpose                                                                      |
+| ------------------------------------------------- | ----- | ---------------------------------------------------------------------------- |
+| `GET /api/maps?sort=new\|popular\|top&q=&cursor=` | none  | list published maps                                                          |
+| `GET /api/maps/:id`                               | none  | one map with the document                                                    |
+| `POST /api/maps`                                  | login | create and publish; the Worker runs `validateMapDocument` and rejects errors |
+| `PUT /api/maps/:id`                               | owner | new version; the Worker validates again and bumps `version`                  |
+| `DELETE /api/maps/:id`                            | owner | soft delete (`status = 'deleted'`)                                           |
+| `POST /api/maps/:id/like`                         | login | one like per user, toggles                                                   |
 
 Limits (`balance/maps.ts`): 10 publishes per user per day, rate limiter per connection for like.
 
