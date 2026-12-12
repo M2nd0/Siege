@@ -19,10 +19,11 @@ function sendTunnelWave(w: World, sappers: number, others = 2) {
 }
 
 describe('tunnel (TECH_PLAN §5.6)', () => {
-  it('digging takes length / (digSpeed × sappers); the wave emerges at the cellar exit', () => {
+  it('digging takes length / (digSpeed × sappers); the wave emerges at the exit', () => {
     const w = newWorld(7);
+    // The exit is random: 101 m (120,134) to 116 m (110,120) on this map.
     expect(w.tunnel.length).toBeGreaterThan(95);
-    expect(w.tunnel.length).toBeLessThan(110);
+    expect(w.tunnel.length).toBeLessThan(120);
     const units = sendTunnelWave(w, 2);
     let start = -1;
     let open = -1;
@@ -35,7 +36,7 @@ describe('tunnel (TECH_PLAN §5.6)', () => {
     const expected = w.tunnel.length / (TUNNEL.digSpeed * 2);
     expect(digSeconds(w.tunnel, 2)).toBeCloseTo(expected);
     expect(Math.abs((open - start) * TICK_DT - expected)).toBeLessThan(1);
-    const exit = w.map.def.cellarExit;
+    const exit = w.tunnel.path[w.tunnel.path.length - 1]!;
     const emergedAt = new Map<number, number>();
     for (let t = 0; t < secondsToTicks(3); t++) {
       run(w, 1);
@@ -46,7 +47,7 @@ describe('tunnel (TECH_PLAN §5.6)', () => {
       }
     }
     expect(emergedAt.size).toBe(units.length);
-    for (const d of emergedAt.values()) expect(d).toBeLessThan(2);
+    for (const d of emergedAt.values()) expect(d).toBeLessThan(3);
   });
 
   it('more than 2 sappers do not dig faster', () => {
@@ -94,7 +95,6 @@ describe('tunnel (TECH_PLAN §5.6)', () => {
     const view = tunnelViewFor(w, 'DEF');
     expect(view).not.toBeNull();
     expect(view!.units.length).toBeGreaterThan(0);
-    expect(view!.exitWarning).toBe(true);
   });
 
   it('a DEF Thief or Mage within 12 m detects it; a Knight does not', () => {

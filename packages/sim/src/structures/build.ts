@@ -95,7 +95,6 @@ export function checkPlacement(
       if (!(map.zones[c]! & allowed & GROUND_ZONES)) return { ok: false, reason: 'zone' };
       const f = map.cellFlags[c]!;
       if (f & CellFlag.STAIR) return { ok: false, reason: 'stairs' };
-      if (f & CellFlag.CELLAR_EXIT) return { ok: false, reason: 'cellar_exit' };
       if (nav.walkable[c] !== 1) return { ok: false, reason: 'blocked' };
     }
     const sid = nav.structAt[layer * nav.n + c]!;

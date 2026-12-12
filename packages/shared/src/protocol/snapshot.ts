@@ -137,7 +137,7 @@ export interface Snapshot {
   removed: number[];
   entities: EntitySnap[];
   banners: { waveId: number; route: RouteId; x: number; z: number }[];
-  tunnel: { x: number; z: number; open: boolean; exitWarning: boolean } | null;
+  tunnel: { x: number; z: number; open: boolean } | null;
   abilities: { loadout: AbilityId[]; readyIn: number[] } | null;
   /** The viewer's own hero (HUD); timers in deciseconds. */
   ownHero: OwnHeroSnap | null;
@@ -348,7 +348,6 @@ export class SnapshotBuilder {
             x: qPos(view.tunnel.head.x),
             z: qPos(view.tunnel.head.z),
             open: view.tunnel.open,
-            exitWarning: view.tunnel.exitWarning,
           }
         : null,
       abilities: view.abilities
@@ -583,7 +582,7 @@ export function encodeSnapshot(s: Snapshot): Uint8Array {
   if (s.tunnel) {
     w.u16(s.tunnel.x);
     w.u16(s.tunnel.z);
-    w.u8((s.tunnel.open ? 1 : 0) | (s.tunnel.exitWarning ? 2 : 0));
+    w.u8(s.tunnel.open ? 1 : 0);
   }
   if (s.abilities) {
     w.u8(s.abilities.loadout.length);
@@ -689,7 +688,7 @@ export function decodeSnapshot(buf: Uint8Array): Snapshot {
     const x = r.u16();
     const z = r.u16();
     const b = r.u8();
-    tunnel = { x, z, open: (b & 1) !== 0, exitWarning: (b & 2) !== 0 };
+    tunnel = { x, z, open: (b & 1) !== 0 };
   }
   let abilities: Snapshot['abilities'] = null;
   if (hf & HeaderFlag.HAS_ABILITIES) {

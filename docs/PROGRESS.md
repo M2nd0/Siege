@@ -693,3 +693,11 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - Removed: `castle.stairs` model (generator, manifest, GLB), its render block and `RENDER.stairsRunPerHeight`. Balance snapshot updated.
 - Tests: stair-climb tests changed to "cannot reach the wall-walk"; hero anchor test starts on the wall-walk directly.
 - Checked: `pnpm check:fast` passes (613 tests). Known issue: DEF archers and heroes have no way up to the wall-walk now; the bot's wall-walk plans may be idle.
+
+### Change — tunnel exit hidden and random (2026-12-12)
+
+- The underground exit is no longer at a fixed cell with a hatch: it is one of six cells near the core, chosen per round by the sim rng. The red exit warning is gone; DEF sees the dig head only (DECISIONS 2026-12-12 "Tunnel exit hidden and random").
+- Changed: `MapDef.tunnelExits` (replaces `cellarExit`), `newTunnel(map, rng)`, `TunnelView`/`TunnelInfoView` (no `exitWarning`; `path` only for ATT), snapshot tunnel flags, client overlay and castle, bot defence/hero/feint code, `CELLAR_EXIT` flag removed.
+- Tests updated (tunnel, placement, fog, snapshot, blackforest). `pnpm check` passes.
+- Known issue: not yet seen in a browser; the ATT bot's feint timing uses the new path, not tuned.
+

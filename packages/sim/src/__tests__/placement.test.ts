@@ -45,13 +45,12 @@ describe('placement (TECH_PLAN §5.2)', () => {
     expect(ok(w, 'reinforcementGate', 103, 119)).toBe(false); // not in Z_CORE
   });
 
-  it('rejects the moat, outside zones, core clearance, the cellar exit', () => {
+  it('rejects the moat, outside zones, core clearance', () => {
     const w = newWorld();
     expect(ok(w, 'spikes', 66, 128)).toBe(false); // moat
     expect(ok(w, 'spikes', 200, 200)).toBe(false); // forest
     expect(ok(w, 'spikes', 158, 108)).toBe(false); // just outside Z_FOREGATE
     expect(ok(w, 'arrowTower', 110, 125)).toBe(false); // within 3.5 m of the core
-    expect(ok(w, 'spikes', 105, 133)).toBe(false); // covers the cellar exit (106,134)
     expect(ok(w, 'spikes', 98, 120)).toBe(false); // keep margin
     expect(ok(w, 'arrowTower', 255, 255)).toBe(false); // out of bounds
   });

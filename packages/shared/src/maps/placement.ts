@@ -1,7 +1,7 @@
 /**
  * Placement geometry shared by the simulation (authoritative check) and the client (ghost
  * preview, TECH_PLAN §11.4): footprint rectangles and the static part of the §5.2 validity rule
- * (zones, stairs, cellar exit, wall-walk). The dynamic part (structures, units) needs the world.
+ * (zones, stairs, wall-walk). The dynamic part (structures, units) needs the world.
  */
 import type { BuildingType, BuiltStructureType, PlaceableType } from '../entityTypes';
 import { BUILDINGS } from '../balance/buildings';
@@ -49,7 +49,7 @@ export type StaticPlacement =
   { ok: true; layer: Layer; rect: Rect; cells: number[] } | { ok: false; reason: string };
 
 /**
- * Static validity (TECH_PLAN §5.2): bounds, allowed zones, no stair cell, no cellar exit. All
+ * Static validity (TECH_PLAN §5.2): bounds, allowed zones, no stair cell. All
  * footprint cells on Z_WALL place on the wall-walk (layer 1), otherwise on the ground.
  */
 export function staticPlacement(
@@ -82,7 +82,6 @@ export function staticPlacement(
       if (!(map.zones[c]! & allowed & GROUND_ZONES)) return { ok: false, reason: 'zone' };
       const f = map.cellFlags[c]!;
       if (f & CellFlag.STAIR) return { ok: false, reason: 'stairs' };
-      if (f & CellFlag.CELLAR_EXIT) return { ok: false, reason: 'cellar_exit' };
     }
   }
   return { ok: true, layer: onWall ? 1 : 0, rect, cells };

@@ -1124,7 +1124,7 @@ export class Commander {
     this.updateOrderFeedback(now);
     o.setRoute(null, now);
     o.setBanners(hud && this.side === 'DEF' ? hud.banners : []);
-    o.setTunnel(hud?.tunnel ?? null, now);
+    o.setTunnel(hud?.tunnel ?? null);
   }
 
   /** K1 markers and K2 order lines for this frame. */

@@ -264,8 +264,6 @@ export function buildMap(def: MapDef): BuiltMap {
     if (best < 0) throw new Error(`stair at (${s.x},${s.z}) has no wall-walk nearby`);
     stairs.push({ ground, wall: best });
   }
-  const cellar = Math.floor(def.cellarExit.z) * N + Math.floor(def.cellarExit.x);
-  cellFlags[cellar]! |= CellFlag.CELLAR_EXIT;
 
   // ---- build zones ----
   const bz = def.buildZones;

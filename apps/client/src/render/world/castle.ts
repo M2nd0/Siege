@@ -114,12 +114,10 @@ export function buildStaticCastle(
       0.05,
       (br.z0 + br.z1) / 2,
     );
-  // Tunnel entrance (end of R3) and the cellar exit.
+  // Tunnel entrance (end of R3). The exit is secret: no marker near the core.
   const r3 = map.def.routes.R3;
   const ent = r3[r3.length - 1]!;
   add(new CylinderGeometry(2.2, 2.6, 0.6, 12), dark, ent.x, sampleHeight(map, ent.x, ent.z), ent.z);
-  const ce = map.def.cellarExit;
-  add(new BoxGeometry(2, 0.25, 2), wood, ce.x, 0.12, ce.z);
   // Route lines.
   const routeLines = {} as Record<RouteId, Line>;
   for (const id of ROUTE_IDS) {

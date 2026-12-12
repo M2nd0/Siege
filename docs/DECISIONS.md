@@ -724,3 +724,13 @@ Presentation only, no gameplay or balance change.
 - **Kept generic:** the nav grid still supports `stairs` links, `CellFlag.STAIR`, the hero climb code and the placement checks for stair cells. They do nothing while the map lists no stairs, so a future map or unit can use them.
 - **Removed:** the client stair block in `render/world/castle.ts`, the `castle.stairs` model (generator, manifest, GLB), balance `RENDER.stairsRunPerHeight`.
 - **Tests:** the stair-climb tests became "cannot reach the wall-walk" tests; manual links in nav/movement tests keep covering link behaviour. The west-wall ATT link test now drops into the courtyard instead of a second stair.
+
+## 2026-12-12 Tunnel exit hidden and random
+
+- User request (Matyáš): at the core the defender must not see where the attackers come from underground. No hatch, and the holes are dug at random so the defender cannot prepare.
+- **Chosen reading:** the tunnel exit is not drawn or announced. Each round the sim picks one exit from `MapDef.tunnelExits` (6 cells inside the keep, `blackforest.ts`) with its own rng (`createRng(seed ^ 0x51ec)`, so the match rng sequence is unchanged). The tunnel path is the fixed entrance route plus that exit (`newTunnel(map, rng)`).
+- **Removed:** the cellar-exit hatch in the client world (`castle.ts`), the red exit warning marker (`exitWarning` in the view, the snapshot bit 2 and the client overlay), the `CELLAR_EXIT` cell flag and its build/placement checks (no marker, so no reason for a refusal).
+- **DEF sees** the dig head and the tunnel only as far as it has been dug (client draws the entrance route up to the head). The exit appears when the tunnel opens.
+- **Bots:** DEF guards and the hero go to the R3 route end when the tunnel is detected; the hero goes to the head once the tunnel is open. ATT bots get the round's tunnel path in their own view only (`TunnelInfoView.path`, not in the snapshot) to time the R1 feint.
+- Tests: tunnel length now 101–116 m; emergence within 3 m of the exit; placement test drops the cellar-exit case.
+

@@ -58,7 +58,7 @@ export interface HudInfo {
   /** Seconds until the next wave may be sent (ATT). */
   waveCooldown: number;
   banners: { waveId: number; route: RouteId; x: number; z: number }[];
-  tunnel: { x: number; z: number; open: boolean; exitWarning: boolean } | null;
+  tunnel: { x: number; z: number; open: boolean } | null;
   /** ATT loadout with seconds until each ability is ready. */
   abilities: { loadout: AbilityId[]; readyIn: number[] } | null;
   ownHero: OwnHeroView | null;

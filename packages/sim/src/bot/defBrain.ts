@@ -265,7 +265,8 @@ export class DefBrain implements Brain {
   /** Where guards should fight: tunnel exit, attackers inside, or the last wave's route. */
   private threatPoint(ctx: BotContext): { x: number; z: number } | null {
     const s = ctx.seen;
-    if (s.tunnel?.exitWarning || (s.tunnel && s.tunnel.open)) return ROUTE_DEFENSE_POINT.R3;
+    // A detected tunnel (the view holds it only once detected) puts the guards at the R3 route end.
+    if (s.tunnel) return ROUTE_DEFENSE_POINT.R3;
     const inside = enemyCombatants(s)
       .filter((e) => insideOuterWall(e) && e.layer === 0)
       .sort((a, b) => dist(a, MAP.core.center) - dist(b, MAP.core.center))[0];

@@ -293,7 +293,6 @@ export class Builder {
       case 'occupied':
       case 'blocked':
       case 'stairs':
-      case 'cellar_exit':
         this.failed.set(p.key, tick + secondsToTicks(RETRY_AFTER));
         break;
       default:
