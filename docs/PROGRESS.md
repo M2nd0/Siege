@@ -699,7 +699,7 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - Defender can no longer repair a structure by command. The new `masonHut` (250 g) trains 3 `worker` units (60 g each, 15 s apart). Workers walk to the most damaged defender structure and repair it at 5 %/s of maxHp, paying the usual gold per HP (DECISIONS 2026-12-12).
 - Code: `balance/buildings.ts` (`WORKERS`, `masonHut`), `balance/units.ts` (`worker`), `sim/units/workers.ts` (AI), `structures/repair.ts` (command wiring removed), `economy/queue.ts` (population by `pop`), `bot/defBrain.ts` and `bot/buildOrders.ts`, client removes the Repair button, the wheel labels and the tutorial step.
 - Tests: `workers.test.ts`; repair tests use the worker rate; `pnpm check` passes (618 tests).
-- Known issues: not yet seen in a browser; the easy bot builds no hut; workers can walk into enemies and die.
+- Known issues: not yet seen in a browser; the easy bot builds its hut late (order step 400); workers can walk into enemies and die.
 
 ### Change — tunnel exit hidden and random (2026-12-12)
 

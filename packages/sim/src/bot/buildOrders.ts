@@ -113,8 +113,8 @@ export const ATT_ORDERS: Record<BotLevel, Partial<Record<AttOrderKey, readonly B
 
 /** DEF orders per level. Layout structures (towers, traps) live in `layouts.ts`. */
 export const DEF_ORDERS: Record<BotLevel, readonly BuildStep[]> = {
-  // Easy: Treasury and Market, then Barracks; no Forge.
-  easy: [s('treasury', 15), s('market', 60), s('barracks', 130)],
+  // Easy: Treasury and Market, then Barracks and a masons' hut; no Forge.
+  easy: [s('treasury', 15), s('market', 60), s('barracks', 130), s('masonHut', 600)],
   medium: [
     s('treasury'),
     s('market', 5),
