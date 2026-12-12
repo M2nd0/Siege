@@ -726,3 +726,10 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - Not done: the `record_match` SQL function does not yet write `matches.map_id` (the column exists); ME-14 thumbnails; an e2e test of the workshop screen; server unit tests (the server has no test harness for Supabase calls).
 - Must run before the workshop works on the live project: `pnpm db:push` (applies `0005_workshop.sql`; needs `SUPABASE_ACCESS_TOKEN`).
 - Checked: `pnpm check` passes. The API has not been run against Supabase.
+
+### Fix — login shows "Failed to fetch" (2026-12-12)
+
+- Cause found: the Supabase Auth endpoint `https://figzgsknjaygzcpaudzd.supabase.co/auth/v1/token` answers HTTP 526 ("Invalid SSL certificate", Cloudflare in front of a Supabase hibernation pool) from the build container, repeatedly. The REST endpoint answers. The project itself reports `ACTIVE_HEALTHY`. A 526 response has no CORS header, so the browser reports only "Failed to fetch". The fault is on the Supabase side, not in the client code or the Worker.
+- Code change: `authErrorText` in `apps/client/src/auth/supabase.ts` maps network failures and 5xx responses to "Cannot reach the login server right now…" for login and register, instead of the raw "Failed to fetch".
+- Not fixed in code: the login itself. The user should check the Supabase dashboard for the project (status, pause, auth settings) and retry later. If 526 persists, Supabase support is the next step.
+- Found while checking: migration `0005_workshop.sql` is **not applied** on the live project (`list_migrations` shows 0001–0004). Workshop screens and `/api/maps` will fail until `pnpm db:push` runs with `SUPABASE_ACCESS_TOKEN`. Not applied from here, because it changes the production database.

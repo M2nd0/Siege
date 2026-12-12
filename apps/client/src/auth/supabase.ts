@@ -69,15 +69,27 @@ export async function authToken(): Promise<string> {
   return data.session?.access_token ?? `guest:${guestId()}`;
 }
 
+/** Network failures show as "Failed to fetch" (or a retryable auth error): say what it means. */
+export function authErrorText(error: { message: string; status?: number; name?: string }): string {
+  const unreachable =
+    error.name === 'AuthRetryableFetchError' ||
+    !error.status ||
+    error.status >= 500 ||
+    /failed to fetch/i.test(error.message);
+  return unreachable
+    ? 'Cannot reach the login server right now. Try again in a minute; if it keeps failing, play as guest.'
+    : error.message;
+}
+
 export async function signUp(email: string, password: string): Promise<string | null> {
   const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) return error.message;
+  if (error) return authErrorText(error);
   return data.session ? null : 'Check your e-mail to confirm the address, then log in.';
 }
 
 export async function signIn(email: string, password: string): Promise<string | null> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  return error ? error.message : null;
+  return error ? authErrorText(error) : null;
 }
 
 /** Google OAuth (the provider is enabled in the Supabase dashboard, see README). */

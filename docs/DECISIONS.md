@@ -777,3 +777,4 @@ Presentation only, no gameplay or balance change.
 - [ME-M3] A play is counted when a match on a workshop map is created (`map_play`), not when it ends.
 - [ME-M4] "Edit" from the workshop is a fork: it copies the map to a local draft. A changed version is published as a new map (no update button in the editor), so the workshop has no version history. `PUT /api/maps/:id` exists but the UI does not use it yet.
 - [ME-M4] Workshop search matches titles only, case-insensitive, via `ilike`.
+- [fix/login] Network failures in login and register show "Cannot reach the login server right now…" instead of the raw supabase-js message "Failed to fetch" — the browser reports a 526 or CORS-less error the same way, so the user cannot tell the cause from the raw text. Root cause is Supabase-side, see PROGRESS 2026-12-12.
