@@ -744,4 +744,4 @@ Presentation only, no gameplay or balance change.
 
 - **User request (Matyáš):** a map editor, plus a workshop where players share maps.
 - **Chosen reading:** written as `docs/MAP_EDITOR_PLAN.md`, nothing implemented yet. Decisions there: MapDocument v2 = parametric `MapDef` plus optional RLE paint (D1); sim gets the map as config, the registry names only official maps (D2); editor is a `/editor` route in the client (D3); one pure validator for editor and server (D4); workshop as Supabase `maps` table with `jsonb` (D5); Worker API under `/api/maps` (D6); workshop maps are unranked (D7); auto-hide after 5 distinct reports (D8); guests can play and export but not publish (D9); drafts in IndexedDB (D10).
-- **Open for the user:** Q1 ranked on workshop maps (recommended no), Q2 publish needs login (recommended yes), Q3 auto-hide vs approval queue (recommended auto-hide).
+- **User answers (2026-12-12):** no ranked on workshop maps (Q1), only logged-in players publish (Q2), no reporting feature at all (Q3). D8 is now manual takedown only.
