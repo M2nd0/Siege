@@ -40,7 +40,11 @@ export interface MapDef {
   bridge: Rect;
   innerWall: WallRingDef;
   core: { center: Vec2; radius: number };
-  cellarExit: Vec2;
+  /**
+   * Possible tunnel exits near the core (DECISIONS 2026-12-12). Each round the sim picks one with
+   * its seeded rng; the exit is not shown on the map, so DEF cannot prepare for it.
+   */
+  tunnelExits: readonly Vec2[];
   stairs: readonly Vec2[];
   deployZone: Rect;
   /** Attacker camp (v1.1 §5.1): ground cells in `rect` farther than `routeClearance` m (0 = no clearance) from
@@ -86,7 +90,6 @@ export const CellFlag = {
   FOREST: 2,
   BRIDGE: 4,
   STAIR: 8,
-  CELLAR_EXIT: 16,
   /** Indestructible solid ground cell (bastion masonry outside the wall segments). */
   STATIC_BLOCKED: 32,
   DEPLOY: 64,

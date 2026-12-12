@@ -132,7 +132,8 @@ export class HeroBrain {
         } else {
           const siege = foes.filter(isSiege).sort((a, b) => dist(a, hero) - dist(b, hero))[0];
           if (siege) return { kind: 'target', id: siege.id, at: siege };
-          if (v.tunnel?.exitWarning) return { kind: 'point', at: MAP.cellarExit };
+          // The exit is only known once the tunnel is open (its head is then the exit).
+          if (v.tunnel?.open) return { kind: 'point', at: v.tunnel.head };
           const inside = foes
             .filter((e) => insideOuterWall(e))
             .sort((a, b) => dist(a, MAP.core.center) - dist(b, MAP.core.center))[0];

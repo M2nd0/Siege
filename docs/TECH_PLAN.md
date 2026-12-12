@@ -202,7 +202,7 @@ The map is **data** written as code. Geometry used by the simulation:
 | Inner keep wall | square x 100–124, z 116–140, 10 m high, no wall-walk, 4 m segments, type `map_inner_wall` |
 | Inner gate | x=124, z 124–132 (replaces 2 segment slots), type `map_inner_gate` |
 | Core (Heart of the Castle) | cylinder r=2 at (112,128), type `core` |
-| Cellar exit (tunnel end) | (106,134), ground layer, inside keep |
+| Cellar exit (tunnel end) | random per round from `tunnelExits` (6 cells inside the keep, 2026-12-12); never shown on the map |
 | Stairs (layer 0 ↔ 1 links) | inner side of outer wall at (76,92), (148,92), (76,164), (148,164), (148,120), (148,136) |
 | Attacker deploy zone | x 228–252, z 96–160. Attacker hero spawn (240,128) |
 | Defender hero spawn | (112,122) |
@@ -258,9 +258,9 @@ A placement is valid when every footprint cell is in an allowed zone and free of
   - **Human commanders:** a move order on a sapper within `TUNNEL.orderSnapDist` (8 m) of the tunnel entrance sends it to the entrance; there it goes underground and digs. Other units ordered there follow underground once the tunnel exists. The R3 wave rules below apply to bots.
   - A wave whose route is R3 must contain ≥1 sapper; otherwise the UI rejects the send.
   - The wave walks the surface part of R3 to the tunnel entrance. If the tunnel is not yet dug, the wave goes underground (`layer = UNDERGROUND`, not targetable, not visible to DEF) and the tunnel head advances `digSpeed` m/s per live sapper (max 2 sappers count).
-  - When the head reaches the cellar exit, the tunnel is **open**: the wave emerges at (106,134) and follows `FF_ATT_CORE`.
+  - When the head reaches the round's exit, the tunnel is **open**: the wave emerges there and follows `FF_ATT_CORE`. The exit is picked by the sim's seeded rng (DECISIONS 2026-12-12).
   - An open tunnel stays open for the rest of the round. Later R3 waves traverse it at speed ×0.8 without digging.
-  - **Detection:** the tunnel and every unit inside it are revealed to DEF while the tunnel head or any underground unit is within `listeningRadius` of a listening post, or within 12 m of a DEF hero of class Thief or Mage. Revealed means DEF sees the tunnel path line, the head position and markers of the underground units, and the exit gets a red warning marker. Underground units still cannot be attacked; DEF prepares the exit.
+  - **Detection:** the tunnel and every unit inside it are revealed to DEF while the tunnel head or any underground unit is within `listeningRadius` of a listening post, or within 12 m of a DEF hero of class Thief or Mage. Revealed means DEF sees the tunnel path line, the head position and markers of the underground units, and the dig head is shown. The exit is not revealed until the tunnel opens (DECISIONS 2026-12-12). Underground units still cannot be attacked.
   - Detection persists for the rest of the round.
 - **Sniper:** if it stands in a forest cell and has not fired in the last 3 s, it is invisible to DEF. Priority targets: hero > crossbowman/archer > priest > other.
 - **Fantasy abilities:** see §6.6. They are cast by the commander with a target point (and, for freeze, a wall segment). Before PREP ends, ATT picks **2 of the 3** abilities as the round loadout (§18). If none is picked, the loadout is Fire Rain + Summon Troll.

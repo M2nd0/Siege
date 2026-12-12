@@ -25,7 +25,15 @@ export const BLACKFOREST: MapDef = {
     gate: { side: 'east', from: 124, to: 132 },
   },
   core: { center: { x: 112, z: 128 }, radius: 2 },
-  cellarExit: { x: 106, z: 134 },
+  /** Tunnel exits near the core; the sim picks one per round (the exit is secret). */
+  tunnelExits: [
+    { x: 106, z: 134 },
+    { x: 104, z: 122 },
+    { x: 104, z: 134 },
+    { x: 110, z: 120 },
+    { x: 118, z: 120 },
+    { x: 120, z: 134 },
+  ],
   /** No stairs: the walls are only walls (DECISIONS 2026-12-11). The link code stays generic. */
   stairs: [],
   deployZone: { x0: 228, z0: 96, x1: 252, z1: 160 },
@@ -54,10 +62,10 @@ export const BLACKFOREST: MapDef = {
       { x: 140, z: 232 },
     ],
   },
+  /** Tunnel from the R3 entrance; the round's exit (from `tunnelExits`) is appended. */
   tunnelPath: [
     { x: 140, z: 232 },
     { x: 124, z: 190 },
-    { x: 106, z: 134 },
   ],
   buildZones: {
     foregate: { x0: 159, z0: 110, x1: 174, z1: 146 },

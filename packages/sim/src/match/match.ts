@@ -307,7 +307,9 @@ export class Match {
       fog: w.vis.vis[side].slice(),
       fogDim: w.vis.dim,
       banners: att ? [] : bannersFor(w),
-      tunnel: tv ? { head: tv.head, open: tv.open, exitWarning: tv.exitWarning } : null,
+      tunnel: tv
+        ? { head: tv.head, open: tv.open, path: side === 'ATT' ? tv.path : undefined }
+        : null,
       waves: att
         ? w.waves.list
             .filter((wv) => !wv.done)

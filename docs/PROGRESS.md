@@ -700,3 +700,16 @@ Decisions: DECISIONS "Smooth and polished pass". CSS transitions and entrance an
 - Code: `balance/buildings.ts` (`WORKERS`, `masonHut`), `balance/units.ts` (`worker`), `sim/units/workers.ts` (AI), `structures/repair.ts` (command wiring removed), `economy/queue.ts` (population by `pop`), `bot/defBrain.ts` and `bot/buildOrders.ts`, client removes the Repair button, the wheel labels and the tutorial step.
 - Tests: `workers.test.ts`; repair tests use the worker rate; `pnpm check` passes (618 tests).
 - Known issues: not yet seen in a browser; the easy bot builds no hut; workers can walk into enemies and die.
+
+### Change — tunnel exit hidden and random (2026-12-12)
+
+- The underground exit is no longer at a fixed cell with a hatch: it is one of six cells near the core, chosen per round by the sim rng. The red exit warning is gone; DEF sees the dig head only (DECISIONS 2026-12-12 "Tunnel exit hidden and random").
+- Changed: `MapDef.tunnelExits` (replaces `cellarExit`), `newTunnel(map, rng)`, `TunnelView`/`TunnelInfoView` (no `exitWarning`; `path` only for ATT), snapshot tunnel flags, client overlay and castle, bot defence/hero/feint code, `CELLAR_EXIT` flag removed.
+- Tests updated (tunnel, placement, fog, snapshot, blackforest). `pnpm check` passes.
+- Known issue: not yet seen in a browser; the ATT bot's feint timing uses the new path, not tuned.
+
+### Change — info shown for locked units and buildings (2026-12-12)
+
+- Locked units, guards, buildings and structures keep their full tooltip (cost, stats, what it does). The lock line ("Locked — needs X") is added at the top. Before, a locked item showed only the lock line. Locked guard/unit tooltips drop the "LMB queue" hint, since the button is disabled (DECISIONS 2026-12-12).
+- Files: `ui/BuildTab.tsx`, `ui/DefPanel.tsx`, `ui/AttPanel.tsx`. No sim or balance change.
+- Checked: `pnpm check` passes (621 tests). Not yet seen in a browser.

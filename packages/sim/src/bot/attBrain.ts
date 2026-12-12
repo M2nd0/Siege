@@ -44,9 +44,11 @@ import {
 type Units = Partial<Record<AttUnitType, number>>;
 type Purpose = 'first' | 'army' | 'feint' | 'reinforce';
 
-/** Tunnel length still to dig from the head (m): along the tunnel polyline to the exit. */
-function remainingTunnel(head: { x: number; z: number }): number {
-  const pts = MAP.tunnelPath;
+/** Tunnel length still to dig from the head (m): along the round's tunnel polyline to the exit. */
+function remainingTunnel(
+  head: { x: number; z: number },
+  pts: readonly { x: number; z: number }[],
+): number {
   let after = 0;
   let out = 0;
   let best = Infinity;
@@ -685,7 +687,8 @@ export class AttBrain implements Brain {
   private feintDue(ctx: BotContext, t: number, at: number): boolean {
     const tun = ctx.cur.tunnel;
     if (this.plan()?.route !== 'R3' || !tun || tun.open) return t >= at;
-    const rem = remainingTunnel(tun.head);
+    if (!tun.path) return t >= at;
+    const rem = remainingTunnel(tun.head, tun.path);
     if (this.headSample && ctx.tick - this.headSample.tick >= secondsToTicks(2)) {
       const speed = (this.headSample.rem - rem) / ((ctx.tick - this.headSample.tick) * TICK_DT);
       this.headSample = { rem, tick: ctx.tick, speed };

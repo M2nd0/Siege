@@ -74,16 +74,12 @@ export function BuildTab({ side }: { side: Side }) {
               data-testid={`build-${t}`}
               active={c.mode.k === 'build' && c.mode.type === t && c.mode.moveId === null}
               disabled={!playing || h.phase === 'OVERTIME' || !!lock || full}
-              {...tip.bind(
-                nameOf(t),
-                lock
-                  ? [lock]
-                  : [
-                      ...buildingTooltip(t),
-                      ...(full ? ['Limit reached.'] : []),
-                      ...(income ? [income.slice(3)] : []),
-                    ],
-              )}
+              {...tip.bind(nameOf(t), [
+                ...(lock ? [lock] : []),
+                ...buildingTooltip(t),
+                ...(full ? ['Limit reached.'] : []),
+                ...(income ? [income.slice(3)] : []),
+              ])}
               className={`${lock ? 'locked ' : ''}${h.gold < d.cost ? 'poor' : ''}`}
               onClick={() => c.startBuild(t)}
             >

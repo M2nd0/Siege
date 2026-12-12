@@ -111,7 +111,11 @@ export interface BannerView {
 export interface TunnelInfoView {
   head: Vec2;
   open: boolean;
-  exitWarning: boolean;
+  /**
+   * The round's whole tunnel polyline, ATT only (its own dig plan). Never sent to DEF: the exit
+   * is secret. Not in the binary snapshot.
+   */
+  path?: readonly Vec2[];
 }
 
 export interface OwnWaveView {

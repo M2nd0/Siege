@@ -742,3 +742,24 @@ Presentation only, no gameplay or balance change.
 - **Models:** `unit.worker` and `struct.masonHut` are generated in code (`tools/assets/generate`); the client also has placeholders. The generated `unit.wallArcher` GLB, which was missing, was built in the same run. The unused `castle.stairs` GLB in `assets-src/generated` was removed by the generator.
 - Tests: `workers.test.ts` (training, cost, no guard count, walk and repair to full, death of the hut); the repair tests use the worker rate; the balance snapshot is updated.
 - Known issues: workers have no UI order (they act on their own); no worker AI for retreating; the worker model is a placeholder-style figure, not seen in a browser yet.
+
+## 2026-12-12 Tunnel exit hidden and random
+
+- User request (Matyáš): at the core the defender must not see where the attackers come from underground. No hatch, and the holes are dug at random so the defender cannot prepare.
+- **Chosen reading:** the tunnel exit is not drawn or announced. Each round the sim picks one exit from `MapDef.tunnelExits` (6 cells inside the keep, `blackforest.ts`) with its own rng (`createRng(seed ^ 0x51ec)`, so the match rng sequence is unchanged). The tunnel path is the fixed entrance route plus that exit (`newTunnel(map, rng)`).
+- **Removed:** the cellar-exit hatch in the client world (`castle.ts`), the red exit warning marker (`exitWarning` in the view, the snapshot bit 2 and the client overlay), the `CELLAR_EXIT` cell flag and its build/placement checks (no marker, so no reason for a refusal).
+- **DEF sees** the dig head and the tunnel only as far as it has been dug (client draws the entrance route up to the head). The exit appears when the tunnel opens.
+- **Bots:** DEF guards and the hero go to the R3 route end when the tunnel is detected; the hero goes to the head once the tunnel is open. ATT bots get the round's tunnel path in their own view only (`TunnelInfoView.path`, not in the snapshot) to time the R1 feint.
+- Tests: tunnel length now 101–116 m; emergence within 3 m of the exit; placement test drops the cellar-exit case.
+
+## 2026-12-12 Info shown for locked units and buildings
+
+- **User request:** the info about units and buildings should show even when they are locked. Chosen reading: the tooltip of a locked item keeps its normal content (cost, stats, description), with the lock line ("Locked — needs X") first. The button stays disabled.
+- **Supersedes** the "Build tab" note of 2026-12-04 that a locked building's tooltip is only "Locked - needs X".
+- **Hint line:** the "LMB queue / RMB remove" hint is left out on locked units and guards, since they cannot be bought.
+
+## 2026-12-12 Map editor and map workshop (plan only)
+
+- **User request (Matyáš):** a map editor, plus a workshop where players share maps.
+- **Chosen reading:** written as `docs/MAP_EDITOR_PLAN.md`, nothing implemented yet. Decisions there: MapDocument v2 = parametric `MapDef` plus optional RLE paint (D1); sim gets the map as config, the registry names only official maps (D2); editor is a `/editor` route in the client (D3); one pure validator for editor and server (D4); workshop as Supabase `maps` table with `jsonb` (D5); Worker API under `/api/maps` (D6); workshop maps are unranked (D7); auto-hide after 5 distinct reports (D8); guests can play and export but not publish (D9); drafts in IndexedDB (D10).
+- **User answers (2026-12-12):** no ranked on workshop maps (Q1), only logged-in players publish (Q2), no reporting feature at all (Q3). D8 is now manual takedown only.

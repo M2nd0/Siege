@@ -37,7 +37,7 @@ function view(entities: ViewEntity[], fog: Uint8Array, tick = 100): PlayerView {
     fog,
     fogDim: DIM,
     banners: [{ waveId: 7, route: 'R2', x: 64.25, z: 200.5 }],
-    tunnel: { head: { x: 120.5, z: 180 }, open: false, exitWarning: false },
+    tunnel: { head: { x: 120.5, z: 180 }, open: false },
     waves: [],
     templates: [],
     abilities: {

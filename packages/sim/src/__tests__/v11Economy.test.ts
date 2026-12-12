@@ -36,7 +36,7 @@ const ZONES = {
 /** First anchor whose size×size footprint lies wholly in `zone` on free, plain ground. */
 function anchorIn(w: World, zone: number, size: number): { x: number; z: number } | null {
   const N = w.map.size;
-  const bad = CellFlag.STAIR | CellFlag.CELLAR_EXIT;
+  const bad = CellFlag.STAIR;
   for (let z = 0; z + size <= N; z++) {
     for (let x = 0; x + size <= N; x++) {
       let fits = true;

@@ -158,7 +158,8 @@ describe('fog of war and viewFor (TECH_PLAN §5.10)', () => {
     m.world.tunnel.detected = true;
     const dv2 = m.viewFor(DEF);
     for (const u of units) expect(has(dv2, u.id)).toBe(true);
-    expect(dv2.tunnel?.exitWarning).toBe(true);
+    expect(dv2.tunnel).not.toBeNull();
+    expect(dv2.tunnel?.path).toBeUndefined();
   });
 
   it('the view carries only the viewer’s fog grid and side data', () => {

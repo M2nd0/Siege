@@ -51,15 +51,13 @@ export function AttPanel() {
                       icon={lock ? 'lock' : iconOf(u)}
                       data-testid={`buy-${u}`}
                       disabled={!playing || !!lock}
-                      {...tip.bind(
-                        nameOf(u),
-                        lock
-                          ? [lock]
-                          : [
-                              ...unitTooltip(u),
-                              `LMB queue (Shift ×${UI.shiftBuyCount}) · RMB remove one`,
-                            ],
-                      )}
+                      {...tip.bind(nameOf(u), [
+                        ...(lock ? [lock] : []),
+                        ...unitTooltip(u),
+                        ...(lock
+                          ? []
+                          : [`LMB queue (Shift ×${UI.shiftBuyCount}) · RMB remove one`]),
+                      ])}
                       className={`${lock ? 'locked ' : ''}${h.gold < UNIT_STATS[u].cost ? 'poor' : ''}`}
                       onClick={(e) => c.buyUnits(u, e.shiftKey ? UI.shiftBuyCount : 1)}
                       onContextMenu={(e) => {

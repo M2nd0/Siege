@@ -3,6 +3,7 @@ import {
   TUNNEL,
   type BuiltMap,
   type EntityId,
+  type Rng,
   type Side,
   type Vec2,
 } from '@siege/shared';
@@ -32,8 +33,14 @@ function polylineLength(pts: readonly Vec2[]): number {
   return l;
 }
 
-export function newTunnel(map: BuiltMap): TunnelState {
-  const path = map.def.tunnelPath;
+/**
+ * The round's tunnel: the public entrance route, then a random exit picked from
+ * `def.tunnelExits` (DECISIONS 2026-12-12). The exit is never shown to DEF.
+ */
+export function newTunnel(map: BuiltMap, rng: Rng): TunnelState {
+  const exits = map.def.tunnelExits;
+  const exit = exits[rng.int(0, exits.length - 1)]!;
+  const path = [...map.def.tunnelPath, exit];
   return {
     path,
     length: polylineLength(path),
@@ -124,7 +131,7 @@ export function updateTunnel(world: World): void {
     const speed = t.open ? u.speed * TUNNEL.openSpeedMult : u.speed;
     ug.dist = Math.min(ug.dist + speed * TICK_DT, t.head);
     if (t.open && ug.dist >= t.length) {
-      const exit = world.map.def.cellarExit;
+      const exit = t.path[t.path.length - 1]!;
       const p = openSpotNear(world, exit.x, exit.z, 'ATT');
       u.underground = null;
       u.layer = 0;
@@ -146,8 +153,6 @@ export interface TunnelView {
   head: Vec2;
   open: boolean;
   units: { id: EntityId; x: number; z: number }[];
-  /** DEF: the cellar exit gets a red warning marker. */
-  exitWarning: boolean;
 }
 
 export function tunnelViewFor(world: World, side: Side): TunnelView | null {
@@ -159,7 +164,6 @@ export function tunnelViewFor(world: World, side: Side): TunnelView | null {
     head: tunnelPoint(t, t.head),
     open: t.open,
     units: undergroundUnits(world).map((u) => ({ id: u.id, x: u.pos.x, z: u.pos.z })),
-    exitWarning: side === 'DEF',
   };
 }
 

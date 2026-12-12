@@ -51,6 +51,7 @@ describe('Black Forest map builder', () => {
         expect(passable(p.x, p.z), `${r} ${p.x},${p.z}`).toBe(true);
     }
     for (const p of BLACKFOREST.tunnelPath) expect(passable(p.x, p.z)).toBe(true);
+    for (const p of BLACKFOREST.tunnelExits) expect(passable(p.x, p.z)).toBe(true);
     expect(passable(BLACKFOREST.attackerSpawn.x, BLACKFOREST.attackerSpawn.z)).toBe(true);
     expect(passable(BLACKFOREST.defenderSpawn.x, BLACKFOREST.defenderSpawn.z)).toBe(true);
   });

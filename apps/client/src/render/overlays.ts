@@ -156,8 +156,8 @@ export class Overlays {
   private readonly arrowGeo = new ConeGeometry(0.9, 2.4, 8);
   private banners: Group[] = [];
   private readonly tunnelHead: Mesh;
-  private readonly exitWarn: Mesh;
   private readonly tunnelPath: Mesh;
+  private tunnelKey = '';
   private readonly lineMat: LineBasicMaterial;
   private readonly crossGeo = new BoxGeometry(1.6, 0.06, 0.16);
   private readonly disposables: { dispose(): void }[] = [];
@@ -201,15 +201,10 @@ export class Overlays {
     const headGeo = new SphereGeometry(1.2, 12, 8);
     this.tunnelHead = new Mesh(headGeo, red);
     this.tunnelHead.visible = false;
-    this.exitWarn = new Mesh(this.ringGeo, this.badMat);
-    this.exitWarn.rotation.x = -Math.PI / 2;
-    this.exitWarn.scale.setScalar(3);
-    this.exitWarn.visible = false;
-    const tcurve = polyCurve(map, map.def.tunnelPath, 0.3);
-    const tgeo = new TubeGeometry(tcurve, 48, 0.4, 5, false);
-    this.tunnelPath = new Mesh(tgeo, red);
+    // The dug part of the tunnel; its geometry is rebuilt as the dig head moves (see drawTunnel).
+    this.tunnelPath = new Mesh(new BufferGeometry(), red);
     this.tunnelPath.visible = false;
-    this.group.add(this.tunnelHead, this.exitWarn, this.tunnelPath);
+    this.group.add(this.tunnelHead, this.tunnelPath);
     this.disposables.push(
       this.okMat,
       this.badMat,
@@ -229,7 +224,6 @@ export class Overlays {
       ...Object.values(this.roleGeo),
       red,
       headGeo,
-      tgeo,
     );
   }
 
@@ -492,22 +486,44 @@ export class Overlays {
     });
   }
 
-  setTunnel(
-    t: { x: number; z: number; open: boolean; exitWarning: boolean } | null,
-    now: number,
-  ): void {
+  setTunnel(t: { x: number; z: number; open: boolean } | null): void {
     this.tunnelPath.visible = !!t;
     this.tunnelHead.visible = !!t && !t.open;
-    this.exitWarn.visible = !!t && t.exitWarning;
     if (!t) return;
     this.tunnelHead.position.set(t.x, sampleHeight(this.map, t.x, t.z) + 0.6, t.z);
-    const ce = this.map.def.cellarExit;
-    this.exitWarn.position.set(ce.x, 0.25, ce.z);
-    this.exitWarn.scale.setScalar(3 + Math.sin(now * 0.008) * 0.6);
+    this.drawTunnel(t);
+  }
+
+  /**
+   * Draws the tunnel up to the dig head only. The exit is random per round and secret, so the
+   * line follows the public entrance route, then the head (on the final leg once past its bend).
+   */
+  private drawTunnel(head: { x: number; z: number }): void {
+    const key = `${Math.round(head.x * 2)},${Math.round(head.z * 2)}`;
+    if (key === this.tunnelKey) return;
+    this.tunnelKey = key;
+    const path = this.map.def.tunnelPath;
+    let seg = -1;
+    for (let j = 0; j + 1 < path.length; j++) {
+      const a = path[j]!;
+      const b = path[j + 1]!;
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len2 = dx * dx + dz * dz || 1;
+      const f = Math.max(0, Math.min(1, ((head.x - a.x) * dx + (head.z - a.z) * dz) / len2));
+      if (Math.hypot(a.x + dx * f - head.x, a.z + dz * f - head.z) < 0.5) {
+        seg = j;
+        break;
+      }
+    }
+    const pts = seg >= 0 ? [...path.slice(0, seg + 1), head] : [...path, head];
+    this.tunnelPath.geometry.dispose();
+    this.tunnelPath.geometry = new TubeGeometry(polyCurve(this.map, pts, 0.3), 48, 0.4, 5, false);
   }
 
   dispose(): void {
     this.group.removeFromParent();
+    this.tunnelPath.geometry.dispose();
     for (const d of this.disposables) d.dispose();
   }
 }

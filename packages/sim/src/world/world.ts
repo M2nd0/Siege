@@ -132,7 +132,8 @@ export function createWorld(cfg: WorldConfig): World {
     economy: { ATT: newEconomy('ATT'), DEF: newEconomy('DEF') },
     queue: newQueue(),
     waves: newWaves(cfg.templates),
-    tunnel: newTunnel(map),
+    // The tunnel exit is random per round; its own seed keeps the match rng sequence unchanged.
+    tunnel: newTunnel(map, createRng(cfg.seed ^ 0x51ec)),
     abilities: newAbilities(),
     techLocks: cfg.techLocks ?? true,
     drowning: cfg.drowning ?? true,
