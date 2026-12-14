@@ -123,7 +123,7 @@ describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
     const t = w.entities.get(r.ok ? r.id! : (0 as never)) as StructureEntity;
     applyDamage(w, t, 300, { id: 0, side: 'ATT', x: 0, z: 0 }, 'melee');
     const g0 = w.economy.DEF.gold;
-    const rate = WORKERS.repairFracPerSec * t.maxHp; // 30 HP/s for the 600 HP tower
+    const rate = WORKERS.repairFracPerSec * t.maxHp; // 15 HP/s for the 600 HP tower
     expect(startRepair(w, t.id).ok).toBe(true);
     // v1.1 §6: blocked while hit within the last 10 s.
     run(w, secondsToTicks(9.9));
@@ -134,11 +134,11 @@ describe('repair and rebuild (TECH_PLAN §5.5, §6.2)', () => {
     const hpAfterHit = t.hp;
     run(w, secondsToTicks(9.9));
     expect(t.hp).toBeCloseTo(hpAfterHit, 0);
-    run(w, secondsToTicks(10));
+    run(w, secondsToTicks(40));
     expect(t.hp).toBe(600);
     expect(t.repair).toBeNull();
-    // Income during 30.9 s is 1 g/s (whole gold); repaired 310 HP × 0.08 = 24.8.
-    const income = Math.floor(1 * 30.9 + 1e-9);
+    // Income during 60.9 s is 1 g/s (whole gold); repaired 310 HP × 0.08 = 24.8.
+    const income = Math.floor(1 * 60.9 + 1e-9);
     expect(g0 + income - w.economy.DEF.gold).toBeGreaterThanOrEqual(24);
     expect(g0 + income - w.economy.DEF.gold).toBeLessThanOrEqual(25);
   });

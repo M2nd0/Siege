@@ -234,7 +234,7 @@ describe('C1-5 economy buildings, limits, bounties, start values (v1.1 §3)', ()
       expected += inc * 0.85 ** (k - 1);
       expect(incomeOf(w, 'ATT')).toBeCloseTo(expected, 9);
     }
-    expect(incomeOf(w, 'ATT')).toBeCloseTo(2 + 6 + 5.1 + 4.335, 9);
+    expect(incomeOf(w, 'ATT')).toBeCloseTo(3 + 6 + 5.1 + 4.335, 9);
   });
 
   it('gold accrues from the current income', () => {
@@ -279,9 +279,9 @@ describe('C1-5 economy buildings, limits, bounties, start values (v1.1 §3)', ()
   it('start budgets and passive income (§3.1) and the reported income', () => {
     const m = createMatch({ seed: 1, firstAttacker: 0 });
     m.start();
-    expect(m.world.economy.ATT.gold).toBe(600);
+    expect(m.world.economy.ATT.gold).toBe(800);
     expect(m.world.economy.DEF.gold).toBe(900);
-    expect(m.viewFor(0).income).toBe(2);
+    expect(m.viewFor(0).income).toBe(3);
     expect(m.viewFor(1).income).toBe(1);
   });
 });
@@ -392,7 +392,7 @@ describe('C1-6 purchase queue (v1.1 §3.3)', () => {
 });
 
 describe('C1-7 phase timings and breach bonus (v1.1 §2)', () => {
-  it('PREP 90 s, BATTLE 600 s, first breach +120 s once', () => {
+  it('PREP 90 s, BATTLE 600 s, first breach +180 s once', () => {
     const m = createMatch({ seed: 6, firstAttacker: 0 });
     m.start();
     expect(m.phaseTicksLeft).toBe(secondsToTicks(90));
@@ -408,7 +408,7 @@ describe('C1-7 phase timings and breach bonus (v1.1 §2)', () => {
     applyDamage(m.world, seg, 1e6, { id: 0, side: 'ATT', x: 0, z: 0 }, 'other');
     m.step();
     expect(m.phaseTicksLeft).toBe(left - 1 + secondsToTicks(GLOBAL.breachBonusSeconds));
-    expect(GLOBAL.breachBonusSeconds).toBe(120);
+    expect(GLOBAL.breachBonusSeconds).toBe(180);
     const gate = mapStructure(m.world, 'outer_gate');
     applyDamage(m.world, gate, gate.hp, { id: 0, side: 'ATT', x: 0, z: 0 }, 'other');
     const before = m.phaseTicksLeft;

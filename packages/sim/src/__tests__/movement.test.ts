@@ -66,7 +66,7 @@ describe('unit movement', () => {
     const plain = run(240.5, 128.5);
     expect(plain).toBeCloseTo(3.2, 1);
     const moat = run(71.5, 128.5); // west moat cells x 66..71
-    expect(moat / plain).toBeCloseTo(0.4, 1);
+    expect(moat / plain).toBeCloseTo(0.6, 1);
     const forest = run(20.5, 200.5);
     expect(forest / plain).toBeGreaterThan(0.7);
     expect(forest / plain).toBeLessThan(0.8);

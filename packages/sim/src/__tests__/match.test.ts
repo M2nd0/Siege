@@ -157,7 +157,7 @@ describe('match flow (TECH_PLAN §5.11)', () => {
     );
     expect(getCore(w).hp).toBe(getCore(w).maxHp);
     expect(Math.min(...w.entities.keys())).toBeGreaterThan(maxId);
-    expect(w.economy.ATT.gold).toBe(600);
+    expect(w.economy.ATT.gold).toBe(800);
     expect(w.economy.DEF.gold).toBe(900);
     expect(w.waves.templates[0][0]).toEqual(tpl);
     expect(m.sideOf(0)).toBe('DEF');

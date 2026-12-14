@@ -49,15 +49,15 @@ export const PONTOON = {
   /** Distance (m) from a moat cell at which the pontooner deploys. */
   reach: 3,
   /** An idle pontooner walks to a crossing within this distance (m). */
-  seekRange: 40,
+  seekRange: 60,
   /** Crossings tried in order of distance before the pontooner gives up for now. */
   seekTries: 8,
   /** Ticks between two seek attempts of the same idle pontooner. */
   seekCooldownTicks: 10,
   /** Bridge width in cells (odd). */
-  lanes: 3,
+  lanes: 5,
   /** Hit points of the bridge (very high: it is a road, DEF must work hard to cut it). */
   hp: 4000,
   /** Most bridges one side may have at once. */
-  maxActive: 3,
+  maxActive: 5,
 } as const;

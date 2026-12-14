@@ -37,10 +37,12 @@ function nextStepIsMoat(world: World, u: UnitEntity): boolean {
  * it drowns.
  */
 function wantsToDeploy(world: World, u: UnitEntity): boolean {
-  if (u.waveId !== 0) return false;
+  // Wave pontooners (2026-12-14) lay the bridge when their route meets the water, but never
+  // while idle: only the idle, non-wave pontooner walks to a crossing by itself.
   const o = u.orders[0];
   if (!o) {
-    if (u.move.mode === 'idle' || u.move.mode === 'arrived' || u.move.mode === 'hold') return true;
+    if (u.waveId === 0 && (u.move.mode === 'idle' || u.move.mode === 'arrived' || u.move.mode === 'hold'))
+      return true;
     return nextStepIsMoat(world, u);
   }
   if ((o.kind === 'move' || o.kind === 'fight') && o.layer === 0) {

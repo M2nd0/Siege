@@ -6,9 +6,9 @@ export type StructureBountyClass = 'wall' | 'tower' | 'gate' | 'none';
 
 /** Economy (TECH_PLAN §5.8, §6.2). Gold is an integer; per-HP costs accumulate fractionally. */
 export const ECONOMY = {
-  startBudget: { ATT: 600, DEF: 900 } satisfies Record<Side, number>,
+  startBudget: { ATT: 800, DEF: 900 } satisfies Record<Side, number>,
   /** Gold per second. */
-  passiveIncome: { ATT: 2, DEF: 1 } satisfies Record<Side, number>,
+  passiveIncome: { ATT: 3, DEF: 1 } satisfies Record<Side, number>,
   /** Bounty per enemy unit killed (troll × `trollBountyMult`). */
   unitKillBounty: { ATT: 4, DEF: 4 } satisfies Record<Side, number>,
   trollBountyMult: 5,

@@ -34,15 +34,15 @@ describe('balance config (TECH_PLAN §6)', () => {
     expect([GLOBAL.prepSeconds, GLOBAL.battleSeconds, GLOBAL.overtimeSeconds]).toEqual([
       90, 600, 30,
     ]);
-    expect(GLOBAL.breachBonusSeconds).toBe(120);
+    expect(GLOBAL.breachBonusSeconds).toBe(180);
     expect(ECONOMY.defKillBounty).toEqual({ every: 8, gold: 25 });
     expect([GLOBAL.waveSendCooldown, GLOBAL.maxWaveSize, GLOBAL.maxAttackerPop]).toEqual([
       8, 24, 140,
     ]);
     expect(GLOBAL.maxDefenderGuards).toBe(40);
     expect([GLOBAL.respawnBase, GLOBAL.respawnPerDeath, GLOBAL.respawnMax]).toEqual([12, 2, 20]);
-    expect(ECONOMY.startBudget).toEqual({ ATT: 600, DEF: 900 });
-    expect(ECONOMY.passiveIncome).toEqual({ ATT: 2, DEF: 1 });
+    expect(ECONOMY.startBudget).toEqual({ ATT: 800, DEF: 900 });
+    expect(ECONOMY.passiveIncome).toEqual({ ATT: 3, DEF: 1 });
     expect(ECONOMY.structureBounty).toMatchObject({ wall: 15, tower: 40, gate: 60 });
     expect(ECONOMY.rebuildWall).toEqual({ cost: 250, seconds: 12 });
     expect(ECONOMY.barricade).toEqual({ hp: 1200, cost: 200, seconds: 8 });
@@ -67,8 +67,8 @@ describe('balance config (TECH_PLAN §6)', () => {
       const d = BUILDINGS[t];
       return [d.cost, d.buildSeconds, d.hp, d.footprint[0], d.income, d.limit];
     };
-    expect(row('supplyCamp')).toEqual([360, 0, 900, 4, 6, 6]);
-    expect(row('lumberCamp')).toEqual([480, 0, 700, 4, 10, 4]);
+    expect(row('supplyCamp')).toEqual([240, 0, 900, 4, 6, 6]);
+    expect(row('lumberCamp')).toEqual([320, 0, 700, 4, 10, 4]);
     expect(row('treasury')).toEqual([540, 0, 1200, 4, 4, 3]);
     expect(row('market')).toEqual([420, 0, 700, 4, 6, 2]);
     expect(row('siegeWorkshop')).toEqual([250, 0, 1400, 6, 0, 0]);

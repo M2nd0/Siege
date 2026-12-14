@@ -3,9 +3,9 @@ import type { SizeClass } from '../entityTypes';
 /** Navigation and movement tuning (TECH_PLAN §5.3, §5.7). */
 export const NAV = {
   /** Speed multipliers while standing on a cell of this terrain. */
-  speedMult: { moat: 0.4, forest: 0.75, rubble: 0.7 },
+  speedMult: { moat: 0.6, forest: 0.75, rubble: 0.7 },
   /** Flow-field / A* cost multipliers per cell. Rubble cost mirrors its speed (1 / 0.7). */
-  costMult: { moat: 40, forest: 1.3, rubble: 1 / 0.7 },
+  costMult: { moat: 15, forest: 1.3, rubble: 1 / 0.7 },
   /**
    * Cost of a cell blocked by a destructible enemy structure =
    * 1 + (hp / this) × the structure's `breachCostFactor` (STRUCTURE_STATS).

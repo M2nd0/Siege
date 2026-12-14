@@ -92,7 +92,7 @@ describe('hero controller (TECH_PLAN §7.1)', () => {
     drive(w, h, input(0), 10);
     const z2 = h.pos.z;
     drive(w, h, input(0), 60);
-    expect(h.pos.z - z2).toBeCloseTo(ks.speed * 0.4, 1);
+    expect(h.pos.z - z2).toBeCloseTo(ks.speed * 0.6, 1);
   });
 
   it('is deterministic: replaying inputs from a cloned body gives the same state', () => {

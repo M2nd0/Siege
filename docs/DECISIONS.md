@@ -787,3 +787,18 @@ Presentation only, no gameplay or balance change.
 - **HP:** `PONTOON.hp` 600 → 4000.
 - Balance: all new numbers are in `PONTOON` (`balance/siege.ts`).
 - Tests: `pontoon.test.ts` covers the drivable bridge (catapult stands) and the auto-walk from 5 m away.
+
+## 2026-12-14 Attacker balance package (all proposals accepted)
+
+- User request: make the game easier for the attacker, and make crossing water easier. All numbers below are in `packages/shared/src/balance`; the wave rule is in `sim/structures/pontoon.ts`.
+- **Economy:** `ECONOMY.startBudget.ATT` 600 → 800; `passiveIncome.ATT` 2 → 3 g/s; supply camp 360 → 240 g, lumber camp 480 → 320 g (the 3x cost of 2026-12-12 is partly undone; income unchanged).
+- **Defender repair:** `WORKERS.repairFracPerSec` 5 % → 2.5 % of maxHp per second per worker.
+- **Defender towers:** arrow tower `interval` 1.0 → 1.5 s; ballista `interval` 4.0 → 6.0 s.
+- **Wall archers:** 300 → 450 g per segment. Still immortal (the alternative, mortal archers on outer walls only, was not taken).
+- **Time:** `GLOBAL.breachBonusSeconds` 120 → 180.
+- **Pontooner:** cost 1000 → 400 g.
+- **Pontooner in waves:** a wave pontooner now lays its bridge when its route meets the moat (next step or order target is moat). An idle wave pontooner still does nothing; only the idle, non-wave pontooner walks to a crossing. Previously `waveId !== 0` blocked deploying altogether.
+- **Bridge:** `PONTOON.lanes` 3 → 5, `maxActive` 3 → 5, `seekRange` 40 → 60 m.
+- **Water:** `NAV.speedMult.moat` 0.4 → 0.6, `NAV.costMult.moat` 40 → 15. This affects all units and the defence routes across the moat, not only attackers. It was accepted with the package; revert it first if the defence feels too weak.
+- Tests: `balance.test.ts` expectations updated for the new numbers; balance snapshot regenerated.
+- Verification: `sim:balance` run on 50 rounds only (CLAUDE.md caps headless batches at 50 unless a DoD needs more). The result is in PROGRESS.

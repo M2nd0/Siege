@@ -92,8 +92,8 @@ const prod = (
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   // ---- economy (§3.2) ----
-  supplyCamp: econ('ATT', 360, 0, 900, 6, 6, ATT_BASE),
-  lumberCamp: econ('ATT', 480, 0, 700, 10, 4, Zone.ATT_FORWARD | Zone.FOREST | Zone.ATT_BELT),
+  supplyCamp: econ('ATT', 240, 0, 900, 6, 6, ATT_BASE),
+  lumberCamp: econ('ATT', 320, 0, 700, 10, 4, Zone.ATT_FORWARD | Zone.FOREST | Zone.ATT_BELT),
   treasury: econ('DEF', 540, 0, 1200, 4, 3, Zone.COURTYARD),
   market: econ('DEF', 420, 0, 700, 6, 2, Zone.FOREGATE),
   // ---- attacker production (§4.1) ----
@@ -156,7 +156,7 @@ export const WORKERS = {
   cost: 60,
   trainSeconds: 15,
   /** Repair speed per worker (fraction of maxHp per second). The core uses `ECONOMY.coreRepairHpPerSec`. */
-  repairFracPerSec: 0.05,
+  repairFracPerSec: 0.025,
   /** A worker works on a structure within this distance (m) of its footprint. */
   reachDist: 2.5,
   /** While walking, the worker re-plans its path this often (s). */
