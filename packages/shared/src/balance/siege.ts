@@ -39,19 +39,25 @@ export const UNIT_RULES = {
 } as const;
 
 /**
- * Pontooner (2026-12-11): a pontooner standing within `reach` of the moat (idle, or ordered to
- * move into the water) is used up and lays a pontoon bridge `lanes` cells wide across the moat
- * in front of it. While it stands the moat cells under it are ordinary ground. It stays until DEF
- * destroys it, but only light units may cross: a siege machine or the troll (any unit that is
- * not infantry-sized) that drives onto it sinks it, and everyone on it drowns.
+ * Pontooner (DECISIONS 2026-12-11, revised 2026-12-14): a pontooner that stands within `reach` of
+ * the moat (idle, or walking into the water on its path) is used up and lays a pontoon bridge
+ * `lanes` cells wide across the moat. An idle pontooner walks by itself to the nearest moat
+ * crossing within `seekRange`. The bridge is a drivable road: every unit, siege machines and the
+ * troll included, may cross it. It stands until DEF destroys it.
  */
 export const PONTOON = {
   /** Distance (m) from a moat cell at which the pontooner deploys. */
-  reach: 2.5,
+  reach: 3,
+  /** An idle pontooner walks to a crossing within this distance (m). */
+  seekRange: 40,
+  /** Crossings tried in order of distance before the pontooner gives up for now. */
+  seekTries: 8,
+  /** Ticks between two seek attempts of the same idle pontooner. */
+  seekCooldownTicks: 10,
   /** Bridge width in cells (odd). */
   lanes: 3,
-  /** Hit points of the bridge. */
-  hp: 600,
+  /** Hit points of the bridge (very high: it is a road, DEF must work hard to cut it). */
+  hp: 4000,
   /** Most bridges one side may have at once. */
   maxActive: 3,
 } as const;

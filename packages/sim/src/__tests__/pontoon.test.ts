@@ -42,18 +42,25 @@ describe('pontooner lays a pontoon bridge over the moat', () => {
     expect(pontoons(w)).toHaveLength(1);
   });
 
-  it('a catapult driving onto it sinks it and drowns', () => {
+  it('a catapult drives over the bridge and the bridge stands', () => {
     const w = newWorld(1, false, true);
     spawnUnit(w, 'pontooner', 'ATT', 65.3, 110.5);
     stepWorld(w);
     const cat = spawnUnit(w, 'catapult', 'ATT', 69.5, 110.5);
-    const inf = spawnUnit(w, 'swordsman', 'ATT', 69.5, 112.5);
+    const inf = spawnUnit(w, 'swordsman', 'ATT', 71.5, 110.5);
     stepWorld(w);
     stepWorld(w);
-    expect(pontoons(w)).toHaveLength(0);
-    expect(cat.alive).toBe(false);
-    expect(inf.alive).toBe(false);
-    expect(w.nav.isMoat(w.nav.nodeAt(0, 69.5, 110.5))).toBe(true);
+    expect(pontoons(w)).toHaveLength(1);
+    expect(cat.alive).toBe(true);
+    expect(inf.alive).toBe(true);
+  });
+
+  it('an idle pontooner away from the water walks to the nearest crossing and lays the bridge', () => {
+    const w = newWorld(1, false, true);
+    const p = spawnUnit(w, 'pontooner', 'ATT', 60.5, 110.5); // 5 m from the west moat
+    for (let i = 0; i < 20 * 30 && p.alive; i++) stepWorld(w);
+    expect(p.alive).toBe(false);
+    expect(pontoons(w)).toHaveLength(1);
   });
 
   it('destroying the bridge restores the water and drowns whoever stands on it', () => {

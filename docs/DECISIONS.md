@@ -778,3 +778,12 @@ Presentation only, no gameplay or balance change.
 - [ME-M4] "Edit" from the workshop is a fork: it copies the map to a local draft. A changed version is published as a new map (no update button in the editor), so the workshop has no version history. `PUT /api/maps/:id` exists but the UI does not use it yet.
 - [ME-M4] Workshop search matches titles only, case-insensitive, via `ilike`.
 - [fix/login] Network failures in login and register show "Cannot reach the login server right now…" instead of the raw supabase-js message "Failed to fetch" — the browser reports a 526 or CORS-less error the same way, so the user cannot tell the cause from the raw text. Root cause is Supabase-side, see PROGRESS 2026-12-12.
+
+## 2026-12-14 Pontooner revised: easier placement, drivable bridge, very high HP
+
+- User request: the pontooner "cannot get anywhere" and placing the bridge is too hard; make the bridge drivable (heavy units may cross) and give it very high HP. Chosen reading: keep the 2026-12-11 rules (1000 g, bridge stands until DEF destroys it, one use) and change only placement, the weight rule and the HP.
+- **Placement:** an idle pontooner (wave 0, no orders) with no crossing in reach walks by itself to the nearest moat crossing within `PONTOON.seekRange` (40 m). It tries up to `seekTries` (8) crossings in order of distance, using normal A* (`orderMove` onto the moat cell), and retries every `seekCooldownTicks` (10). A pontooner whose movement path has a moat cell as its next step deploys before it drowns, so a Move order across the water no longer drowns it. Deploy reach grew from 2.5 m to `PONTOON.reach` 3 m.
+- **Weight:** the sinking rule for siege machines and the troll is removed. Every unit may cross the bridge.
+- **HP:** `PONTOON.hp` 600 → 4000.
+- Balance: all new numbers are in `PONTOON` (`balance/siege.ts`).
+- Tests: `pontoon.test.ts` covers the drivable bridge (catapult stands) and the auto-walk from 5 m away.
